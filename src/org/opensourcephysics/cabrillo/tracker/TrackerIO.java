@@ -1437,11 +1437,7 @@ public class TrackerIO extends VideoIO {
 					file = new File(filename + "." + defaultXMLExt); //$NON-NLS-1$
 				}
 				if (canWrite(file))
-					try {
-						control.write(new FileWriter(file));
-					} catch (IOException ex) {
-						ex.printStackTrace();
-					}
+				control.write(file.getAbsolutePath());
 				return null;
 			});
 		});
