@@ -38,6 +38,7 @@ import java.awt.event.FocusListener;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.ArrayList;
+import java.util.HashSet;
 
 import javax.swing.AbstractAction;
 import javax.swing.Action;
@@ -489,7 +490,7 @@ public class AttachmentDialog extends JDialog implements PropertyChangeListener 
 			if (tape.isStickMode()) {								
 				ArrayList<TTrack> temp = new ArrayList<TTrack>(attachableTracks);
 				for (int i = 0; i < temp.size(); i++) {
-					if (TTrack.dependsOnParticleModel(temp.get(i), null)) {
+					if (TTrack.dependsOnParticleModel(temp.get(i), new HashSet<TTrack>())) {
 						attachableTracks.remove(temp.get(i));
 					}
 				}

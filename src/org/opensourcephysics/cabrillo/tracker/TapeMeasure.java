@@ -406,11 +406,11 @@ public class TapeMeasure extends InputTrack  implements MarkingRequired {
 	}
 
 	/**
-	 * Sets the stickMode property. When true, the 'stick" has constant world length
+	 * Sets the stickMode property. When true, the 'calibration stick' has constant world length
 	 * and the scale changes when you drag the mouse. When false, the "tape"
 	 * stretches without changing the scale when you drag the mouse.
 	 *
-	 * @param stick <code>true</code> for stick mode, <code>false</code> for tape
+	 * @param stick <code>true</code> for calibration stick mode, <code>false</code> for tape
 	 *              mode
 	 */
 	public void setStickMode(boolean stick) {
@@ -418,6 +418,7 @@ public class TapeMeasure extends InputTrack  implements MarkingRequired {
 		// set footprints and update world lengths
 		if (isStickMode()) {
 			setFootprints(stickFootprints);
+			isCalibrator = true;
 		} else {
 			setFootprints(tapeFootprints);
 		}

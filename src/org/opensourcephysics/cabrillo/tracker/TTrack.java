@@ -53,6 +53,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 
@@ -3856,13 +3857,13 @@ public abstract class TTrack extends OSPRuntime.Supported implements Interactive
 	/** Determine if track depends on a ParticleModel 
 	 * including through center-of-mass membership 
 	 */
-	static boolean dependsOnParticleModel(TTrack track, ParticleModel thisOneOnly) {
-	    if (track instanceof ParticleModel
-	    		&& (thisOneOnly == null || track == thisOneOnly)) return true;
-	    if (track instanceof CenterOfMass)
-	        for (PointMass m : ((CenterOfMass) track).getMasses())
-	            if (dependsOnParticleModel(m, thisOneOnly)) return true;
-	    return false;
+	static boolean dependsOnParticleModel(TTrack track, Set<TTrack> seen) {
+		if (!seen.add(track)) return false;    
+    if (track instanceof ParticleModel) return true;
+    if (track instanceof CenterOfMass)
+        for (PointMass m : ((CenterOfMass) track).getMasses())
+            if (dependsOnParticleModel(m, seen)) return true;
+    return false;
 	}
 
 	public void invalidateData(Object newValue) {

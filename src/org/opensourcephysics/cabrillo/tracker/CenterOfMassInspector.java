@@ -221,13 +221,27 @@ public class CenterOfMassInspector extends JDialog implements PropertyChangeList
 				+ " \"" + cm.getName() + "\""); //$NON-NLS-1$ //$NON-NLS-2$
 		// make checkboxes for all point masses in tracker panel
 		checkboxPanel.removeAll();
-		ArrayList<PointMass> masses = frame.getTrackerPanelForID(panelID).getDrawablesTemp(PointMass.class);
-		for (int i = 0, n = masses.size(); i < n; i++) {
+		ArrayList<PointMass> masses = frame.getTrackerPanelForID(panelID).getDrawables(PointMass.class);
+		outer: for (int i = 0, n = masses.size(); i < n; i++) {
 			PointMass m = masses.get(i);
 			m.removeListenerNCF(this);
 			m.addListenerNCF(this);
 			if (m instanceof CenterOfMass)
 				continue; // don't include other cms
+			if (m instanceof ParticleModel) {
+				// don't include particle models if cm is attached to a calibration stick
+				ArrayList<TapeMeasure> tapes = frame.getTrackerPanelForID(panelID).getDrawablesTemp(TapeMeasure.class);
+				for (int j = 0; j < tapes.size(); j++) {
+					TapeMeasure tape = tapes.get(j);
+					if (tape.isCalibrator) {
+						 TTrack[] attachments = tape.getAttachments();
+						 for (int k = 0; k < attachments.length; k++) {
+							 if (attachments[k] == cm)
+								 continue outer;
+						 }
+					}
+				}
+			}
 			JCheckBoxMenuItem checkbox = new JCheckBoxMenuItem(m.getName(), m.getFootprint().getIcon(21, 16));
 			// check the checkbox if m is in the cm
 			if (cm.containsMass(m))

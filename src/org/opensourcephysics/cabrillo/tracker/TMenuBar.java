@@ -46,6 +46,7 @@ import java.beans.PropertyChangeListener;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Enumeration;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
@@ -2499,7 +2500,7 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 				if (track.ttype == TTrack.TYPE_POINTMASS
 						&& !track.getClass().getSimpleName().endsWith("DataTrack")
 						&& !track.getClass().getSimpleName().startsWith("Filtered")) {
-					if (track instanceof CenterOfMass && TTrack.dependsOnParticleModel(track, null))
+					if (TTrack.dependsOnParticleModel(track, new HashSet<TTrack>()))
 						continue;
 					JRadioButtonMenuItem item = new JRadioButtonMenuItem(trackName);
 					item.addActionListener(actions.get("refFrame")); //$NON-NLS-1$
