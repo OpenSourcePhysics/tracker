@@ -1490,7 +1490,7 @@ public class PointMass extends TTrack {
 				validData[17][pt] = mass * x;
 				validData[18][pt] = mass * y;
 				validData[19][pt] = mass * r;
-				validData[20][pt] = mass * slope;
+				validData[20][pt] = slope;
 				ke = 0.5 * mass * v2;
 			}
 			VectorStep accel = getAcceleration(i, panel.getID());

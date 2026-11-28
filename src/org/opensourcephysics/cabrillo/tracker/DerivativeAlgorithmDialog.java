@@ -237,7 +237,7 @@ public class DerivativeAlgorithmDialog extends JDialog {
 		} else if (algorithm == PointMass.FINITE_DIFF_VSPILL2) {
 			textPane.setContentType("text/plain");
 			s = TrackerRes.getString("AlgorithmDialog.SmoothFiniteDifference.Message1") //$NON-NLS-1$
-					+ "\n\n    " + TrackerRes.getString("AlgorithmDialog.SmoothFiniteDifference.Message2") //$NON-NLS-1$ //$NON-NLS-2$
+					+ "\n\n    " + TrackerRes.getString("AlgorithmDialog.SmoothFiniteDifference.CorrectMessage2") //$NON-NLS-1$ //$NON-NLS-2$
 					+ "\n\n    " + TrackerRes.getString("AlgorithmDialog.SmoothFiniteDifference.Message3"); //$NON-NLS-1$ //$NON-NLS-2$
 		}
 		textPane.setText(s);
