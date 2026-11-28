@@ -837,6 +837,9 @@ public class Undo {
 		String xml;
 		int trackID;
 		String trackType;
+		ArrayList<String> particlesToBoost;
+		ArrayList<String> cmsToJoin;
+		ArrayList<String> attachmentsToRestore;
 
 		private TrackDelete(TrackerPanel panel, TTrack track) {
 			XMLControl control = new XMLControlElement(track);
@@ -846,6 +849,32 @@ public class Undo {
 			if (trackType.startsWith("!")) { //$NON-NLS-1$
 				trackType = s;
 			}
+			if (track instanceof PointMass)
+				findDependencies((PointMass)track);
+		}
+		
+		private void findDependencies(PointMass track) {
+			for (DynamicParticle p : panel().getDrawablesTemp(DynamicParticle.class)) {
+		    if (p.getBooster() == track) {
+		    	if (particlesToBoost==null) {
+		    		particlesToBoost = new ArrayList<String>();
+		    	}
+		    	particlesToBoost.add(p.getName());
+		    }
+			}
+			for (CenterOfMass cm : panel().getDrawablesTemp(CenterOfMass.class)) {
+				TTrack[] tracks = cm.getMasses();
+				for (int i = 0; i < tracks.length; i++) {
+					if (tracks[i] == track) {
+			    	if (cmsToJoin==null) {
+			    		cmsToJoin = new ArrayList<String>();
+			    	}
+			    	cmsToJoin.add(cm.getName());						
+					}
+				}
+			}
+			// find tapes with attachments
+			
 		}
 
 		@Override
@@ -857,6 +886,22 @@ public class Undo {
 			panel.addTrack(track);
 			trackID = track.getID();
 			panel.requestFocus();
+			if (particlesToBoost!= null) {
+				for (int i = 0; i < particlesToBoost.size(); i++) {
+					DynamicParticle p = (DynamicParticle)panel.getTrack(particlesToBoost.get(i));
+					if (p != null) {
+						p.setBooster((PointMass)track);
+					}
+				}
+			}
+			if (cmsToJoin!= null) {
+				for (int i = 0; i < cmsToJoin.size(); i++) {
+					CenterOfMass cm = (CenterOfMass)panel.getTrack(cmsToJoin.get(i));
+					if (cm != null) {
+						cm.addMass((PointMass)track);
+					}
+				}
+			}
 		}
 
 		@Override
