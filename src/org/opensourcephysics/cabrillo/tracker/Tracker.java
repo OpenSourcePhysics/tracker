@@ -214,7 +214,8 @@ public class Tracker {
 	static final String SI_MASS_UNIT = "kg";
 
 	static final int DEFAULT_MOBILE_FONT_LEVEL = 1;
-	
+	static final int NEVER_CHECK_FOR_UPGRADES = 100000;
+
 	// for testing
 	static boolean testOn = false;
 	static double testVal = 0;
@@ -427,7 +428,7 @@ public class Tracker {
 			checkForUpgradeIntervals.put(s, 30);
 			s = "PrefsDialog.Upgrades.Never"; //$NON-NLS-1$
 			checkForUpgradeChoices.add(s);
-			checkForUpgradeIntervals.put(s, 10000);
+			checkForUpgradeIntervals.put(s, NEVER_CHECK_FOR_UPGRADES);
 		}
 
 		VideoIO.setDefaultXMLExtension("trk"); //$NON-NLS-1$
@@ -1869,6 +1870,8 @@ public class Tracker {
 	 * @return true if a newer version is found and user informed
 	 */
 	protected static boolean loadCurrentVersion(boolean ignoreInterval, boolean logToFile, boolean dialogOK) {
+		if (!ignoreInterval && checkForUpgradeInterval == Tracker.NEVER_CHECK_FOR_UPGRADES)
+			return false;
 		if (OSPRuntime.isJS || TRACKER_TEST_URL == null || !ResourceLoader.isURLAvailable(TRACKER_TEST_URL)) {
 			return false;
 		}

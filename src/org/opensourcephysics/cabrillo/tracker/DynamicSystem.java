@@ -188,35 +188,24 @@ public class DynamicSystem extends DynamicParticlePolar {
 			return;
 		
 		
-		// pig new
 		ArrayList<DynamicParticle> parts = trackerPanel.getDrawablesTemp(DynamicParticle.class);
 		ArrayList<DynamicParticle> toAdd = new ArrayList<>(Arrays.asList(particles));
 		for (int i = 0; i < particleNames.length; i++) {
-		    if (particleNames[i] == null) continue;
-		    for (DynamicParticle p : parts) {
-		        if (p != this && p.getName().equals(particleNames[i]) && !toAdd.contains(p)) {
-		            toAdd.add(p);
-		            particleNames[i] = null;
-		            break;
-		        }
-		    }
+	    if (particleNames[i] == null) continue;
+	    for (DynamicParticle p : parts) {
+		    if (p == this || p instanceof DynamicSystem || toAdd.contains(p)
+            || (p.system != null && p.system != this))
+		    	continue;
+		    if (p.getName().equals(particleNames[i])) {
+	            toAdd.add(p);
+	            particleNames[i] = null;
+	            break;
+	      }
+	    }
 		}
 		if (toAdd.size() != particles.length)
 		    setParticles(toAdd.toArray(new DynamicParticle[0]));
-		// pig end new
-				
-//		ArrayList<DynamicParticle> toAdd = new ArrayList<DynamicParticle>();
-//		ArrayList<DynamicParticle> parts = trackerPanel.getDrawablesTemp(DynamicParticle.class);
-//		for (int i = 0; i < particleNames.length; i++) {
-//			for (DynamicParticle p : parts) {
-//				if (p.getName().equals(particleNames[i])) {
-//					toAdd.add(p);
-//					particleNames[i] = null;
-//				}
-//			}
-//		}
-//		parts.clear();
-//		setParticles(toAdd.toArray(new DynamicParticle[0]));
+
 		boolean empty = true;
 		for (String name : particleNames) {
 			empty &= (name == null);
