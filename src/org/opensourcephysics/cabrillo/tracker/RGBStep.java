@@ -402,8 +402,8 @@ public Object clone() {
         Point2D centerPt = new Point2D.Double();
 	      try {
 	        int[] pixels = new int[h*w];
-	        int n = 0, r = 0, g = 0, b = 0, r2 = 0, g2 = 0, b2 = 0;
-	        // fill pixels array with pixel data
+	        long r = 0, g = 0, b = 0, r2 = 0, g2 = 0, b2 = 0;
+	        int n = 0;	        // fill pixels array with pixel data
 	        image.getRaster().getDataElements(x0, y0, w, h, pixels);
 	        // step thru pixels horizontally
 	        for (int i = 0; i < w; i++) {
