@@ -799,17 +799,17 @@ public class LineProfileStep extends Step {
 					if (prev instanceof Corner) { // prev is min x corner
 						Corner corner = (Corner) prev;
 						corner.end = next;
-						if (corner.higherX == null || Double.isNaN(corner.higherX.x)) {
-							corner.higherX = next;
-						}
+//						if (corner.higherX == null || Double.isNaN(corner.higherX.x)) {
+//							corner.higherX = next;
+//						}
 					} else { // prev is not a corner
 						prev.higherX = next;
 					}
 					if (next instanceof Corner) { // next is max x corner
 						Corner corner = (Corner) next;
 						corner.end = prev;
-						if (corner.lowerX == null || Double.isNaN(corner.lowerX.x))
-							corner.lowerX = prev;
+//						if (corner.lowerX == null || Double.isNaN(corner.lowerX.x))
+//							corner.lowerX = prev;
 					} else { // next is not a corner
 						next.lowerX = prev;
 					}

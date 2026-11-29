@@ -311,7 +311,10 @@ abstract public class ParticleModel extends PointMass {
 			return;
 		case TrackerPanel.PROPERTY_TRACKERPANEL_SELECTEDTRACK:
 			// from TrackerPnael
-			if (e.getNewValue() == this && modelBuilder != null && !modelBuilder.getSelectedName().equals(getName())) {
+			if (e.getNewValue() == this 
+					&& modelBuilder != null 
+					&& modelBuilder.getSelectedName() != null 
+					&& !modelBuilder.getSelectedName().equals(getName())) {
 				modelBuilder.setSelectedPanel(getName());
 			}
 			return;

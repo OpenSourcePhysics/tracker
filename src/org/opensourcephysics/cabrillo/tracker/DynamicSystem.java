@@ -35,6 +35,7 @@ import java.awt.event.ActionListener;
 import java.awt.geom.*;
 import java.beans.PropertyChangeEvent;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.TreeMap;
 
 import javax.swing.JMenu;
@@ -185,18 +186,37 @@ public class DynamicSystem extends DynamicParticlePolar {
 	public void initialize(TrackerPanel trackerPanel) {
 		if (initialized)
 			return;
-		ArrayList<DynamicParticle> toAdd = new ArrayList<DynamicParticle>();
+		
+		
+		// pig new
 		ArrayList<DynamicParticle> parts = trackerPanel.getDrawablesTemp(DynamicParticle.class);
+		ArrayList<DynamicParticle> toAdd = new ArrayList<>(Arrays.asList(particles));
 		for (int i = 0; i < particleNames.length; i++) {
-			for (DynamicParticle p : parts) {
-				if (p.getName().equals(particleNames[i])) {
-					toAdd.add(p);
-					particleNames[i] = null;
-				}
-			}
+		    if (particleNames[i] == null) continue;
+		    for (DynamicParticle p : parts) {
+		        if (p != this && p.getName().equals(particleNames[i]) && !toAdd.contains(p)) {
+		            toAdd.add(p);
+		            particleNames[i] = null;
+		            break;
+		        }
+		    }
 		}
-		parts.clear();
-		setParticles(toAdd.toArray(new DynamicParticle[0]));
+		if (toAdd.size() != particles.length)
+		    setParticles(toAdd.toArray(new DynamicParticle[0]));
+		// pig end new
+				
+//		ArrayList<DynamicParticle> toAdd = new ArrayList<DynamicParticle>();
+//		ArrayList<DynamicParticle> parts = trackerPanel.getDrawablesTemp(DynamicParticle.class);
+//		for (int i = 0; i < particleNames.length; i++) {
+//			for (DynamicParticle p : parts) {
+//				if (p.getName().equals(particleNames[i])) {
+//					toAdd.add(p);
+//					particleNames[i] = null;
+//				}
+//			}
+//		}
+//		parts.clear();
+//		setParticles(toAdd.toArray(new DynamicParticle[0]));
 		boolean empty = true;
 		for (String name : particleNames) {
 			empty &= (name == null);
