@@ -91,7 +91,7 @@ public class ModelBuilder extends FunctionTool {
 	 * @param trackerPanel the TrackerPanel with the models
 	 */
 	protected ModelBuilder(TrackerPanel trackerPanel) {
-		super(trackerPanel, false, true);
+		super(trackerPanel.getTFrame(), false, true);
 		setVisible(false);// wait until constructed for display
 		repaintDelayed = true;
 		setMinimumSize(new Dimension(400, 600));
@@ -412,7 +412,7 @@ public class ModelBuilder extends FunctionTool {
 						}
 					}
 				}
-				
+
 				if (dynamicModel != null) {
 					// check that m is not in same dynamic system as selected model
 					if (dynamicModel.system != null && m instanceof DynamicParticle) {

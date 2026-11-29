@@ -80,10 +80,10 @@ abstract public class ZoomTView extends TView {
 		init();
 		setLayout(new BorderLayout());
 		scrollPane = new JScrollPane() {
+			@Override
 			public void repaint(int x, int y, int w, int h) {
 				if (w == 0 || h == 0)
 					return; // dead end
-				System.out.println("ZOOMTVIEW SCROLLPANE REPAINT"  + w + " " + h);
 				super.repaint(x,  y,  w,  h);
 			}
 		};

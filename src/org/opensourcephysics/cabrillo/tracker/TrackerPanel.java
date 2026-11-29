@@ -71,9 +71,9 @@ import javax.swing.JMenu;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPopupMenu;
-import javax.swing.MenuSelectionManager;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
+import javax.swing.MenuSelectionManager;
 import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
@@ -95,7 +95,6 @@ import org.opensourcephysics.display.GUIUtils;
 import org.opensourcephysics.display.Interactive;
 import org.opensourcephysics.display.MessageDrawable;
 import org.opensourcephysics.display.OSPRuntime;
-import org.opensourcephysics.js.AIPatch;
 import org.opensourcephysics.media.core.AsyncVideoI;
 import org.opensourcephysics.media.core.BaselineFilter;
 import org.opensourcephysics.media.core.BrightnessFilter;
@@ -1051,18 +1050,22 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 		track.removeListener(this);
 		super.removeDrawable(track);
 		for (TTrack t : getTracks()) {
-	    TTrack[] att = t.attachments;
-	    if (att == null) continue;
-	    boolean changed = false;
-	    for (int i = 0; i < att.length; i++)
-	        if (att[i] == track) { att[i] = null; changed = true; }
-	    if (changed) t.refreshAttachments();
+		    TTrack[] att = t.attachments;
+		    if (att == null) continue;
+		    boolean changed = false;
+		    for (int i = 0; i < att.length; i++) {
+		        if (att[i] == track) { 
+		        	att[i] = null; 
+		        	changed = true; 
+		        }
+		    }
+		    if (changed) t.refreshAttachments();
 		}
 		
-		for (DynamicParticle p : getDrawablesTemp(DynamicParticle.class))
-	    if (p.getBooster() == track)
-	        p.setBooster(null);
-		
+		for (DynamicParticle p : getDrawablesTemp(DynamicParticle.class)) {
+			if (p.getBooster() == track)
+				p.setBooster(null);
+		}
 		if (dataBuilder != null)
 			dataBuilder.removePanel(track.getName());
 //    if (modelBuilder != null) modelBuilder.removePanel(track.getName());
@@ -4526,7 +4529,7 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 	
 	@Override
 	public void paint(Graphics g) {
-		if (unTracked())
+		if (untracked())
 			return;
 		getMat(); // ensures checked
 		super.paint(g);
@@ -4906,7 +4909,7 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 		frame.refreshMenus(this, why);
 	}
 
-	protected boolean unTracked() {
+	protected boolean untracked() {
 		return hasTrackBar() && getTrackBar(true).getComponentCount() == 0;
 	}
 

@@ -26,18 +26,15 @@
 package org.opensourcephysics.media.cv;
 
 import java.io.File;
-import java.io.IOException;
 
 import org.opensourcephysics.controls.OSPLog;
 import org.opensourcephysics.controls.XML;
 import org.opensourcephysics.controls.XMLControl;
-import org.opensourcephysics.media.core.ImageVideoType;
 import org.opensourcephysics.media.core.MediaRes;
 import org.opensourcephysics.media.core.Video;
 import org.opensourcephysics.media.core.VideoFileFilter;
 import org.opensourcephysics.media.core.VideoIO;
 import org.opensourcephysics.media.core.VideoRecorder;
-import org.opensourcephysics.media.gif.GifVideoType;
 import org.opensourcephysics.media.mov.MovieFactory;
 import org.opensourcephysics.media.mov.MovieVideoType;
 import org.opensourcephysics.tools.ResourceLoader;
@@ -51,7 +48,7 @@ import org.opensourcephysics.tools.ResourceLoader;
 public class CVVideoType extends MovieVideoType {
 	
 	public static void main(String[] args) {
-		CVVideoType type = new CVVideoType();
+		new CVVideoType();
 	}
 
 	public static void register() {

@@ -58,7 +58,7 @@ public class TrackDataBuilder extends FunctionTool {
 	 * @param trackerPanel the TrackerPanel with the tracks
 	 */
 	protected TrackDataBuilder(TrackerPanel trackerPanel) {
-		super(trackerPanel, false, true);
+		super(trackerPanel.getTFrame(), false, true);
 		panelID = trackerPanel.getID();
 		frame = trackerPanel.getTFrame();
 		addPropertyChangeListener(PROPERTY_FUNCTIONTOOL_PANEL, trackerPanel); // $NON-NLS-1$

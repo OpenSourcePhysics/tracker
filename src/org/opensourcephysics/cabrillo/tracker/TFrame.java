@@ -93,7 +93,6 @@ import javax.swing.JTextField;
 import javax.swing.JTextPane;
 import javax.swing.JToolBar;
 import javax.swing.KeyStroke;
-import javax.swing.MenuSelectionManager;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
@@ -458,8 +457,6 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 			}
 			((TrackerPanel) c).clearTainted();
 		}
-//		OSPLog.debug(Performance.timeCheckStr("TFrame.repaintT " +
-//		c.getClass().getSimpleName(), Performance.TIME_MARK));
 		c.repaint();
 	}
 
@@ -2527,9 +2524,11 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 
 		// create the tabbed pane
 		tabbedPane = new JTabbedPane(SwingConstants.BOTTOM) {
+			@Override
 			public void repaint(int x, int y, int w, int h) {
-				if (Tracker.isInitialized())
+				if (Tracker.isInitialized() && h > 0) {
 					super.repaint(x,  y,  w,  h);
+				}
 			}
 		};
 

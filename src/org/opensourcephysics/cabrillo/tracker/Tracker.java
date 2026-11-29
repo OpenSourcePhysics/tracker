@@ -519,14 +519,6 @@ public class Tracker {
 		return sharedTracker;
 	}
 
-	static TrackerPanel testPanel;
-
-	/**
-	 * watching for finalization of TrackerPanel
-	 */
-	private static boolean testingFinal = true; //TEST_BH
-
-
 	private static boolean trackerInitialized;
 
 	/**
@@ -2224,7 +2216,6 @@ public class Tracker {
 	}
 
 	private static void initializeApplication(String[] args) {
-		setInitialized(false);
 		OSPLog.debug(Performance.timeCheckStr("Tracker.main start", Performance.TIME_RESET));
 
 		boolean isHeadless = (args != null && args.length > 0 && ("-headless".equals(args[0])) || "true".equals(System.getProperty("java.awt.headless")));
@@ -2247,48 +2238,18 @@ public class Tracker {
 		// determine if this is tracker.jar (Tracker main class)
 		if (initializeJava(args)) {
 			start(args);
-			if (testingFinal) { // TEST_BH
-				//testFinalize(frame);
-			}
 		}
-		setInitialized(true);
 	}
 
 	private static void setInitialized(boolean TF) {
-		System.err.println("Tracker initialized");
+		System.err.println("Tracker initialized " + TF);
 		trackerInitialized = TF;
 	}
 
 	static public boolean isInitialized() {
 		return trackerInitialized;
 	}
-	
-	static void testFinalize(TFrame frame) {
 		
-		new Thread(()->{
-		try {
-			Thread.sleep(5000);
-			TrackerPanel panel = testPanel;
-			if (panel == null)
-				panel = frame.getTrackerPanelForTab(0);
-			if (panel == null)
-				return;
-			if (!frame.doCloseAction(panel))
-				panel.dispose();
-			panel = null;
-			System.gc();
-			Thread.sleep(500);
-			System.gc();
-			Thread.sleep(100000);
-		} catch (InterruptedException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
-
-		System.exit(0);
-		}).start();
-	}
-	
 	/**
 	 * 
 	 * @param args
@@ -2441,6 +2402,7 @@ public class Tracker {
 	 * @param args array of tracker or video file names
 	 */
 	private static void start(String[] args) {
+		setInitialized(false);
 		int fontLevel = preferredFontLevel + preferredFontLevelPlus;
 		if (OSPRuntime.isJS && OSPRuntime.cssCursor) { // running on iPad/iPhone
 			fontLevel = Math.max(DEFAULT_MOBILE_FONT_LEVEL, fontLevel);
@@ -2528,6 +2490,7 @@ public class Tracker {
 						});
 			}
 		}
+		setInitialized(true);
 	}
 
 	private static void showJavaMessages(TFrame frame) {

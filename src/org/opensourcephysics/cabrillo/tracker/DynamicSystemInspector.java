@@ -68,11 +68,11 @@ public class DynamicSystemInspector extends JDialog implements PropertyChangeLis
 	 * @param track the DynamicSystem
 	 */
 	public DynamicSystemInspector(DynamicSystem track) {
-		super(JOptionPane.getFrameForComponent(track.tp), false);
+		super(track.tframe, false);
 		system = track;
 		particleCount = 2;
 		TrackerPanel panel = track.tp;		
-		frame = panel.getTFrame();
+		frame = track.tframe;
 		panelID = panel.getID();
 		if (panelID != null) {
 			panel.addPropertyChangeListener(TrackerPanel.PROPERTY_TRACKERPANEL_TRACK, this); // $NON-NLS-1$

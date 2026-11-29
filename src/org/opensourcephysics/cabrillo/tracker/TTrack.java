@@ -848,7 +848,6 @@ public abstract class TTrack extends OSPRuntime.Supported implements Interactive
 	 * @param locked <code>true</code> to lock this
 	 */
 	public void setLocked(boolean locked) {
-		System.err.println("TTrack locked " + locked + " " + this);
 		this.locked = locked;
 		firePropertyChange(PROPERTY_TTRACK_LOCKED, null, Boolean.valueOf(locked)); // $NON-NLS-1$
 	}

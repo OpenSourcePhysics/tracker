@@ -54,7 +54,6 @@ import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JList;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JRadioButton;
 import javax.swing.JScrollPane;
@@ -119,7 +118,7 @@ public class AttachmentDialog extends JDialog implements PropertyChangeListener 
 	 * @param track the measuring tool
 	 */
 	public AttachmentDialog(TTrack track) {
-		super(JOptionPane.getFrameForComponent(track.tp), false);
+		super(track.tframe, false);
 		panelID = track.tp.getID();
 		frame = track.tframe;
 		createGUI();
@@ -487,7 +486,7 @@ public class AttachmentDialog extends JDialog implements PropertyChangeListener 
 			// can't attach calibration stick to models 
 			// or to cm tracks that include models--creates circular dependency
 			TapeMeasure tape = (TapeMeasure) measuringTool;
-			if (tape.isStickMode()) {								
+			if (tape.isStickMode()) {
 				ArrayList<TTrack> temp = new ArrayList<TTrack>(attachableTracks);
 				for (int i = 0; i < temp.size(); i++) {
 					if (TTrack.dependsOnParticleModel(temp.get(i), new HashSet<TTrack>())) {
@@ -495,7 +494,6 @@ public class AttachmentDialog extends JDialog implements PropertyChangeListener 
 					}
 				}
 			}
-			
 		}
 		for (TTrack p : attachableTracks) {
 			p.addListenerNCF(this);

@@ -494,11 +494,6 @@ protected void refresh() {
 				rebuild();
 		});
 		}
-//		OSPRuntime.postEvent(() -> {
-//			rebuild();
-//		});
-//
-
 	}
 	
 	protected Compact getCompact() {
@@ -528,6 +523,7 @@ protected void refresh() {
 		numberFieldWidth = sizingField.getPreferredSize().width;
 		selectButton.setToolTipText(TrackerRes.getString("TToolBar.Button.SelectTrack.Tooltip")); //$NON-NLS-1$
 		selectButton.popup = null;
+		boolean isNew = (getComponentCount() == 0);
 		removeAll();
 		TrackerPanel panel = panel();
 		TTrack track = trackButton.getTrack();
@@ -541,8 +537,7 @@ protected void refresh() {
 		}
 
 		track = panel.getSelectedTrack();
-		selectButton.setText(track != null? null:
-				TrackerRes.getString("TToolBar.Menu.Select.Text"));
+		selectButton.setText(track != null ? null : TrackerRes.getString("TToolBar.Menu.Select.Text"));
 		FontSizer.setFont(selectButton);
 		add(selectButton);
 		toolbarComponentHeight = selectButton.getPreferredSize().height;
@@ -570,7 +565,14 @@ protected void refresh() {
 			}
 		}
 		finishRebuilding(panel);
-					}
+		FontSizer.setFont(maximizeButton);
+		refreshNumberEditors(true);
+		revalidate();
+		System.err.println("TTrackBar built");
+		TFrame.repaintT(this);
+		if (isNew)
+			TFrame.repaintT(panel);
+		}
 			
 	private void buildStandardTrackBar(TTrack track, TrackerPanel panel) {
 			ArrayList<Component> list = track.getToolbarTrackComponents(panel);
@@ -909,8 +911,7 @@ protected void refresh() {
 						numberEditors[1].addRow(pm.yLabel, pm.yField);
 						numberEditors[1].addRow(pm.magLabel, pm.magField);
 						numberEditors[1].addRow(pm.angleLabel, pm.angleField);
-					}
-					else {
+					} else {
 						NumberField[] fields = pm.getNumberFieldsForStep(step);
 						numberEditors[1].addRow(pm.xLabel, fields[0]);
 						numberEditors[1].addRow(pm.yLabel, fields[1]);
@@ -920,8 +921,6 @@ protected void refresh() {
 				}
 				numberEditors[1].setPositionComponent(pm.stepLabel);
 			}
-			
-			finishRebuilding(panel);			
 		}
 				
 		protected void buildCompactForVector(Vector vec, TrackerPanel panel) {
@@ -938,8 +937,6 @@ protected void refresh() {
 				numberEditors[1].addRow(vec.angleLabel, vec.angleField);
 				numberEditors[1].setPositionComponent(vec.stepLabel);
 			}
-			
-			finishRebuilding(panel);			
 		}
 				
 		protected void buildCompactForOffset(OffsetOrigin off, TrackerPanel panel,
@@ -957,8 +954,6 @@ protected void refresh() {
 				numberEditors[1].addRow(off.yLabel, off.yField);
 				numberEditors[1].setPositionComponent(off.stepLabel);
 			}
-			
-			finishRebuilding(panel);			
 		}
 				
 		protected void buildCompactForRGB(RGBRegion rgn, TrackerPanel panel,
@@ -1001,7 +996,6 @@ protected void refresh() {
 					|| trackComps.contains(rgn.editPolygonButton)) {
 				add(rgn.editPolygonButton);	
 			}
-			finishRebuilding(panel);			
 		}
 				
 		protected void buildCompactForCalibration(Calibration cal, TrackerPanel panel,
@@ -1038,8 +1032,6 @@ protected void refresh() {
 
 				numberEditors[1].setPositionComponent(cal.stepLabel);
 			}
-			
-			finishRebuilding(panel);			
 		}
 				
 		protected void buildCompactForCircle(CircleFitter cal, TrackerPanel panel,
@@ -1070,8 +1062,6 @@ protected void refresh() {
 			}
 			
 			numberEditors[1].setPositionComponent(cal.stepLabel);
-			
-			finishRebuilding(panel);			
 		}
 				
 		protected void buildCompactForLineProfile(LineProfile profile, TrackerPanel panel,
@@ -1085,8 +1075,6 @@ protected void refresh() {
 				add(profile.stepSeparator);	
 				add(profile.unmarkedLabel);	
 			}
-
-			finishRebuilding(panel);			
 		}
 
 		protected void buildCompactForCoordAxes(CoordAxes axes, TrackerPanel panel,
@@ -1104,8 +1092,6 @@ protected void refresh() {
 			numberEditors[1].addRow(axes.yLabel, axes.yField);
 			numberEditors[1].addRow(axes.angleLabel, axes.angleField);
 			numberEditors[1].setPositionComponent(axes.stepLabel);
-						
-			finishRebuilding(panel);			
 		}
 		
 		protected void buildCompactForTape(TapeMeasure tape, TrackerPanel panel,
@@ -1140,8 +1126,6 @@ protected void refresh() {
 				}
 				numberEditors[1].setPositionComponent(tape.stepLabel);
 			}
-						
-			finishRebuilding(panel);			
 		}
 		
 		protected void buildCompactForProtractor(Protractor pro, TrackerPanel panel,
@@ -1161,8 +1145,6 @@ protected void refresh() {
 			numberEditors[1].addRow(pro.xLabel, pro.xField);
 			numberEditors[1].addRow(pro.yLabel, pro.yField);
 			numberEditors[1].setPositionComponent(pro.stepLabel);
-						
-			finishRebuilding(panel);			
 		}
 		
 		protected void refreshNumberEditor(int i) {

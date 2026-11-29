@@ -59,7 +59,7 @@ public class UnitsDialog extends JDialog {
    * @param trackerPanel the TrackerPanel
    */
   public UnitsDialog(TrackerPanel trackerPanel) {
-    super(JOptionPane.getFrameForComponent(trackerPanel), true);
+    super(trackerPanel.getTFrame(), true);
   	panelID = trackerPanel.getID();
   	frame = trackerPanel.getTFrame();
     createGUI();

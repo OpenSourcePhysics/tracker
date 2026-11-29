@@ -59,7 +59,6 @@ import javax.swing.JDialog;
 import javax.swing.JEditorPane;
 import javax.swing.JLabel;
 import javax.swing.JMenuItem;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JRadioButtonMenuItem;
@@ -650,7 +649,7 @@ public class PageTView extends TView {
 			bar.add(nameField);
 			JPanel contentPane = new JPanel(new BorderLayout());
 			contentPane.add(bar, BorderLayout.CENTER);
-			nameDialog = new JDialog(JOptionPane.getFrameForComponent(this), true);
+			nameDialog = new JDialog(frame, true);
 			nameDialog.addWindowListener(new WindowAdapter() {
 				@Override
 				public void windowClosing(WindowEvent e) {

@@ -61,7 +61,7 @@ public class VectorSumInspector extends JDialog implements PropertyChangeListene
 	 */
 	public VectorSumInspector(VectorSum sum) {
 		// nonmodal
-		super(JOptionPane.getFrameForComponent(sum.tp), false);
+		super(sum.tframe, false);
 		this.sum = sum;
 		frame = sum.tframe;
 		panelID = sum.tp.getID();

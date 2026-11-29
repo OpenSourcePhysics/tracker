@@ -602,7 +602,7 @@ public class WorldTView extends ZoomTView {
 		}
 
 		@Override
-		protected boolean unTracked() {
+		protected boolean untracked() {
 			return false;
 		}
 

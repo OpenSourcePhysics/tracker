@@ -1437,7 +1437,7 @@ public class TrackerIO extends VideoIO {
 					file = new File(filename + "." + defaultXMLExt); //$NON-NLS-1$
 				}
 				if (canWrite(file))
-				control.write(file.getAbsolutePath());
+					control.write(file.getAbsolutePath());
 				return null;
 			});
 		});
@@ -1539,10 +1539,10 @@ public class TrackerIO extends VideoIO {
 		// create a list chooser
 				new ListChooser(TrackerRes.getString("TrackerIO.Dialog.Export.Title"), //$NON-NLS-1$
 						TrackerRes.getString("TrackerIO.Dialog.Export.Message"), //$NON-NLS-1$
-						trackerPanel, listener)
+						trackerPanel.getTFrame(), listener)
 				: new ListChooser(TrackerRes.getString("TrackerIO.Dialog.Import.Title"), //$NON-NLS-1$
 						TrackerRes.getString("TrackerIO.Dialog.Import.Message"), //$NON-NLS-1$
-						trackerPanel, listener));
+						trackerPanel.getTFrame(), listener));
 
 		dialog.choose(choices, names, null, null, null, null);
 	}

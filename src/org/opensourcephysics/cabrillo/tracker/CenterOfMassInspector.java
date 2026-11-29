@@ -58,9 +58,9 @@ public class CenterOfMassInspector extends JDialog implements PropertyChangeList
 	 * @param track the center of mass track
 	 */
 	public CenterOfMassInspector(CenterOfMass track) {
-		super(JOptionPane.getFrameForComponent(track.tp), false);
+		super(track.tframe, false);
 		cm = track;
-		frame = track.tp.getTFrame();
+		frame = track.tframe;
 		panelID = track.tp.getID();
 		track.tp.addPropertyChangeListener(TrackerPanel.PROPERTY_TRACKERPANEL_TRACK, this); // $NON-NLS-1$
 		if (frame != null) {

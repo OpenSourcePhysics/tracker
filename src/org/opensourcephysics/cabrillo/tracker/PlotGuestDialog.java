@@ -58,7 +58,7 @@ public class PlotGuestDialog extends JDialog {
    * @param panel a TrackerPanel
    */
   public PlotGuestDialog(TrackerPanel panel) {
-    super(JOptionPane.getFrameForComponent(panel), true);
+    super(panel.getTFrame(), true);
     frame = panel.getTFrame();
     panelID = panel.getID();
     // listener for the checkboxes
