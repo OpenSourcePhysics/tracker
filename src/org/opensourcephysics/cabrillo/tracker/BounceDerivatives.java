@@ -233,37 +233,52 @@ public Object[] evaluate(Object[] data)
     
     for(int c=0; c<count; c++)
     {   
-        if (null==step_fit[c]) continue;
-	double possible_step_time = step_fit[c].getStepAt();
-        if (possible_step_time==0.0) continue;
-
-	int i = start+index_step*c;	
-	double i_step_time = i + index_step*(possible_step_time -c_at[c]);
-	
-	double[] step_size = step_fit[c].getStepSize();
-
-	for(int i_wind=Math.max(start,     (int)(i_step_time-0.5*(window_size-1)+0.999)); 
-		i_wind<=Math.min(length-1, (int)(i_step_time+0.5*(window_size-1)+0.001)); 
-		i_wind++)
-	{   int c_wind = (i_wind-start)/index_step;
-	    if (c_wind >= count) continue;
-	    if (! (0<=c_wind && c_wind<count))
-	    {    System.out.format("ERROR: c_wind=%d, i_wind=%d, start=%d, i_step_time=%.3f\n", //$NON-NLS-1$
-	    		c_wind, i_wind, start, i_step_time);
-	    }
-	    if (null==poly_fit[c_wind]) continue;
-	    double poly_err = poly_fit[c_wind].getError();
-//DEBUG
-//	    System.out.format("DEBUG: refitting, window starting at %d stepping %d, step_in_wind at %.3f\n",
-//			i_wind-c_at[c_wind]*index_step, index_step, 
-//			(i_step_time-i_wind)/index_step+c_at[c_wind]);
-//END DEBUG
-	    BounceParameters refit = 
-		poly_model.fit_xy(x,y, i_wind-c_at[c_wind]*index_step, index_step, 
-			(i_step_time-i_wind)/index_step+c_at[c_wind], step_size);
-	    double step_err = refit.getError();
-	    step_value[c] += poly_err - step_err;
-	}
+      if (null==step_fit[c]) continue;
+      double possible_step_time = step_fit[c].getStepAt();
+      if (possible_step_time==0.0) continue;
+      
+			int i = start+index_step*c;	
+			double i_step_time = i + index_step*(possible_step_time -c_at[c]);			
+			double[] step_size = step_fit[c].getStepSize();		
+      
+      // begin AI suggested code to work correctly at all step sizes
+			// added by Doug Brown 11/29/2026
+      double c_step_time = c + (possible_step_time - c_at[c]); // candidate time in steps
+      int cLo = Math.max(0, (int) Math.ceil(c_step_time - 0.5 * (window_size - 1) - 0.001));
+      int cHi = Math.min(count - 1, (int) Math.floor(c_step_time + 0.5 * (window_size - 1) + 0.001));
+      for (int c_wind = cLo; c_wind <= cHi; c_wind++) {
+          int i_wind = start + c_wind * index_step;
+          if (null == poly_fit[c_wind]) continue;
+          BounceParameters refit = poly_model.fit_xy(x, y, i_wind - c_at[c_wind] * index_step, index_step,
+                  (c_step_time - c_wind) + c_at[c_wind], step_size);
+          if (refit == null) continue;
+          step_value[c] += poly_fit[c_wind].getError() - refit.getError();
+      }       
+      
+      // following code commented out by Doug Brown 11/29/2026
+//			for(int i_wind=Math.max(start,     (int)(i_step_time-0.5*(window_size-1)+0.999)); 
+//				i_wind<=Math.min(length-1, (int)(i_step_time+0.5*(window_size-1)+0.001)); 
+//				i_wind++)
+//			{   
+//				int c_wind = (i_wind-start)/index_step;
+//		    if (c_wind >= count) continue;
+//		    if (! (0<=c_wind && c_wind<count))
+//		    {    System.out.format("ERROR: c_wind=%d, i_wind=%d, start=%d, i_step_time=%.3f\n", //$NON-NLS-1$
+//		    		c_wind, i_wind, start, i_step_time);
+//		    }
+//		    if (null==poly_fit[c_wind]) continue;
+//		    double poly_err = poly_fit[c_wind].getError();
+////DEBUG
+////	    System.out.format("DEBUG: refitting, window starting at %d stepping %d, step_in_wind at %.3f\n",
+////			i_wind-c_at[c_wind]*index_step, index_step, 
+////			(i_step_time-i_wind)/index_step+c_at[c_wind]);
+////END DEBUG
+//		    BounceParameters refit = 
+//	    		poly_model.fit_xy(x,y, i_wind-c_at[c_wind]*index_step, index_step, 
+//	    		(i_step_time-i_wind)/index_step+c_at[c_wind], step_size);
+//		    	double step_err = refit.getError();
+//		    step_value[c] += poly_err - step_err;
+//			}
 	
     }
     
