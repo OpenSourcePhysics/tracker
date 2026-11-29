@@ -3590,7 +3590,7 @@ public abstract class TTrack extends OSPRuntime.Supported implements Interactive
 	/**
 	 * A dialog used to set the name of a track.
 	 */
-	protected class NameDialog extends JDialog {
+	protected static class NameDialog extends JDialog {
 
 		JLabel nameLabel;
 		JTextField nameField;
@@ -3598,7 +3598,7 @@ public abstract class TTrack extends OSPRuntime.Supported implements Interactive
 
 		
 		// constructor
-		NameDialog() {
+		NameDialog(TFrame tframe) {
 			super(tframe, null, true);
 			
 			setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
@@ -3606,8 +3606,8 @@ public abstract class TTrack extends OSPRuntime.Supported implements Interactive
 				@Override
 				public void windowClosing(WindowEvent e) {
 					String newName = nameField.getText();
-					if (target != null && tp != null)
-						tp.setTrackName(target, newName, true);
+					if (target != null && target.tp != null)
+						target.tp.setTrackName(target, newName, true);
 				}
 			});
 			nameField = new JTextField(20);
@@ -3616,7 +3616,7 @@ public abstract class TTrack extends OSPRuntime.Supported implements Interactive
 				public void actionPerformed(ActionEvent e) {
 					String newName = nameField.getText();
 					if (target != null)
-						tp.setTrackName(target, newName, true);
+						target.tp.setTrackName(target, newName, true);
 				}
 			});
 			nameLabel = new JLabel();
@@ -3826,7 +3826,7 @@ public abstract class TTrack extends OSPRuntime.Supported implements Interactive
 
 	protected NameDialog getNameDialog() {
 		if (nameDialog == null) {
-			nameDialog = new NameDialog();
+			nameDialog = new NameDialog(tframe);
 			Dimension dim = Toolkit.getDefaultToolkit().getScreenSize();
 			int x = (dim.width - nameDialog.getBounds().width) / 2;
 			int y = (dim.height - nameDialog.getBounds().height) / 2;
