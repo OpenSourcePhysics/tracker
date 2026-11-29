@@ -1481,7 +1481,15 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 			xMassMenuItem = new JCheckBoxMenuItem(xmassOffIcon);
 			xMassMenuItem.addActionListener((e) -> {
 				xMassButton.setSelected(!xMassButton.isSelected());
-				refresh(TToolBar.REFRESH__REFRESH_ACTION_TRUE);
+				// no need to refresh toolbar, only tracks
+				refreshTracks();
+				TrackerPanel panel = panel(); 
+				TTrack track = panel.getSelectedTrack();
+				if (track != null && track.ttype == TTrack.TYPE_POINTMASS) {
+					TPoint p = panel.getSelectedPoint();
+					p.showCoordinates(panel);
+					panel.refreshTrackBar();
+				}
 			});
 			xMassMenuItem.setIconTextGap(gap);
 		}

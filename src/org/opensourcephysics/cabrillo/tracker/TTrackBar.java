@@ -896,16 +896,28 @@ protected void refresh() {
 			numberEditors[0].addRow(pm.massLabel, pm.massField);
 			
 			TPoint p = getSelectedPoint(panel);
-			if (p != null && pm.getStep(p, panel) != null) {
-				// add items to toolbar
-				add(pm.stepLabel);
-				add(pm.stepValueLabel);
-				add(pointNumberEditorButton);
-				// add items to NumberFieldPanel
-				numberEditors[1].addRow(pm.xLabel, pm.xField);
-				numberEditors[1].addRow(pm.yLabel, pm.yField);
-				numberEditors[1].addRow(pm.magLabel, pm.magField);
-				numberEditors[1].addRow(pm.angleLabel, pm.angleField);
+			if (p != null) {
+				Step step = pm.getStep(p, panel);
+				if (step != null) {
+					// add items to toolbar
+					add(pm.stepLabel);
+					add(pm.stepValueLabel);
+					add(pointNumberEditorButton);
+					// add items to NumberFieldPanel
+					if (pm.isPosition(step)) {
+						numberEditors[1].addRow(pm.xLabel, pm.xField);
+						numberEditors[1].addRow(pm.yLabel, pm.yField);
+						numberEditors[1].addRow(pm.magLabel, pm.magField);
+						numberEditors[1].addRow(pm.angleLabel, pm.angleField);
+					}
+					else {
+						NumberField[] fields = pm.getNumberFieldsForStep(step);
+						numberEditors[1].addRow(pm.xLabel, fields[0]);
+						numberEditors[1].addRow(pm.yLabel, fields[1]);
+						numberEditors[1].addRow(pm.magLabel, fields[2]);
+						numberEditors[1].addRow(pm.angleLabel, fields[3]);
+					}
+				}
 				numberEditors[1].setPositionComponent(pm.stepLabel);
 			}
 			
