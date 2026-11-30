@@ -696,9 +696,7 @@ public class TTrackBar extends JToolBar implements Disposable, PropertyChangeLis
 			return;
 		field.setMaximumSize(null);
 		field.setPreferredSize(null);
-		System.err.println("TTB1 " + field.getSize() + " " + field.getText());
 		Dimension dim = field.getPreferredSize();
-		System.err.println("TTB2 " + dim);
 		dim.height = toolbarComponentHeight;
 		dim.width = Math.max(numberFieldWidth, dim.width);
 		field.setPreferredSize(dim);

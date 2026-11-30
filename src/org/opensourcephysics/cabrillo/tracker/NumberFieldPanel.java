@@ -175,7 +175,6 @@ public class NumberFieldPanel extends JPanel {
 
 		// set the location boundaries
 		setBounds(pt.x, pt.y - 10, dim.width, dim.height);
-		System.err.println("NFP " + this + "\n" + getBounds() + dim);
 		revalidate();
 	}
 
