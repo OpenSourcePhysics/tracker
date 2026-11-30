@@ -176,6 +176,7 @@ public class NumberFieldPanel extends JPanel {
 		// set the location boundaries
 		setBounds(pt.x, pt.y - 10, dim.width, dim.height);
 		revalidate();
+		repaint(); // required, or Java may reuse buffered image in painting
 	}
 
 	public Component getPositionComponent() {
