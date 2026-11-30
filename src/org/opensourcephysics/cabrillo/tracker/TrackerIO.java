@@ -51,7 +51,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
-import java.io.FileWriter;
 import java.io.IOException;
 import java.text.DecimalFormat;
 import java.text.NumberFormat;
@@ -823,7 +822,7 @@ public class TrackerIO extends VideoIO {
 //		if (path != null && (path.contains("/OSP/Cache/") || !trzFileFilter.accept(new File(path), false)))
 //			path = null;
 //		String path0 = path;
-		startLoading(files, null, frame, null, () -> {
+		startLoading(files, null, frame, false, () -> {
 			for (int i = 0; i < paths.size(); i++) {
 				addToLibrary(frame, paths.get(i));
 			}
@@ -844,12 +843,12 @@ public class TrackerIO extends VideoIO {
 	 *                      (may be null)
 	 */
 	private static AsyncLoader startLoading(List<String> paths, TrackerPanel existingPanel, TFrame frame,
-			LibraryBrowser libraryBrowser, Runnable whenDone) {
-		return startLoading(paths, existingPanel, frame, libraryBrowser, whenDone, false);
+			boolean hasLibrary, Runnable whenDone) {
+		return startLoading(paths, existingPanel, frame, hasLibrary, whenDone, false);
 	}
 
 	private static AsyncLoader startLoading(List<String> paths, TrackerPanel existingPanel, TFrame frame,
-			LibraryBrowser libraryBrowser, Runnable whenDone, boolean fromLibrary) {
+			boolean hasLibrary, Runnable whenDone, boolean fromLibrary) {
 		// importVideo
 		// openFromLibary
 		// ..TFrame.openLibraryResource
@@ -861,7 +860,7 @@ public class TrackerIO extends VideoIO {
 		// ..TFrame.doOpenURL
 		// OSPLog.debug("TrackerIO openTabPathAsync " + paths); //$NON-NLS-1$
 		loadIncrementally = true;
-		AsyncLoader loader = new AsyncLoader(paths, existingPanel, frame, libraryBrowser, whenDone);
+		AsyncLoader loader = new AsyncLoader(paths, existingPanel, frame, hasLibrary, whenDone);
 		loader.fromLibrary = fromLibrary;
 		if (frame == null)
 			loader.executeSynchronously();
@@ -922,7 +921,7 @@ public class TrackerIO extends VideoIO {
 		if (frame != null)
 			frame.loadedFiles.clear();
 		// OSPLog.debug("TrackerIO open " + path); //$NON-NLS-1$
-		return startLoading(listOf(path), null, frame, null, () -> {
+		return startLoading(listOf(path), null, frame, false, () -> {
 			if (frame != null && trzFileFilter.accept(new File(path), false) && !ResourceLoader.isHTTP(path)
 					&& !path.contains("/OSP/Cache/")) {
 				addToLibrary(frame, path);
@@ -956,7 +955,7 @@ public class TrackerIO extends VideoIO {
 
 		// open in separate background thread if flagged
 		// from TFrame.openLibaryResource
-		return startLoading(uriPaths, null, frame, frame.getLibraryBrowserIfExists(), whenDone, true);
+		return startLoading(uriPaths, null, frame, true, whenDone, true);
 	}
 
 	private static void addToLibrary(TFrame frame, String path) {
@@ -1225,7 +1224,7 @@ public class TrackerIO extends VideoIO {
 		// OSPLog.debug("TrackerIO importing file: " + path); //$NON-NLS-1$
 		TFrame frame = trackerPanel.getTFrame();
 		frame.loadedFiles.clear();
-		loader = startLoading(listOf(path), trackerPanel, frame, frame.getLibraryBrowserIfExists(), whenDone);
+		loader = startLoading(listOf(path), trackerPanel, frame, true, whenDone);
 	}
 
 	static List<String> listOf(String path) {
@@ -1997,7 +1996,7 @@ public class TrackerIO extends VideoIO {
 		private boolean openedLibraryProject;
 		private Set<Integer> panelList = new HashSet<>();
 
-		private LibraryBrowser libraryBrowser;
+		private boolean hasLibrary;
 //		private MonitorDialog monitorDialog;
 		private Loader loader;
 		private int videoCount;
@@ -2016,7 +2015,7 @@ public class TrackerIO extends VideoIO {
 		 * @param frame         can be null if asynchronous
 		 * @param whenDone
 		 */
-		public AsyncLoader(List<String> paths, TrackerPanel existingPanel, TFrame frame, LibraryBrowser libraryBrowser,
+		public AsyncLoader(List<String> paths, TrackerPanel existingPanel, TFrame frame, boolean hasLibrary,
 				Runnable whenDone) {
 			super(frame, "Loading " + XML.getName(paths.get(0)), (frame == null || whenDone == null ? 0 : 10),
 					PROGRESS_LOAD_INIT, PROGRESS_COMPLETE);
@@ -2031,7 +2030,7 @@ public class TrackerIO extends VideoIO {
 			isAsync = (delayMillis > 0);
 			this.existingPanelID = (existingPanel == null ? null : existingPanel.getID());
 			this.frame = frame;
-			this.libraryBrowser = libraryBrowser;
+			this.hasLibrary = hasLibrary;
 			this.whenDone = whenDone;
 			monitors.add(this);
 			// OSPLog.debug(Performance.timeCheckStr("TrackerIO.asyncLoad start " + paths,
@@ -2555,7 +2554,7 @@ public class TrackerIO extends VideoIO {
 
 			checkDone(false);
 			control = null;
-			this.libraryBrowser = null;
+			this.hasLibrary = false;
 			this.loader = null;
 
 			if (path.equals(nonURIPath) && !path.contains("!/"))
@@ -2589,7 +2588,7 @@ public class TrackerIO extends VideoIO {
 			boolean logConsole = OSPLog.isConsoleMessagesLogged();
 			if (progress == 0) {
 				// check for unsupported MP4 videos
-				if (!checkMP4(path, libraryBrowser, panel()))
+				if (!checkMP4(path, panel()))
 					return PROGRESS_COMPLETE;
 				// trackerPanel.setTFrame(frame);
 				// OSPLog.debug("TrackerIO opening video path " + path); //$NON-NLS-1$
@@ -2755,28 +2754,8 @@ public class TrackerIO extends VideoIO {
 			super.cancelAsync();
 			if (frame == null)
 				return;
-			TrackerPanel trackerPanel = panel();
-			frame.clearHoldPainting();
-			frame.setFrameBlocker(false, trackerPanel);
-			frame.setCursor(Cursor.getDefaultCursor());
-			if (libraryBrowser != null) {
-				libraryBrowser.cancelLoading();
-			}
-			if (trackerPanel != null)
-				trackerPanel.releaseResources();
-			if (type == TYPE_VIDEO) {
-				// remove existingPanel if clean and removable
-				if (existingPanelID != null) {
-					int tab = frame.getRemovableTabNumber(existingPanelID);
-					if (tab > -1)
-						frame.removeTabNow(tab);
-				}
-			}
-			frame.removeEmptyTabIfTabCountGreaterThan(1);
+			frame.cancelAsyncLoading(panel(), hasLibrary, type == TYPE_VIDEO ?  existingPanelID : null);
 			setCanceled(true);
-			/** @j2sIgnore */ {
-				frame.doTabStateChanged("cancelAsync");
-			}
 		}
 
 		@Override

@@ -3027,7 +3027,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 	public void loadVideo(String path, boolean asNewTab, LibraryBrowser libraryBrowser, Runnable whenDone,
 			double frameRate, int limit) {
 		// from loadExperimentURL and openLibraryResource actions
-		if (!VideoIO.checkMP4(path, libraryBrowser, getSelectedPanel()))
+		if (!VideoIO.checkMP4(path, getSelectedPanel()))
 			return;
 		// load a video file or a directory containing images
 		ArrayList<String> stackPaths = ImageVideo.getStackPaths(path, limit);
@@ -4153,6 +4153,11 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 			libraryLoader.clearMessage();
 	}
 
+	/**
+	 * Get the libraryBrowser only it if exists. 
+	 * 
+	 * @return may be null 
+	 */
 	public LibraryBrowser getLibraryBrowserIfExists() {
 		return (libraryLoader == null ? null : libraryLoader.libraryBrowser);
 	}
@@ -4196,41 +4201,76 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 		libraryLoader.refreshSelectedNode();
 	}
 
-	public static class LibraryLoader {
-		protected LibraryBrowser libraryBrowser;
+	public void cancelAsyncLoading(TrackerPanel panel, boolean hasLibrary, Integer existingPanelID) {
+		clearHoldPainting();
+		setFrameBlocker(false, panel);
+		setCursor(Cursor.getDefaultCursor());
+		if (hasLibrary && libraryLoader != null) {
+			libraryLoader.cancelLoading();
+		}
+		if (panel != null)
+			panel.releaseResources();
+		// remove existingPanel if clean and removable
+		if (existingPanelID != null) {
+				int tab = getRemovableTabNumber(existingPanelID);
+				if (tab >= -0)
+					removeTabNow(tab);
+		}
+		removeEmptyTabIfTabCountGreaterThan(1);
+		/** @j2sIgnore */ {
+			doTabStateChanged("cancelAsync");
+		}
+
+	}
+
+	/**
+	 * A static class for all things LibaryBrowser. 
+	 * 
+	 * Note that it is conceivable that libaryBrowser will be null -- if an Exception occurs.
+	 * It is not clear what this effect will be. 
+	 * 
+	 * @author hanso
+	 *
+	 */
+	private static class LibraryLoader {
+		private LibraryBrowser libraryBrowser;
 		private TFrame frame;
 
-		public void clearMessage() {
+		private void clearMessage() {
 			libraryBrowser.setMessage(null, null);
 		}
 
-	    public void showBrowser() {
+	    private void showBrowser() {
 			libraryBrowser.setVisible(true);			
 		}
 
-		public LibraryBrowser getBrowser() {
+		private LibraryBrowser getBrowser() {
 			return libraryBrowser;
 		}
 
-		public void refreshSelectedNode() {
+		private void refreshSelectedNode() {
 			libraryBrowser.refreshSelectedNode();
 		}
 
-		public void setFontLevel(int level) {
+		private void setFontLevel(int level) {
 			libraryBrowser.setFontLevel(level);
 		}
 
-		public void openPath(String path) {
+		private void openPath(String path) {
 			libraryBrowser.open(path);
 		}
 
-		public void jsCloseBrowser() {
+		private void jsCloseBrowser() {
 			if (OSPRuntime.isJS && libraryBrowser.isVisible()) {
 				libraryBrowser.setVisible(false);
 			}
 		}
 		
-		public boolean exit() {
+		private void cancelLoading() {
+			libraryBrowser.cancelLoading();
+		}
+
+		private boolean exit() {
 			return libraryBrowser.exit();
 		}
 		LibraryLoader(TFrame frame) {
@@ -4300,7 +4340,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 			}
 		}
 
-		public void openLibraryResource(LibraryResource record, Runnable whenDone) {
+		private void openLibraryResource(LibraryResource record, Runnable whenDone) {
 			String target = record.getAbsoluteTarget();
 			if (target != null && !ResourceLoader.isHTTP(target)) {
 				target = ResourceLoader.getURIPath(XML.getResolvedPath(record.getTarget(), record.getBasePath()));
