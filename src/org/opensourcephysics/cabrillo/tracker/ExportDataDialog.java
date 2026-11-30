@@ -1026,7 +1026,6 @@ public class ExportDataDialog extends JDialog {
 	  /**
 	   * Constructs a TracksDialog.
 	   *
-	   * @param panel a TrackerPanel
 	   */
 	  public TracksDialog() {
 	    super(frame, true);

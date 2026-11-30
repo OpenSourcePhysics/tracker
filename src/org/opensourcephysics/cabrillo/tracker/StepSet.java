@@ -55,7 +55,7 @@ public class StepSet extends HashSet<Step> {
 	/**
 	 * Constructs a StepSet.
 	 *
-	 * @param panel the TrackerPanel that draws the Steps
+	 * @param panelID TrackerPanel ID
 	 */
 	public StepSet(TFrame frame, Integer panelID) {
 		this.frame = frame;

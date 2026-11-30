@@ -1351,7 +1351,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 	/**
 	 * Check to see if the autotracker is on the current frame by number.
 	 * 
-	 * @param panel
+	 * @param n
 	 * @return
 	 */
 

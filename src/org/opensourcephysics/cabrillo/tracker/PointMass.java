@@ -1024,7 +1024,7 @@ public class PointMass extends TTrack {
 	 * return null.
 	 *
 	 * @param n            the frame number
-	 * @param panel the tracker panel
+	 * @param panelID TrackerPanel ID
 	 * @return a Point2D containing the acceleration components
 	 */
 	public Point2D getWorldAcceleration(int n, Integer panelID) {
@@ -1813,7 +1813,6 @@ public class PointMass extends TTrack {
 	/**
 	 * Gets whether the velocities are visible on the specified panel.
 	 *
-	 * @param panel the tracker panel
 	 * @return <code>true</code> if velocities are visible
 	 */
 	public boolean isVVisible() {//TrackerPanel panel) {
@@ -1881,7 +1880,6 @@ public class PointMass extends TTrack {
 	/**
 	 * Gets whether the positions are visible on the specified panel.
 	 *
-	 * @param panel the tracker panel
 	 * @return <code>true</code> if positions are visible
 	 */
 	public boolean isPositionVisible() {//TrackerPanel panel) {
@@ -1892,7 +1890,6 @@ public class PointMass extends TTrack {
 	 * Gets the velocity for the specified frame number and panel.
 	 *
 	 * @param n            the frame number
-	 * @param panel the tracker panel
 	 * @return the velocity
 	 */
 	public VectorStep getVelocity(int n, Integer panelID) {
@@ -1902,7 +1899,7 @@ public class PointMass extends TTrack {
 	/**
 	 * Gets the velocity step array for the specified panel.
 	 *
-	 * @param panel the tracker panel
+	 * @param panelID TrackerPanel ID
 	 * @return the velocity step array
 	 */
 	public Step[] getVelocities(Integer panelID) {
@@ -1952,7 +1949,6 @@ public class PointMass extends TTrack {
 	/**
 	 * Gets whether the accelerations are visible on the specified panel.
 	 *
-	 * @param panel the tracker panel
 	 * @return <code>true</code> if accelerations are visible
 	 */
 	public boolean isAVisible() {//TrackerPanel panel) {
@@ -1972,7 +1968,7 @@ public class PointMass extends TTrack {
 	 * Gets the acceleration for the specified frame number and panel.
 	 *
 	 * @param n            the frame number
-	 * @param panel the tracker panel
+	 * @param panelID TrackerPanel ID
 	 * @return the acceleration vector
 	 */
 	public VectorStep getAcceleration(int n, Integer panelID) {
@@ -1982,7 +1978,7 @@ public class PointMass extends TTrack {
 	/**
 	 * Gets the acceleration step array for the specified panel.
 	 *
-	 * @param panel the tracker panel
+	 * @param panelID TrackerPanel ID
 	 * @return the acceleration step array
 	 */
 	public Step[] getAccelerations(Integer panelID) {
@@ -2499,7 +2495,7 @@ public class PointMass extends TTrack {
 	/**
 	 * Overrides TTrack erase method.
 	 *
-	 * @param panel the tracker panel
+	 * @param panelID TrackerPanel ID
 	 */
 	@Override
 	public void erase(Integer panelID) {
@@ -2517,7 +2513,7 @@ public class PointMass extends TTrack {
 	/**
 	 * Overrides TTrack remark method.
 	 *
-	 * @param panel the tracker panel
+	 * @param panelID TrackerPanel ID
 	 */
 	@Override
 	public void remark(Integer panelID) {
@@ -3284,7 +3280,7 @@ public class PointMass extends TTrack {
 	/**
 	 * Gets the velocity StepArray for the specified panel.
 	 *
-	 * @param panel the tracker panel
+	 * @param panelID TrackerPanel ID
 	 * @return the velocity StepArray
 	 */
 	protected StepArray getVArray(Integer panelID) {
@@ -3295,7 +3291,7 @@ public class PointMass extends TTrack {
 	/**
 	 * Gets the acceleration StepArray for the specified panel.
 	 *
-	 * @param panel the tracker panel
+	 * @param panelID TrackerPanel ID
 	 * @return the acceleration StepArray
 	 */
 	protected StepArray getAArray(Integer panelID) {
@@ -3307,7 +3303,7 @@ public class PointMass extends TTrack {
 	 * JavaScript Maps using strings as keys are orders of magnitude faster than
 	 * actual HashMaps.
 	 * 
-	 * @param panel
+	 * @param panelID TrackerPanel ID
 	 * @param retType
 	 * @return velocity or acceleration array
 	 */
