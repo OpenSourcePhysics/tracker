@@ -2777,7 +2777,7 @@ public class TrackerIO extends VideoIO {
 			frame.removeEmptyTabIfTabCountGreaterThan(1);
 			setCanceled(true);
 			/** @j2sIgnore */ {
-				frame.doTabStateChanged();
+				frame.doTabStateChanged("TrackerIOI.asyncLoader.cancelAsync");
 			}
 		}
 

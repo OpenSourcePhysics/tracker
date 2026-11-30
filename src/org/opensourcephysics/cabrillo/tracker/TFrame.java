@@ -534,7 +534,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 		// so trackerPanel.getFrame() method will return non-null
 
 		setupAddedPanel(tabPanel, tab, trackerPanel, doSelect, doRefresh, whenDone);
-		doTabStateChanged();
+		doTabStateChanged("addTab");
 
 	}
 
@@ -2544,7 +2544,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 		tabbedPane.addChangeListener(new ChangeListener() {
 			@Override
 			public void stateChanged(ChangeEvent e) {
-				doTabStateChanged();
+				doTabStateChanged("stateChanged index=" + tabbedPane.getSelectedIndex());
 			}
 		});
 		closeItem = new JMenuItem();
@@ -2578,7 +2578,25 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 		return notes;
 	}
 
-	protected void doTabStateChanged() {
+	/**
+	 * This method is called three times:
+	 * 
+	 * frame.addTab(trackerPanel, TFrame.ADD_SELECT | TFrame.ADD_NOREFRESH, null);
+	 *     -- setSelectedTab(1);
+	 *     
+	 *     
+
+	 */
+	protected void doTabStateChanged(String why) {
+		switch (state) {
+		case STATE_ACTIVE: //0
+			break;
+		case STATE_BLOCKED: //2
+			break;
+		case STATE_REMOVING://3
+			// no effect ?
+			return;
+		}
 		Object[] objects = getObjects(tabbedPane.getSelectedIndex());
 		MainTView mainView = (objects == null ? null : (MainTView) objects[TFRAME_MAINVIEW]);
 		TrackerPanel newPanel = (mainView == null ? null : mainView.getTrackerPanel());
@@ -2586,7 +2604,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 			return;
 		TrackerPanel oldPanel = (newPanel != null && prevPanelID == newPanel.panelID ? newPanel
 				: deactivateOldTrackerPanel(prevPanelID));
-		System.err.println("TFrame.doTabStateChanged state=" + state + " " + oldPanel + "----->" + newPanel);
+		System.err.println("TFrame.doTabStateChanged state=" + state + "(" + why + ") "  + oldPanel + "----->" + newPanel);
 		// refresh current tab items
 		if (objects == null) {
 			// show defaultMenuBar
@@ -2636,8 +2654,10 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 		if (prefsDialog != null && prefsDialog.isVisible()) {
 			prefsDialog.refreshGUI();
 		}
-		if (oldPanel != newPanel)
+		if (oldPanel != newPanel) {
+			//state STATE_ACTIVE (0)
 			firePropertyChange(PROPERTY_TFRAME_TAB, oldPanel, newPanel); // $NON-NLS-1$
+		}
 		// BH added 2020.11.24
 		clearHoldPainting();
 		System.err.println("Frame new panel " + newPanel);
