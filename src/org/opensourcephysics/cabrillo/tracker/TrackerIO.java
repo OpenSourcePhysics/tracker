@@ -2479,7 +2479,7 @@ public class TrackerIO extends VideoIO {
 		}
 
 		private int loadTRK(int progress) {
-			System.out.println("TrackerIO progress " + progress + " " + panelID + " " + control);
+			System.out.println("TrackerIO progress " + progress + " " + panelID);
 			panelList.add(panelID);
 			TrackerPanel trackerPanel = panel();
 			if (loader != null && loader.control == control) {
