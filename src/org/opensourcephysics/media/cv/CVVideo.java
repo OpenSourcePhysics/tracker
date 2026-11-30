@@ -95,78 +95,77 @@ public class CVVideo extends MovieVideo {
 			// no need to actually load anything?
 			return;
 		}
-    // Get the video file as an InputStream--pig use ResourceLoader?
+		// Get the video file as an InputStream--pig use ResourceLoader?
 //    java.io.InputStream videoStream = getClass().getResourceAsStream(fileName);
-    java.io.InputStream videoStream = null;
-		try {			
+		java.io.InputStream videoStream = null;
+		try {
 			videoStream = new FileInputStream(path);
 		} catch (FileNotFoundException e) {
-      System.err.println("Error: file not found: "+path);
-      return;
+			System.err.println("CVVideo Error: file not found: " + path);
+			return;
 		}
 
 		// create grabber and set up for fast loading
 		avutil.av_log_set_level(avutil.AV_LOG_QUIET);
 		grabber = new FFmpegFrameGrabber(videoStream);
-    grabber.setOption("hwaccel", "cuda"); // use hardware decoding if possible
-    grabber.setAudioStream(-1); // ignore audio streams
-    
-    imageConverter = new Java2DFrameConverter();
-    if (cacheMax > 0)
-    	imageList = new ArrayList<BufferedImage>();
-    try {
-      grabber.start();
-      frameCount = grabber.getLengthInFrames();	
-      rawDuration = grabber.getLengthInTime() / 1000000.0;
-      frameDelay = (long) (1000 / grabber.getFrameRate());
-  		// set initial video clip properties
-  		startFrameNumber = 0;
-  		endFrameNumber = frameCount - 1;
+		grabber.setOption("hwaccel", "cuda"); // use hardware decoding if possible
+		grabber.setAudioStream(-1); // ignore audio streams
 
-      frameTimes = new ArrayList<Double>();
-      // get first frame to display and establish image dimensions
+		imageConverter = new Java2DFrameConverter();
+		if (cacheMax > 0)
+			imageList = new ArrayList<BufferedImage>();
+		try {
+			grabber.start();
+			frameCount = grabber.getLengthInFrames();
+			rawDuration = grabber.getLengthInTime() / 1000000.0;
+			frameDelay = (long) (1000 / grabber.getFrameRate());
+			// set initial video clip properties
+			startFrameNumber = 0;
+			endFrameNumber = frameCount - 1;
+
+			frameTimes = new ArrayList<Double>();
+			// get first frame to display and establish image dimensions
 			videoFrame = grabber.grabImage();
 			BufferedImage img = imageConverter.convert(videoFrame);
-			setImage(img);  // must call setImage() once
-			
+			setImage(img); // must call setImage() once
+
 			// fill frameTimes with predicted times based on frame number and frame dt
-      double dt = rawDuration / (double)frameCount;
-      for (int i = 0; i < frameCount; i++) {
-				int n = Math.round(Math.round(dt *i * 1000000.));
+			double dt = rawDuration / (double) frameCount;
+			for (int i = 0; i < frameCount; i++) {
+				int n = Math.round(Math.round(dt * i * 1000000.));
 				frameTimes.add(Double.valueOf(n / 1000000.));
 			}
 			setStartTimes();
 
-      
-      // create Runnable to step thru video using separate grabber
-      Runnable runner = new Runnable() {
-      	@Override
+			// create Runnable to step thru video using separate grabber
+			Runnable runner = new Runnable() {
+				@Override
 				public void run() {
-    			try (java.io.InputStream videoStream2 = new FileInputStream(path);
-        		FFmpegFrameGrabber grabber2 = new FFmpegFrameGrabber(videoStream2);
-            Java2DFrameConverter imageConverter2 = new Java2DFrameConverter()) {			
-    				
-	     			frameTimes.clear();
-	     			Frame videoFrame2;
-	     			grabber2.start();
-	     			for (int i = 0; i < frameCount; i++) {
-      				videoFrame2 = grabber2.grabImage();
-       				if (imageList != null && i < cacheMax) {
-      					// must copy ImageConverter image as it is reused for every frame
-      					imageList.add(copyImage(imageConverter2.convert(videoFrame2)));					
-      				}
-      				Long t = grabber2.getTimestamp();      				
-      				frameTimes.add(Double.valueOf(t/1000000.0));
+					try (java.io.InputStream videoStream2 = new FileInputStream(path);
+							FFmpegFrameGrabber grabber2 = new FFmpegFrameGrabber(videoStream2);
+							Java2DFrameConverter imageConverter2 = new Java2DFrameConverter()) {
+
+						frameTimes.clear();
+						Frame videoFrame2;
+						grabber2.start();
+						for (int i = 0; i < frameCount; i++) {
+							videoFrame2 = grabber2.grabImage();
+							if (imageList != null && i < cacheMax) {
+								// must copy ImageConverter image as it is reused for every frame
+								imageList.add(copyImage(imageConverter2.convert(videoFrame2)));
+							}
+							Long t = grabber2.getTimestamp();
+							frameTimes.add(Double.valueOf(t / 1000000.0));
 //      				firePropertyChange(PROPERTY_VIDEO_PROGRESS, fileName, i);
-      			}
-	    			finalizeLoading();
-    			} catch (Exception e) {
-    				e.printStackTrace();
-    	      return;
-    			}
-      	}
-      };
-      
+						}
+						finalizeLoading();
+					} catch (Exception e) {
+						e.printStackTrace();
+						return;
+					}
+				}
+			};
+
 //			// use AsyncSwingWorker to run the runner in the background
 //			new AsyncSwingWorker(null, null, 10, 0, 1) { // 10 ms delay
 //
@@ -186,12 +185,12 @@ public class CVVideo extends MovieVideo {
 //				}
 //
 //			}.execute();
-      
-   } catch (Exception e) {
+
+		} catch (Exception e) {
 			e.printStackTrace();
-    }
-   
-    createPlayerTimer();    
+		}
+
+		createPlayerTimer();
 		this.control = control;
 
 	}

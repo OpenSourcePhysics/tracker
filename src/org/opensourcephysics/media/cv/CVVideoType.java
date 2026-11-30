@@ -71,7 +71,7 @@ public class CVVideoType extends MovieVideoType {
 			MovieVideoType vidType = new CVVideoType(filter);
 			vidType.setRecordable(isRecordable);
 			VideoIO.addVideoType(vidType);
-			ResourceLoader.addExtractExtension(ext[0]);
+			ResourceLoader.addExtractExtension(ext[1]);
 		}
 	}
 
