@@ -2542,9 +2542,13 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 
 		switch (why) {
 		case "addTab":
+			System.err.println("TFrame.doTabStateChanged ignored");
 			return;
 		case "cancelAsyc":
+			// untested
+			break;
 		case "tabStateChanged":
+			// important
 			break;
 		}
 
