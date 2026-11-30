@@ -28,7 +28,6 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
-import java.awt.EventQueue;
 import java.awt.Font;
 import java.awt.Frame;
 import java.awt.Image;
@@ -1007,23 +1006,8 @@ public class Tracker {
 		boolean doClose = (frame.wishesToExit()
 				&& frame.getDefaultCloseOperation() == WindowConstants.DISPOSE_ON_CLOSE);
 
-		if (frame.libraryBrowser != null) {
-			boolean canceled = !frame.libraryBrowser.exit();
-			if (canceled) {
-				// exiting is canceled so temporarily change close operation
-				// to DO_NOTHING and return
-				final int op = frame.getDefaultCloseOperation();
-				final boolean exit = frame.wishesToExit();
-				frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
-				EventQueue.invokeLater(() -> {
-					if (exit)
-						frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-					frame.setDefaultCloseOperation(op);
-				});
-				return;
-			}
-		}
-
+		if (frame.cancelWindowClosing())
+			return;
 		// exit the system if frame wishes to exit
 		if (doClose) {
 			exit();

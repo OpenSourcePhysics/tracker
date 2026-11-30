@@ -956,7 +956,7 @@ public class TrackerIO extends VideoIO {
 
 		// open in separate background thread if flagged
 		// from TFrame.openLibaryResource
-		return startLoading(uriPaths, null, frame, frame.libraryBrowser, whenDone, true);
+		return startLoading(uriPaths, null, frame, frame.getLibraryBrowserIfExists(), whenDone, true);
 	}
 
 	private static void addToLibrary(TFrame frame, String path) {
@@ -1225,7 +1225,7 @@ public class TrackerIO extends VideoIO {
 		// OSPLog.debug("TrackerIO importing file: " + path); //$NON-NLS-1$
 		TFrame frame = trackerPanel.getTFrame();
 		frame.loadedFiles.clear();
-		loader = startLoading(listOf(path), trackerPanel, frame, frame.libraryBrowser, whenDone);
+		loader = startLoading(listOf(path), trackerPanel, frame, frame.getLibraryBrowserIfExists(), whenDone);
 	}
 
 	static List<String> listOf(String path) {
@@ -2565,9 +2565,7 @@ public class TrackerIO extends VideoIO {
 
 		private int loadCollection(int progress) {
 			if (frame != null) {
-				LibraryBrowser browser = frame.getLibraryBrowser();
-				frame.showLibraryBrowser(browser);
-				browser.open(path);
+				frame.showLibraryPath(path);
 			}
 			return PROGRESS_COMPLETE;
 		}
@@ -2631,8 +2629,8 @@ public class TrackerIO extends VideoIO {
 			}
 			if (video == null) {
 				// unable to load video
-				if (frame != null && frame.libraryBrowser != null)
-					frame.libraryBrowser.setMessage(null, null);
+				if (frame != null)
+					frame.notifyCouldntLoadVideo();
 				String codec = getVideoCodec(path);
 				handleUnsupportedVideo(path, XML.getExtension(path), codec, panel(), "OpenTabPathVideo null video");
 				cancelAsync();
@@ -2705,7 +2703,7 @@ public class TrackerIO extends VideoIO {
 			if (frame != null) {
 				if (openedLibraryProject && !isCanceled()) {
 					openedLibraryProject = false;
-					frame.closeLibraryBrowser();
+					frame.closeLibraryBrowserIfIsJS();
 				}
 				TrackerPanel trackerPanel = panel();
 				frame.setFrameBlocker(false, trackerPanel);
@@ -2777,7 +2775,7 @@ public class TrackerIO extends VideoIO {
 			frame.removeEmptyTabIfTabCountGreaterThan(1);
 			setCanceled(true);
 			/** @j2sIgnore */ {
-				frame.doTabStateChanged("TrackerIOI.asyncLoader.cancelAsync");
+				frame.doTabStateChanged("cancelAsync");
 			}
 		}
 

@@ -30,6 +30,7 @@ import java.awt.Component;
 import java.awt.Container;
 import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.EventQueue;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
@@ -305,7 +306,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 
 
 	protected ClipboardListener clipboardListener;
-	protected LibraryBrowser libraryBrowser;
+	protected LibraryLoader libraryLoader;
 	protected Launcher helpLauncher;
 	private JToolBar playerBar;
 	protected JDialog helpDialog;
@@ -426,9 +427,9 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 			GUIUtils.installGestureHandler(this);
 	}
 
-	void closeLibraryBrowser() {
-		if (OSPRuntime.isJS && libraryBrowser != null && libraryBrowser.isVisible())
-			libraryBrowser.setVisible(false);
+	void closeLibraryBrowserIfIsJS() {
+		if (libraryLoader != null)
+			libraryLoader.jsCloseBrowser();
 	}
 
 	/**
@@ -688,14 +689,18 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 		}
 		Integer panelID = trackerPanel.getID();
 		OSPRuntime.trigger(100, (e) -> {
-			// TTrackBar will only refresh after TFrame is visible
-			TrackerPanel tp = getTrackerPanelForID(panelID);
-			if (doRefresh)
-				tp.refreshTrackBar();
-			// DB following line needed to autoload data functions from external files
-			tp.getDataBuilder();
-			tp.changed = false;
+			finalizeSetupAddedPanel(panelID, doRefresh);
 		});
+	}
+
+	private void finalizeSetupAddedPanel(Integer panelID, boolean doRefresh) {
+		// TTrackBar will only refresh after TFrame is visible
+		TrackerPanel tp = getTrackerPanelForID(panelID);
+		if (doRefresh)
+			tp.refreshTrackBar();
+		// DB following line needed to autoload data functions from external files
+		tp.getDataBuilder();
+		tp.changed = false;
 	}
 
 	/**
@@ -2164,8 +2169,8 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 			return;
 		try {
 			super.setFontLevel(level);
-			if (libraryBrowser != null) {
-				libraryBrowser.setFontLevel(level);
+			if (libraryLoader != null) {
+				libraryLoader.setFontLevel(level);
 			}
 
 		} catch (Exception e) {
@@ -2198,8 +2203,8 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 		if (prefsDialog != null) {
 			prefsDialog.refreshGUI();
 		}
-		if (libraryBrowser != null) {
-			libraryBrowser.setFontLevel(level);
+		if (libraryLoader != null) {
+			libraryLoader.setFontLevel(level);
 		}
 		if (notesVisible())
 			notes.refreshTextAndFonts();
@@ -2229,90 +2234,6 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 			helpLauncher.setDivider((int) (175 * FontSizer.getFactor(level)));
 			helpLauncher.refreshSelectedTab();
 		}
-	}
-
-	/**
-	 * Opens the Library Browser dialog and guarantees the Welcome screen is
-	 * displayed.
-	 * 
-	 */
-	public void openLibraryBrowser() {
-		try {
-			LibraryBrowser browser = getLibraryBrowser();
-			if (browser != null) {
-				showLibraryBrowser(browser);
-				// ensuerWelcomeScreen(browser, "open");
-			}
-		} catch (Throwable t) {
-		}
-	}
-
-	/**
-	 * Gets the library browser.
-	 *
-	 * @return the library browser
-	 */
-	protected LibraryBrowser getLibraryBrowser() {
-		if (libraryBrowser == null) {
-			try {
-				LibraryComPADRE.desiredOSPType = "Tracker"; //$NON-NLS-1$
-
-				libraryBrowser = LibraryBrowser.getBrowser();
-
-				libraryBrowser.addOSPLibrary(LibraryBrowser.TRACKER_LIBRARY);
-				libraryBrowser.addOSPLibrary(LibraryBrowser.SHARED_LIBRARY);
-				libraryBrowser
-						.addComPADRECollection(LibraryComPADRE.TRACKER_SERVER_TREE + LibraryComPADRE.PRIMARY_ONLY);
-				libraryBrowser.refreshCollectionsMenu();
-				libraryBrowser.addPropertyChangeListener(LibraryBrowser.PROPERTY_LIBRARY_TARGET,
-						new PropertyChangeListener() { // $NON-NLS-1$
-							@Override
-							public void propertyChange(PropertyChangeEvent e) {
-								// if HINT_LOAD_RESOURCE, then e.getNewValue() is LibraryResource to load
-								if (LibraryBrowser.HINT_LOAD_RESOURCE == e.getOldValue()) {
-
-									LibraryResource record = (LibraryResource) e.getNewValue();
-									String toCancel = " ["
-											+ TrackerRes.getString("TFrame.LibraryBrowser.Message.Cancel") + "]";
-									String loading = " " + TrackerRes.getString("Tracker.Splash.Loading") + " \"";
-									String message = loading + record.getName() + "\"" + toCancel;
-									libraryBrowser.setMessage(message, Color.YELLOW);
-									libraryBrowser.setComandButtonEnabled(false);
-									VideoIO.setCanceled(false);
-
-									// invoke later so libraryBrowser message can refresh
-									SwingUtilities.invokeLater(() -> {
-										loadLibraryRecord(record);
-									});
-
-								}
-								// if HINT_DOWNLOAD_RESOURCE, then e.getNewValue() is downloaded File
-								else if (LibraryBrowser.HINT_DOWNLOAD_RESOURCE == e.getOldValue()) {
-									File file = (File) e.getNewValue();
-									if (file != null && file.exists()) {
-//										TrackerIO.open(file.getPath(), TFrame.this);
-									}
-								}
-							}
-						});
-				libraryBrowser.setFireHelpEvent(true);
-				libraryBrowser.addPropertyChangeListener("help", new PropertyChangeListener() { //$NON-NLS-1$
-					@Override
-					public void propertyChange(PropertyChangeEvent e) {
-						showHelp("library", 0); //$NON-NLS-1$
-					}
-				});
-//				libraryBrowser.setFontLevel(FontSizer.getLevel());
-//      Dimension dim = Toolkit.getDefaultToolkit().getScreenSize();
-//      int x = (dim.width - dialog.getBounds().width) / 2;
-//      int y = (dim.height - dialog.getBounds().height) / 2;
-//      dialog.setLocation(x, y);
-//				libraryBrowser.setVisible(false);
-			} catch (Exception e) {
-				e.printStackTrace();
-			}
-		}
-		return libraryBrowser;
 	}
 
 	/**
@@ -2544,7 +2465,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 		tabbedPane.addChangeListener(new ChangeListener() {
 			@Override
 			public void stateChanged(ChangeEvent e) {
-				doTabStateChanged("stateChanged index=" + tabbedPane.getSelectedIndex());
+				doTabStateChanged("changeListener");
 			}
 		});
 		closeItem = new JMenuItem();
@@ -2579,13 +2500,30 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 	}
 
 	/**
-	 * This method is called three times:
+	 * This method is problematic. 
 	 * 
-	 * frame.addTab(trackerPanel, TFrame.ADD_SELECT | TFrame.ADD_NOREFRESH, null);
-	 *     -- setSelectedTab(1);
+	 * why == "changeListener":
+	 * 
+	 * It is the action from TabbedPane.changeState event, that is:
+	 * 
+	 * 1) When the first tab is generated.
+	 * 
+	 * 2) When different tabs are selected.
+	 * 
+	 * 3) When the active tab's index is changed due to the insertion or removal of 
+	 *    an earlier tab. (A tab has shifted)
+	 *    
+	 * But it is also fired locally from 
+	 * 
+	 * why == "setup":
+	 * 
+	 * After setupAddedPanel() is complete, but before finalizeSetupAddedPanel() has triggered
+	 * 
+	 * why == "cancelAsync":
+	 * 
+	 * from TrackerIOI.asyncLoader.cancelAsync()
 	 *     
 	 *     
-
 	 */
 	protected void doTabStateChanged(String why) {
 		switch (state) {
@@ -3011,166 +2949,9 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 		}
 	}
 
-	protected void loadLibraryRecord(LibraryResource record) {
-		openLibraryResource(record, () -> {
-			Integer panelID = getSelectedPanelID();
-
-			OSPRuntime.trigger(200, (ev) -> {
-				libraryBrowser.doneLoading();
-				if (!loadFailed)
-					requestFocus();
-				if (panelID != null) {
-					TrackerPanel panel = getTrackerPanelForID(panelID);
-					panel.changed = false;
-					repaintT(panel);
-					if (panel.openedFromPath != null)
-						Tracker.addRecent(panel.openedFromPath, false);
-				}
-			});
-		});
-	}
-
 	private Integer getSelectedPanelID() {
 		TrackerPanel panel = getSelectedPanel();
 		return (panel == null ? null : panel.getID());
-	}
-
-	public void openLibraryResource(LibraryResource record, Runnable whenDone) {
-		String target = record.getAbsoluteTarget();
-		if (target != null && !ResourceLoader.isHTTP(target)) {
-			target = ResourceLoader.getURIPath(XML.getResolvedPath(record.getTarget(), record.getBasePath()));
-		}
-		String fileName = record.getProperty("download_filename"); //$NON-NLS-1$
-		String resourceName = (fileName == null ? target : fileName);
-		if (OSPRuntime.isJS && target != null && ResourceLoader.isHTTP(target) && resourceName != null
-				&& (resourceName.toLowerCase(Locale.ROOT).endsWith(".trk") //$NON-NLS-1$
-						|| ResourceLoader.isJarZipTrz(resourceName.toLowerCase(Locale.ROOT), false))) {
-			// Fetch before resource validation and ZIP inspection. Both otherwise use
-			// synchronous binary XHR, which is not reliable on iPad browsers.
-			loadFailed = false;
-			libraryBrowser.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-			ResourceLoader.loadAsync(target, fileName, (localTarget) -> {
-				openLibraryResource(record, localTarget, whenDone);
-				return null;
-			});
-			return;
-		}
-		openLibraryResource(record, target, whenDone);
-	}
-
-	private void openLibraryResource(LibraryResource record, String target, Runnable whenDone) {
-		loadFailed = false;
-		try {
-			libraryBrowser.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-			// download comPADRE targets to osp cache
-			if (target != null && target.indexOf("document/ServeFile.cfm?") >= 0) { //$NON-NLS-1$
-				String fileName = record.getProperty("download_filename"); //$NON-NLS-1$
-				try {
-					target = ResourceLoader.downloadToOSPCache(target, fileName, false).toURI().toString();
-					if (VideoIO.isCanceled()) {
-						loadFailed = true;
-						return;
-					}
-				} catch (Exception ex) {
-					loadFailed = true;
-				}
-				if (target != null && target.endsWith(".zip")) {
-					// check target to make sure it is a readable zip file
-					Map<String, ZipEntry> contents = ResourceLoader.getZipContents(target, true);
-					if (contents.isEmpty()) {
-						loadFailed = true;
-					}
-				}
-			}
-
-			if (target == null) {
-				loadFailed = true;
-			}
-			if (target == null) {
-				String name = record.getName();
-				if (name == null || "".equals(name))
-					name = TrackerRes.getString("TrackerPanel.DataBuilder.TrackType.Unknown");
-				String s = TrackerRes.getString("TFrame.Dialog.LibraryError.Message"); //$NON-NLS-1$
-				JOptionPane.showMessageDialog(libraryBrowser, s + " \"" + name + "\"", //$NON-NLS-1$ //$NON-NLS-2$
-						TrackerRes.getString("TFrame.Dialog.LibraryError.Title"), //$NON-NLS-1$
-						JOptionPane.WARNING_MESSAGE);
-				return;
-			}
-			String lcTarget = target.toLowerCase();
-			// check for data resources
-			if (LibraryResource.DATA_TYPE.equals(record.getType())) {
-				Resource res = ResourceLoader.getResource(target);
-				if (res != null) {
-					String s = res.getString();
-					if (s != null) {
-						// attempt to import data and add tab
-						Data[] data = DataTool.parseData(s, target);
-						if (data != null && data.length > 0) {
-							DataTool dataTool = DataTool.getTool();
-							for (int i = 0; i < data.length; i++) {
-								ArrayList<DataToolTab> tabs = dataTool.createTabs(data[i]);
-								for (int j = 0; j < tabs.size(); j++) {
-									dataTool.addTab(tabs.get(j));
-									setToolVisibility(dataTool, true);
-									loadFailed = true; // so Tracker will not take focus, datatool stays on top
-								}
-							}
-						}
-					}
-				}
-			}
-
-			if (lcTarget.endsWith(".trk") || ResourceLoader.isJarZipTrz(lcTarget, false)) {
-				if (ResourceLoader.getResourceZipURLsOK(target) == null) {
-					boolean notfound = true;
-					// look at cache if http and not web connected
-					if (ResourceLoader.isHTTP(target) && !ResourceLoader.isWebConnected()) {
-						File file = ResourceLoader.getOSPCacheFile(target);
-						if (file != null && file.exists()) {
-							target = file.getAbsolutePath();
-							notfound = false;
-						}
-					}
-					if (notfound) {
-						String s = TrackerRes.getString("TFrame.Dialog.LibraryError.FileNotFound.Message"); //$NON-NLS-1$
-						JOptionPane.showMessageDialog(libraryBrowser, s + " \"" + XML.getName(target) + "\"", //$NON-NLS-1$ //$NON-NLS-2$
-								TrackerRes.getString("TFrame.Dialog.LibraryError.FileNotFound.Title"), //$NON-NLS-1$
-								JOptionPane.WARNING_MESSAGE);
-						showLibraryBrowser(libraryBrowser);
-						loadFailed = true;
-						return;
-					}
-				}
-				try {
-					ArrayList<String> uriPaths = new ArrayList<String>();
-					uriPaths.add(target);
-					VideoIO.loader = TrackerIO.openFromLibrary(uriPaths, this, whenDone);
-					whenDone = null;
-				} catch (Throwable t) {
-					loadFailed = true;
-				}
-				return;
-			}
-			if (TrackerIO.isVideo(new File(target))) {
-				loadVideo(target, true, libraryBrowser, whenDone, 0, -1);
-				whenDone = null;
-				return;
-			}
-			String path = target;
-			for (String ext : VideoIO.KNOWN_VIDEO_EXTENSIONS) {
-				if (lcTarget.endsWith("." + ext)) {
-					if (libraryBrowser != null)
-						libraryBrowser.setMessage(null, null);
-					VideoIO.handleUnsupportedVideo(path, ext, null, getSelectedPanel(), "TFrame known video ext");
-					loadFailed = true;
-					return;
-				}
-			}
-		} finally {
-			libraryBrowser.setCursor(Cursor.getDefaultCursor());
-			if (whenDone != null)
-				whenDone.run();
-		}
 	}
 
 	@Override
@@ -3194,8 +2975,8 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 		TrackerIO.openFileFromDialog(new File(path), this, () -> {
 			// open the TR Z in the Library Browser
 			setCursor(Cursor.getDefaultCursor());
-			libraryBrowser.open(path);
-			showLibraryBrowser(libraryBrowser);
+			libraryLoader.openPath(path);
+			showLibraryBrowser();
 			refreshLibraryNode();
 		});
 	}
@@ -4103,10 +3884,6 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 		return false;
 	}
 
-	void refreshLibraryNode() {
-		libraryBrowser.refreshSelectedNode();
-	}
-
 	private JPopupMenu panesPopup;
 
 	public JPopupMenu getTabPanesPopup() {
@@ -4126,14 +3903,6 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 
 	boolean isMaximized() {
 		return getWindowManager().isMaximized();
-	}
-
-	void showLibraryBrowser(LibraryBrowser browser) {
-		setToolVisibility(null, false);
-		SwingUtilities.invokeLater(() -> {
-			// give the tool a chance to hide
-			browser.setVisible(true);			
-		});
 	}
 
 	void setToolVisibility(Window tool, boolean toolVisible) {
@@ -4305,7 +4074,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 
 		private void selectDataWindow(Window selected) {
 			if (selected != null) {
-				closeLibraryBrowser();
+				closeLibraryBrowserIfIsJS();
 			}
 			DataTool tool = DataTool.getToolIfExists();
 			if (tool != null && tool != selected && tool.isVisible())
@@ -4356,5 +4125,319 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 
 	}
 
+	/**
+	 * If the LibraryBrower cancels its exit, then postpone this closure.
+	 * 
+	 * @return true to cancel closing at this time.
+	 */
+	public boolean cancelWindowClosing() {
+		if (libraryLoader == null)
+			return false;
+		boolean canceled = !libraryLoader.exit();
+		if (canceled) {
+			// to DO_NOTHING and return
+			int op = getDefaultCloseOperation();
+			boolean exit = wishesToExit();
+			setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+			EventQueue.invokeLater(() -> {
+				if (exit)
+					setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+				setDefaultCloseOperation(op);
+			});
+		}
+		return canceled;
+	}
+
+	public void notifyCouldntLoadVideo() {
+		if (libraryLoader != null)
+			libraryLoader.clearMessage();
+	}
+
+	public LibraryBrowser getLibraryBrowserIfExists() {
+		return (libraryLoader == null ? null : libraryLoader.libraryBrowser);
+	}
+
+	public void showLibraryPath(String path) {
+		getLibraryBrowser();
+		showLibraryBrowser();
+		libraryLoader.openPath(path);
+	}
+
+	/**
+	 * Opens the Library Browser dialog and guarantees the Welcome screen is
+	 * displayed.
+	 * 
+	 */
+	public void openLibraryBrowser() {
+		getLibraryBrowser();
+		showLibraryBrowser();
+	}
+
+	/**
+	 * Gets or creates the library browser.
+	 *
+	 * @return the library browser
+	 */
+	protected LibraryBrowser getLibraryBrowser() {
+		if (libraryLoader == null)
+			libraryLoader = new LibraryLoader(this);
+		return libraryLoader.getBrowser();
+	}
+
+	void showLibraryBrowser() {
+		setToolVisibility(null, false);
+		SwingUtilities.invokeLater(() -> {
+			// give the tool a chance to hide
+			libraryLoader.showBrowser();
+		});
+	}
+
+	void refreshLibraryNode() {
+		libraryLoader.refreshSelectedNode();
+	}
+
+	public static class LibraryLoader {
+		protected LibraryBrowser libraryBrowser;
+		private TFrame frame;
+
+		public void clearMessage() {
+			libraryBrowser.setMessage(null, null);
+		}
+
+	    public void showBrowser() {
+			libraryBrowser.setVisible(true);			
+		}
+
+		public LibraryBrowser getBrowser() {
+			return libraryBrowser;
+		}
+
+		public void refreshSelectedNode() {
+			libraryBrowser.refreshSelectedNode();
+		}
+
+		public void setFontLevel(int level) {
+			libraryBrowser.setFontLevel(level);
+		}
+
+		public void openPath(String path) {
+			libraryBrowser.open(path);
+		}
+
+		public void jsCloseBrowser() {
+			if (OSPRuntime.isJS && libraryBrowser.isVisible()) {
+				libraryBrowser.setVisible(false);
+			}
+		}
+		
+		public boolean exit() {
+			return libraryBrowser.exit();
+		}
+		LibraryLoader(TFrame frame) {
+			this.frame = frame;
+			try {
+				LibraryComPADRE.desiredOSPType = "Tracker"; //$NON-NLS-1$
+
+				libraryBrowser = LibraryBrowser.getBrowser();
+
+				libraryBrowser.addOSPLibrary(LibraryBrowser.TRACKER_LIBRARY);
+				libraryBrowser.addOSPLibrary(LibraryBrowser.SHARED_LIBRARY);
+				libraryBrowser
+						.addComPADRECollection(LibraryComPADRE.TRACKER_SERVER_TREE + LibraryComPADRE.PRIMARY_ONLY);
+				libraryBrowser.refreshCollectionsMenu();
+				libraryBrowser.addPropertyChangeListener(LibraryBrowser.PROPERTY_LIBRARY_TARGET,
+						new PropertyChangeListener() { // $NON-NLS-1$
+							@Override
+							public void propertyChange(PropertyChangeEvent e) {
+								if (e.getOldValue() == LibraryBrowser.HINT_LOAD_RESOURCE) {
+									initiateLoadingRequestedLibraryRecord((LibraryResource) e.getNewValue());
+								}
+							}
+						});
+				libraryBrowser.setFireHelpEvent(true);
+				libraryBrowser.addPropertyChangeListener("help", new PropertyChangeListener() { //$NON-NLS-1$
+					@Override
+					public void propertyChange(PropertyChangeEvent e) {
+						frame.showHelp("library", 0); //$NON-NLS-1$
+					}
+				});
+			} catch (Exception e) {
+				e.printStackTrace();
+			}	    	
+	    }
+	    
+		protected void initiateLoadingRequestedLibraryRecord(LibraryResource record) {
+			String toCancel = " [" + TrackerRes.getString("TFrame.LibraryBrowser.Message.Cancel") + "]";
+			String loading = " " + TrackerRes.getString("Tracker.Splash.Loading") + " \"";
+			String message = loading + record.getName() + "\"" + toCancel;
+			libraryBrowser.notifyLoadingRecord(message);
+			VideoIO.setCanceled(false);
+			// invoke later so libraryBrowser message can refresh
+			SwingUtilities.invokeLater(() -> {
+				openLibraryResource(record, () -> {
+					whenDoneLoadingLibraryRecord();
+				});
+			});
+		}
+
+		private void whenDoneLoadingLibraryRecord() {
+			Integer panelID = frame.getSelectedPanelID();
+				OSPRuntime.trigger(200, (ev) -> {
+					triggeredWhenDoneLoadingLibraryRecord(panelID);
+				});
+			}
+
+		private void triggeredWhenDoneLoadingLibraryRecord(Integer panelID) {
+			libraryBrowser.doneLoading();
+			if (!loadFailed)
+				frame.requestFocus();
+			if (panelID != null) {
+				TrackerPanel panel = frame.getTrackerPanelForID(panelID);
+				panel.changed = false;
+				repaintT(panel);
+				if (panel.openedFromPath != null)
+					Tracker.addRecent(panel.openedFromPath, false);
+			}
+		}
+
+		public void openLibraryResource(LibraryResource record, Runnable whenDone) {
+			String target = record.getAbsoluteTarget();
+			if (target != null && !ResourceLoader.isHTTP(target)) {
+				target = ResourceLoader.getURIPath(XML.getResolvedPath(record.getTarget(), record.getBasePath()));
+			}
+			String fileName = record.getProperty(LibraryBrowser.PROPERTY_RECORD_DOWNLOAD_NAME); //$NON-NLS-1$
+			String resourceName = (fileName == null ? target : fileName);
+			if (OSPRuntime.isJS && target != null && ResourceLoader.isHTTP(target) && resourceName != null
+					&& (resourceName.toLowerCase(Locale.ROOT).endsWith(".trk") //$NON-NLS-1$
+							|| ResourceLoader.isJarZipTrz(resourceName.toLowerCase(Locale.ROOT), false))) {
+				// Fetch before resource validation and ZIP inspection. Both otherwise use
+				// synchronous binary XHR, which is not reliable on iPad browsers.
+				loadFailed = false;
+				libraryBrowser.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+				ResourceLoader.loadAsync(target, fileName, (localTarget) -> {
+					openLibraryResource(record, localTarget, whenDone);
+					return null;
+				});
+				return;
+			}
+			openLibraryResource(record, target, whenDone);
+		}
+
+		private void openLibraryResource(LibraryResource record, String target, Runnable whenDone) {
+			loadFailed = false;
+			try {
+				libraryBrowser.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+				// download comPADRE targets to osp cache
+				if (target != null && target.indexOf("document/ServeFile.cfm?") >= 0) { //$NON-NLS-1$
+					String fileName = record.getProperty(LibraryBrowser.PROPERTY_RECORD_DOWNLOAD_NAME); //$NON-NLS-1$
+					try {
+						target = ResourceLoader.downloadToOSPCache(target, fileName, false).toURI().toString();
+						if (VideoIO.isCanceled()) {
+							loadFailed = true;
+							return;
+						}
+					} catch (Exception ex) {
+						loadFailed = true;
+					}
+					if (target != null && target.endsWith(".zip")) {
+						// check target to make sure it is a readable zip file
+						Map<String, ZipEntry> contents = ResourceLoader.getZipContents(target, true);
+						if (contents.isEmpty()) {
+							loadFailed = true;
+						}
+					}
+				}
+
+				if (target == null) {
+					loadFailed = true;
+				}
+				if (target == null) {
+					String name = record.getName();
+					if (name == null || "".equals(name))
+						name = TrackerRes.getString("TrackerPanel.DataBuilder.TrackType.Unknown");
+					String s = TrackerRes.getString("TFrame.Dialog.LibraryError.Message"); //$NON-NLS-1$
+					JOptionPane.showMessageDialog(libraryBrowser, s + " \"" + name + "\"", //$NON-NLS-1$ //$NON-NLS-2$
+							TrackerRes.getString("TFrame.Dialog.LibraryError.Title"), //$NON-NLS-1$
+							JOptionPane.WARNING_MESSAGE);
+					return;
+				}
+				String lcTarget = target.toLowerCase();
+				// check for data resources
+				if (LibraryResource.DATA_TYPE.equals(record.getType())) {
+					Resource res = ResourceLoader.getResource(target);
+					if (res != null) {
+						String s = res.getString();
+						if (s != null) {
+							// attempt to import data and add tab
+							Data[] data = DataTool.parseData(s, target);
+							if (data != null && data.length > 0) {
+								DataTool dataTool = DataTool.getTool();
+								for (int i = 0; i < data.length; i++) {
+									ArrayList<DataToolTab> tabs = dataTool.createTabs(data[i]);
+									for (int j = 0; j < tabs.size(); j++) {
+										dataTool.addTab(tabs.get(j));
+										frame.setToolVisibility(dataTool, true);
+										loadFailed = true; // so Tracker will not take focus, datatool stays on top
+									}
+								}
+							}
+						}
+					}
+				}
+
+				if (lcTarget.endsWith(".trk") || ResourceLoader.isJarZipTrz(lcTarget, false)) {
+					if (ResourceLoader.getResourceZipURLsOK(target) == null) {
+						boolean notfound = true;
+						// look at cache if http and not web connected
+						if (ResourceLoader.isHTTP(target) && !ResourceLoader.isWebConnected()) {
+							File file = ResourceLoader.getOSPCacheFile(target);
+							if (file != null && file.exists()) {
+								target = file.getAbsolutePath();
+								notfound = false;
+							}
+						}
+						if (notfound) {
+							String s = TrackerRes.getString("TFrame.Dialog.LibraryError.FileNotFound.Message"); //$NON-NLS-1$
+							JOptionPane.showMessageDialog(libraryBrowser, s + " \"" + XML.getName(target) + "\"", //$NON-NLS-1$ //$NON-NLS-2$
+									TrackerRes.getString("TFrame.Dialog.LibraryError.FileNotFound.Title"), //$NON-NLS-1$
+									JOptionPane.WARNING_MESSAGE);
+							frame.showLibraryBrowser();
+							loadFailed = true;
+							return;
+						}
+					}
+					try {
+						ArrayList<String> uriPaths = new ArrayList<String>();
+						uriPaths.add(target);
+						VideoIO.loader = TrackerIO.openFromLibrary(uriPaths, frame, whenDone);
+						whenDone = null;
+					} catch (Throwable t) {
+						loadFailed = true;
+					}
+					return;
+				}
+				if (TrackerIO.isVideo(new File(target))) {
+					frame.loadVideo(target, true, libraryBrowser, whenDone, 0, -1);
+					whenDone = null;
+					return;
+				}
+				String path = target;
+				for (String ext : VideoIO.KNOWN_VIDEO_EXTENSIONS) {
+					if (lcTarget.endsWith("." + ext)) {
+						if (libraryBrowser != null)
+							libraryBrowser.setMessage(null, null);
+						VideoIO.handleUnsupportedVideo(path, ext, null, frame.getSelectedPanel(), "TFrame known video ext");
+						loadFailed = true;
+						return;
+					}
+				}
+			} finally {
+				libraryBrowser.setCursor(Cursor.getDefaultCursor());
+				if (whenDone != null)
+					whenDone.run();
+			}
+		}
+
+	}
 
 }
