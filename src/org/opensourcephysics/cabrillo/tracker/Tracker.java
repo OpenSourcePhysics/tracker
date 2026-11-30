@@ -29,7 +29,6 @@ import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.Frame;
 import java.awt.Image;
 import java.awt.Point;
 import java.awt.Rectangle;
@@ -1898,7 +1897,7 @@ public class Tracker {
 		if (result > 0) { // newer version available
 			newerVersion = newVersion;
 			TFrame tFrame = null;
-			Frame[] frames = Frame.getFrames();
+			JFrame[] frames = GUIUtils.getFrames();
 			for (int i = 0, n = frames.length; i < n; i++) {
 				if (frames[i] instanceof TFrame) {
 					tFrame = (TFrame) frames[i];
