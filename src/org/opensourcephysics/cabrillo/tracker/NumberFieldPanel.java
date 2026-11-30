@@ -90,7 +90,9 @@ public class NumberFieldPanel extends JPanel {
 		if (vis && getParent() == null) {
 			lp.add(this, JLayeredPane.PALETTE_LAYER);
 			refreshFloatingBounds();
-		} else if (!vis) {
+		} else if (vis) {
+			refreshFloatingBounds();
+		} else {
 			lp.remove(this);
 		}
 	}
@@ -173,8 +175,8 @@ public class NumberFieldPanel extends JPanel {
 
 		// set the location boundaries
 		setBounds(pt.x, pt.y - 10, dim.width, dim.height);
+		System.err.println("NFP " + this + "\n" + getBounds() + dim);
 		revalidate();
-		repaint();
 	}
 
 	public Component getPositionComponent() {

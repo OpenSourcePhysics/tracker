@@ -551,9 +551,14 @@ public class TTrackBar extends JToolBar implements Disposable, PropertyChangeLis
 			track.addListenerNCF(this);
 			add(trackButton);
 
-			if (OSPRuntime.isCompact(frame)) {
+			if (isCompact()) {
 				getCompact().build(track);
 			} else {
+				if (compact != null) {
+					compact.dispose();
+					compact = null;
+					frame.repaint();
+				}
 				buildStandardTrackBar(track);
 			}
 		}
@@ -687,17 +692,27 @@ public class TTrackBar extends JToolBar implements Disposable, PropertyChangeLis
 	 */
 	protected void resizeField(NumberField field) {
 		// do nothing if the field is not displayed
-		if (getComponentIndex(field) < 0)
+		if (compact == null && getComponentIndex(field) < 0)
 			return;
 		field.setMaximumSize(null);
 		field.setPreferredSize(null);
+		System.err.println("TTB1 " + field.getSize() + " " + field.getText());
 		Dimension dim = field.getPreferredSize();
+		System.err.println("TTB2 " + dim);
 		dim.height = toolbarComponentHeight;
 		dim.width = Math.max(numberFieldWidth, dim.width);
-		field.setMaximumSize(dim);
 		field.setPreferredSize(dim);
-		revalidate();
-		TFrame.repaintT(this);
+		if (compact != null) {
+			compact.refreshNumberEditors(true);
+		} else {
+			field.setMaximumSize(dim);
+			revalidate();
+			TFrame.repaintT(this);			
+		}
+	}
+
+	private boolean isCompact() {
+		return OSPRuntime.isCompact(frame);
 	}
 
 	/**
@@ -1136,7 +1151,7 @@ public class TTrackBar extends JToolBar implements Disposable, PropertyChangeLis
 			TrackerPanel panel = (trackNumberEditorButton == null ? null : panel());
 			if (editor == null || panel == null)
 				return;
-			boolean isVisible = (OSPRuntime.isCompact(frame) && panel.getSelectedTrack() != null
+			boolean isVisible = (panel.getSelectedTrack() != null
 					&& frame.isMainViewVisible(panel) && frame.getSelectedPanel() == panel && editor.getRowCount() > 0);
 			if (isVisible) {
 				Component c = null;
