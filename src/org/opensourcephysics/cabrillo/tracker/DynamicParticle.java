@@ -30,6 +30,8 @@ import java.awt.geom.Point2D;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 
 import org.opensourcephysics.controls.XML;
 import org.opensourcephysics.controls.XMLControl;
@@ -537,16 +539,26 @@ public class DynamicParticle extends ParticleModel implements ODE {
 	 * @param target a point mass
 	 * @return true if the target is a booster
 	 */
+//	protected boolean isBoostedBy(PointMass target) {
+//		if (modelBooster == null || modelBooster.booster == null)
+//			return false;
+//		if (modelBooster.booster == target)
+//			return true;
+//		if (modelBooster.booster instanceof DynamicParticle) {
+//			DynamicParticle dp = (DynamicParticle) modelBooster.booster;
+//			return dp.isBoostedBy(target);
+//		}
+//		return false;
+//	}
 	protected boolean isBoostedBy(PointMass target) {
-		if (modelBooster == null || modelBooster.booster == null)
-			return false;
-		if (modelBooster.booster == target)
-			return true;
-		if (modelBooster.booster instanceof DynamicParticle) {
-			DynamicParticle dp = (DynamicParticle) modelBooster.booster;
-			return dp.isBoostedBy(target);
-		}
-		return false;
+    Set<DynamicParticle> seen = new HashSet<>();
+    for (DynamicParticle p = this; p != null && seen.add(p); ) {
+        PointMass b = (p.modelBooster == null ? null : p.modelBooster.booster);
+        if (b == null) return false;
+        if (b == target) return true;
+        p = (b instanceof DynamicParticle ? (DynamicParticle) b : null);
+    }
+    return false;
 	}
 
 	/**

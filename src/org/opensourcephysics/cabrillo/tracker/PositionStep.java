@@ -422,10 +422,11 @@ public class PositionStep extends Step {
 			}
 			// Release deferred data refresh before notifying the table of the edited step.
 			m.firePropertyChange(Trackable.PROPERTY_ADJUSTING, m, adjusting);
-			if (!adjusting) {
+			// DB commented out if statement to update tables and plots continuously
+//			if (!adjusting) {
 				m.updateDerivatives(n);
 				m.firePropertyChange(TTrack.PROPERTY_TTRACK_STEP, null, new Integer(n)); // $NON-NLS-1$
-			}
+//			}
 		}
 
 	}
