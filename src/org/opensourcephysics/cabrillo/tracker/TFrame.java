@@ -2536,6 +2536,10 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 		case STATE_REMOVING:// 3
 			break;
 		}
+		
+		int index = tabbedPane.getSelectedIndex();
+		System.err.println("TFrame.doTabStateChanged why=" + why + " selected=" + index);
+
 		switch (why) {
 		case "addTab":
 			return;
@@ -2544,8 +2548,6 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 			break;
 		}
 
-		int index = tabbedPane.getSelectedIndex();
-		System.err.println("TFrame.doTabStateChanged why=" + why + " selected=" + index);
 
 		Object[] objects = getObjects(index);
 		MainTView mainView = (objects == null ? null : (MainTView) objects[TFRAME_MAINVIEW]);
@@ -2621,7 +2623,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 		// BH added 2020.11.24
 		clearHoldPainting();
 		if (panelChanged) {
-			System.err.println("TFrame.doTabStateChanged new panel " + newPanel);
+			System.err.println("TFrame.doTabStateChanged newPanel is " + newPanel);
 			repaintT(newPanel);
 		}
 	}
