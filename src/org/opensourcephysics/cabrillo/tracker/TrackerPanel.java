@@ -5530,4 +5530,26 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 		Tracker.main(args);
 	}
 
+	public void hideNumberFieldEditors() {
+		TTrackBar tb = getTrackBar(false);
+		if (tb != null) {
+			tb.hideNumberFields();			
+		}
+	}
+
+	private NumberFieldPanel trackNumberEditor, pointNumberEditor;
+
+	public void getNumberFieldPanels(NumberFieldPanel[] nf) {
+		if (trackNumberEditor == null) {
+			trackNumberEditor = new NumberFieldPanel(this, null);
+			pointNumberEditor = new NumberFieldPanel(this, trackNumberEditor);
+		}
+		nf[0] = trackNumberEditor;
+		nf[1] = pointNumberEditor;
+	}
+
+	public void releaseNumberFields() {
+		trackNumberEditor = pointNumberEditor = null;
+	}
+
 }

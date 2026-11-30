@@ -26,6 +26,7 @@ package org.opensourcephysics.cabrillo.tracker;
 
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
@@ -63,8 +64,8 @@ import org.opensourcephysics.media.core.TPoint;
 import org.opensourcephysics.tools.FontSizer;
 
 /**
- * This is a toolbar that display selected track properties in the NORTH
- * section of a MainTView.
+ * This is a toolbar that display selected track properties in the NORTH section
+ * of a MainTView.
  *
  * @author Douglas Brown
  */
@@ -91,7 +92,6 @@ public class TTrackBar extends JToolBar implements Disposable, PropertyChangeLis
 		}
 	}
 
-
 	// instance fields
 	protected final Component toolbarEnd = Box.createGlue();
 	protected int toolbarComponentHeight, numberFieldWidth;
@@ -114,7 +114,7 @@ public class TTrackBar extends JToolBar implements Disposable, PropertyChangeLis
 		System.out.println("Creating trackbar for " + panel);
 		this.frame = panel.getTFrame();
 		this.panelID = panel.getID();
-		
+
 		panel.addListeners(panelProps, this);
 //		createGUI();
 //		refresh();
@@ -125,21 +125,21 @@ public class TTrackBar extends JToolBar implements Disposable, PropertyChangeLis
 	public void finalize() {
 		OSPLog.finalized(this);
 	}
-	
+
 	private static void setTestOn(boolean on) {
 		if (on) {
 			testButton = new JButton("test"); //$NON-NLS-1$
 			testButton.addActionListener(new ActionListener() {
 				@Override
 				public void actionPerformed(ActionEvent e) {
-					final TFrame frame = (TFrame) testButton.getTopLevelAncestor();					
+					final TFrame frame = (TFrame) testButton.getTopLevelAncestor();
 					if (frame != null && frame.getSelectedPanel() != null) {
 						if (testTimer == null) {
 							testTimer = new Timer(20, new ActionListener() {
 								@Override
 								public void actionPerformed(ActionEvent e) {
-									// test action goes here	
-									OSPRuntime.setCompact(!OSPRuntime.isCompact(frame));									
+									// test action goes here
+									OSPRuntime.setCompact(!OSPRuntime.isCompact(frame));
 									TrackerPanel tp = frame.getSelectedPanel();
 									TTrackBar trackbar = frame.getTrackBar(tp.getID(), false);
 									trackbar.rebuild();
@@ -147,7 +147,7 @@ public class TTrackBar extends JToolBar implements Disposable, PropertyChangeLis
 //									
 //									testIndex++;
 //									testButton.setEnabled(true);								
-											
+
 									if (!testTimer.isRepeats()) {
 										testTimer.stop();
 										testTimer = null;
@@ -168,7 +168,7 @@ public class TTrackBar extends JToolBar implements Disposable, PropertyChangeLis
 		}
 
 	}
-	
+
 	/**
 	 * @j2sIgnore
 	 */
@@ -183,8 +183,7 @@ public class TTrackBar extends JToolBar implements Disposable, PropertyChangeLis
 			}
 		});
 
-		JMenuItem learnMoreItem = new JMenuItem(
-				TrackerRes.getString("TTrackBar.Popup.MenuItem.LearnMore") + "..."); //$NON-NLS-1$ //$NON-NLS-2$
+		JMenuItem learnMoreItem = new JMenuItem(TrackerRes.getString("TTrackBar.Popup.MenuItem.LearnMore") + "..."); //$NON-NLS-1$ //$NON-NLS-2$
 		popup.add(learnMoreItem);
 		learnMoreItem.addActionListener(new ActionListener() {
 			@Override
@@ -225,12 +224,11 @@ public class TTrackBar extends JToolBar implements Disposable, PropertyChangeLis
 
 	}
 
-
 	/**
 	 * @j2sIgnore
 	 */
 	private static void setJava() {
-		OSPLog.addPropertyChangeListener(OSPRuntime.PROPERTY_ERROR_OUTOFMEMORY, new PropertyChangeListener() { //$NON-NLS-1$
+		OSPLog.addPropertyChangeListener(OSPRuntime.PROPERTY_ERROR_OUTOFMEMORY, new PropertyChangeListener() { // $NON-NLS-1$
 			@Override
 			public void propertyChange(PropertyChangeEvent e) {
 				if (e.getNewValue().equals(OSPRuntime.OUT_OF_MEMORY_ERROR)) {
@@ -264,9 +262,8 @@ public class TTrackBar extends JToolBar implements Disposable, PropertyChangeLis
 		// sizingField is always present. The desktop-only newVersionButton is null
 		// in Tracker Online, and FontSizer examines the first array element before
 		// it filters null entries.
-		Object[] objectsToSize = new Object[] 
-				{ sizingField, newVersionButton, trackButton, testButton, 
-						maximizeButton, trackBarChooseViewButton};
+		Object[] objectsToSize = new Object[] { sizingField, newVersionButton, trackButton, testButton, maximizeButton,
+				trackBarChooseViewButton };
 		FontSizer.setFonts(objectsToSize, level);
 		numberFieldWidth = sizingField.getPreferredSize().width;
 		getCompact().setFontLevel(level);
@@ -281,12 +278,9 @@ public class TTrackBar extends JToolBar implements Disposable, PropertyChangeLis
 		}
 	}
 
-	private static final String[] panelProps = new String[] { 
-			TrackerPanel.PROPERTY_TRACKERPANEL_TRACK,
-			TrackerPanel.PROPERTY_TRACKERPANEL_CLEAR, 
-			TrackerPanel.PROPERTY_TRACKERPANEL_SELECTEDTRACK, 
-			TrackerPanel.PROPERTY_TRACKERPANEL_SELECTEDPOINT
-	};
+	private static final String[] panelProps = new String[] { TrackerPanel.PROPERTY_TRACKERPANEL_TRACK,
+			TrackerPanel.PROPERTY_TRACKERPANEL_CLEAR, TrackerPanel.PROPERTY_TRACKERPANEL_SELECTEDTRACK,
+			TrackerPanel.PROPERTY_TRACKERPANEL_SELECTEDPOINT };
 
 	/**
 	 * Gets the popup menu for the specified track.
@@ -317,8 +311,8 @@ public class TTrackBar extends JToolBar implements Disposable, PropertyChangeLis
 		setFloatable(false);
 		viewLabel.setBorder(BorderFactory.createEmptyBorder(2, 6, 2, 6));
 		if (OSPRuntime.isJS) {
-		  viewLabel.setEnabled(false); 
-		  // disables touch to select text
+			viewLabel.setEnabled(false);
+			// disables touch to select text
 		}
 		// select button
 		selectButton = new TButton(selectTrackIcon) {
@@ -329,7 +323,6 @@ public class TTrackBar extends JToolBar implements Disposable, PropertyChangeLis
 				return getSelectTrackPopup(selectPopup);
 			}
 		};
-		
 
 		trackButton = new TButton() {
 			@Override
@@ -358,7 +351,7 @@ public class TTrackBar extends JToolBar implements Disposable, PropertyChangeLis
 		};
 		trackButton.setOpaque(false);
 		emptyLabel.setOpaque(false);
-		
+
 		// maximize button
 		maximizeButton = new TButton(TViewChooser.MAXIMIZE_ICON, TViewChooser.RESTORE_ICON);
 		maximizeButton.setBorder(BorderFactory.createCompoundBorder(TButton.ETCHED, TButton.EMPTY));
@@ -387,11 +380,10 @@ public class TTrackBar extends JToolBar implements Disposable, PropertyChangeLis
 //		trackButton.setBorder(BorderFactory.createCompoundBorder(line, space));
 		// create horizontal glue for right end of toolbar
 	}
-	
+
 	int test = 0;
 	private Timer rebuildTimer;
 
-	
 	/**
 	 * Refreshes and returns the "select track" popup menu.
 	 *
@@ -468,17 +460,18 @@ public class TTrackBar extends JToolBar implements Disposable, PropertyChangeLis
 	/**
 	 * Refreshes the GUI.
 	 * 
-	 * BH: Added a forward-triggered timer for rebuilding that can be 
-	 *     pushed forward (as is done with Swing repaints) if a second
-	 *     request comes in before the time expires.
-	 *     
-	 *     Experimental. This does not seem to actually matter much.
-	 *     
-	 */ 
-protected void refresh() {
+	 * BH: Added a forward-triggered timer for rebuilding that can be pushed forward
+	 * (as is done with Swing repaints) if a second request comes in before the time
+	 * expires.
+	 * 
+	 * Experimental. This does not seem to actually matter much.
+	 * 
+	 */
+	protected void refresh() {
 		// check to see if a build has already been done since the last refresh request
-		if (!panel().isPaintable() || buildRequested)
+		if (!panel().isPaintable() || buildRequested) {
 			return;
+		}
 		if (selectButton == null)
 			createGUI();
 		if (buildRequested) {
@@ -486,26 +479,27 @@ protected void refresh() {
 				rebuildTimer.stop();
 				buildRequested = false;
 			}
-		} 
+		}
 		if (!buildRequested) {
-		buildRequested = true;
+			buildRequested = true;
 			rebuildTimer = OSPRuntime.trigger(100, () -> {
 				rebuildTimer = null;
 				rebuild();
-		});
+			});
 		}
 	}
-	
+
 	protected Compact getCompact() {
 		if (compact == null) {
-			compact = new Compact();
+			compact = new Compact(panel());
 		}
+		compact.setPanel(panel());
 		return compact;
 	}
-	
+
 	protected void refreshNumberEditors(boolean later) {
 		getCompact().refreshNumberEditors(later);
-		}
+	}
 
 	@Override
 	public Dimension getPreferredSize() {
@@ -515,7 +509,7 @@ protected void refresh() {
 	}
 
 	private boolean buildRequested;
-	
+
 	protected void rebuild() {
 		if (selectButton == null)
 			createGUI();
@@ -556,62 +550,60 @@ protected void refresh() {
 			// listen to tracks for property changes that affect icon or name
 			track.addListenerNCF(this);
 			add(trackButton);
-			
-			
+
 			if (OSPRuntime.isCompact(frame)) {
-				getCompact().buildCompact(track, panel);
+				getCompact().build(track);
 			} else {
-				buildStandardTrackBar(track, panel);
+				buildStandardTrackBar(track);
 			}
 		}
 		finishRebuilding(panel);
 		FontSizer.setFont(maximizeButton);
-		refreshNumberEditors(true);
 		revalidate();
-		System.err.println("TTrackBar built");
+		refreshNumberEditors(true);
 		TFrame.repaintT(this);
 		if (isNew)
 			TFrame.repaintT(panel);
+	}
+
+	private void buildStandardTrackBar(TTrack track) {
+		TrackerPanel panel = panel();
+		ArrayList<Component> list = track.getToolbarTrackComponents(panel);
+		for (Component c : list) {
+			if (c instanceof JComponent && !(c instanceof JButton) && !(c instanceof JCheckBox)) {
+				updateSize((JComponent) c);
+				if (c instanceof NumberField) {
+					NumberField field = (NumberField) c;
+					field.setBorder(TTrack.fieldBorder);
+				}
+			}
+			add(c);
 		}
-			
-	private void buildStandardTrackBar(TTrack track, TrackerPanel panel) {
-			ArrayList<Component> list = track.getToolbarTrackComponents(panel);
-				for (Component c : list) {
-					if (c instanceof JComponent && !(c instanceof JButton) && !(c instanceof JCheckBox)) {
-						updateSize((JComponent) c);
-						if (c instanceof NumberField) {
-							NumberField field = (NumberField)c;
-							field.setBorder(TTrack.fieldBorder);
-						}
-					}
-					add(c);
-				}
-			// selected point items
-			TPoint p = panel.getSelectedPoint();
-			if (p instanceof Crosshair.Control) {
-				p = ((Crosshair.Control)p).getTarget().getMarkedPoint();
-			}
-			if (p != null) {
-				// a point is selected
-				list = track.getToolbarPointComponents(panel, p);
-					for (Component c : list) {
-						if (c instanceof JComponent && !(c instanceof JButton)) {
-							updateSize((JComponent) c);
-							if (c instanceof NumberField) {
-								NumberField field = (NumberField)c;
-								field.setBorder(TTrack.fieldBorder);
-							}
-						}
-						add(c);
+		// selected point items
+		TPoint p = panel.getSelectedPoint();
+		if (p instanceof Crosshair.Control) {
+			p = ((Crosshair.Control) p).getTarget().getMarkedPoint();
+		}
+		if (p != null) {
+			// a point is selected
+			list = track.getToolbarPointComponents(panel, p);
+			for (Component c : list) {
+				if (c instanceof JComponent && !(c instanceof JButton)) {
+					updateSize((JComponent) c);
+					if (c instanceof NumberField) {
+						NumberField field = (NumberField) c;
+						field.setBorder(TTrack.fieldBorder);
 					}
 				}
+				add(c);
 			}
-		
+		}
+	}
+
 	protected void finishRebuilding(TrackerPanel panel) {
 		ArrayList<TTrack> userTracks = panel.getUserTracks();
 		TFrame frame = panel.getTFrame();
-		if ((userTracks == null || userTracks.isEmpty())
-				&& panel.measuringTools.isEmpty()) {
+		if ((userTracks == null || userTracks.isEmpty()) && panel.measuringTools.isEmpty()) {
 			// no data-generating tracks exist
 			// close right/bottom pane if only views there are plots and tables
 			TViewChooser[] choosers = frame.getViewChoosers(panelID);
@@ -625,11 +617,11 @@ protected void refresh() {
 			}
 			if (close) {
 				if (!TFrame.isPortraitOrientation)
-					frame.setDividerLocation(panel, TFrame.SPLIT_MAIN_RIGHT, 1.0); 			
-				else 
-					frame.setDividerLocation(panel, TFrame.SPLIT_MAIN_BOTTOM, 1.0); 
+					frame.setDividerLocation(panel, TFrame.SPLIT_MAIN_RIGHT, 1.0);
+				else
+					frame.setDividerLocation(panel, TFrame.SPLIT_MAIN_BOTTOM, 1.0);
 			}
-			
+
 		}
 
 		add(toolbarEnd);
@@ -642,25 +634,19 @@ protected void refresh() {
 		maximizeButton.setText(TrackerRes.getString("TFrame.View.Main"));
 		add(mainViewIconLabel);
 		boolean small = OSPRuntime.isSmallScreen(frame);
-		if (!small) add(maximizeButton);
+		if (!small)
+			add(maximizeButton);
 		boolean mobile = OSPRuntime.isMobile();
 		if (panel().getMaximizedView() != TView.VIEW_UNSET) {
-			maximizeButton.setIcon(small? null: TViewChooser.RESTORE_ICON);
-			maximizeButton.setToolTipText(small? null: TrackerRes.getString("TViewChooser.Restore.Tooltip"));//$NON-NLS-1$
+			maximizeButton.setIcon(small ? null : TViewChooser.RESTORE_ICON);
+			maximizeButton.setToolTipText(small ? null : TrackerRes.getString("TViewChooser.Restore.Tooltip"));//$NON-NLS-1$
 			trackBarChooseViewButton.setToolTipText(TrackerRes.getString("TViewChooser.NextView.Tooltip")); //$NON-NLS-1$
-			trackBarChooseViewButton.setText(small? maximizeButton.getText(): null); //$NON-NLS-1$
-			add(trackBarChooseViewButton);			
+			trackBarChooseViewButton.setText(small ? maximizeButton.getText() : null); // $NON-NLS-1$
+			add(trackBarChooseViewButton);
+		} else {
+			maximizeButton.setIcon(small ? null : TViewChooser.MAXIMIZE_ICON);
+			maximizeButton.setToolTipText(small ? null : TrackerRes.getString("TViewChooser.Maximize.Tooltip"));//$NON-NLS-1$
 		}
-		else {
-			maximizeButton.setIcon(small? null: TViewChooser.MAXIMIZE_ICON);
-			maximizeButton.setToolTipText(small? null: TrackerRes.getString("TViewChooser.Maximize.Tooltip"));//$NON-NLS-1$
-		}
-
-		FontSizer.setFont(maximizeButton);
-		refreshNumberEditors(true);
-		revalidate();
-		TFrame.repaintT(this);
-		
 	}
 
 	@Override
@@ -672,13 +658,13 @@ protected void refresh() {
 		}
 		super.paint(g);
 	}
-	
+
 	private void updateSize(JComponent jc) {
 		int w = jc.getPreferredSize().width;
 		jc.setMaximumSize(null);
 		jc.setPreferredSize(null);
 		Dimension dim = jc.getPreferredSize();
-		
+
 		dim.height = toolbarComponentHeight;
 		if (jc instanceof NumberField) {
 			dim.width = Math.max(numberFieldWidth, dim.width);
@@ -689,7 +675,7 @@ protected void refresh() {
 			JLabel lab = (JLabel) jc;
 			lab.setToolTipText(lab.getText()); // in case truncated
 			dim.width += 4; // more room so truncation less likely
-		} 
+		}
 		jc.setPreferredSize(dim);
 		jc.setMaximumSize(dim);
 	}
@@ -732,7 +718,7 @@ protected void refresh() {
 			refresh();
 			break;
 		case TrackerPanel.PROPERTY_TRACKERPANEL_CLEAR:
-			// tracks have been cleared 
+			// tracks have been cleared
 			for (TTrack t : TTrack.getValues()) {
 				t.removeListenerNCF(this);
 			}
@@ -764,12 +750,8 @@ protected void refresh() {
 	}
 
 	protected TrackerPanel panel() {
-		return (frame == null 
-				? 
-						null 
-						: frame.getTrackerPanelForID(panelID));
+		return (frame == null ? null : frame.getTrackerPanelForID(panelID));
 	}
-
 
 	@Override
 	public String toString() {
@@ -782,42 +764,40 @@ protected void refresh() {
 	 */
 
 	class Compact {
-		
-		protected NumberFieldPanel[] numberEditors;
+
+		private NumberFieldPanel trackNumberEditor, pointNumberEditor;
+
 		protected TButton trackNumberEditorButton, pointNumberEditorButton;
 		private String stepLabelSpacer = "        ";
 
-		Compact() {
-			numberEditors = NumberFieldPanel.getNFPanelArray(panel());
 
+		private TrackerPanel panel;
+		Compact(TrackerPanel trackerPanel) {
+			setPanel(trackerPanel);
 			// number editor buttons
 			trackNumberEditorButton = new TButton(TViewChooser.RESTORE_ICON, TViewChooser.MAXIMIZE_ICON);
-			trackNumberEditorButton.addActionListener((e)-> {
+			trackNumberEditorButton.addActionListener((e) -> {
 				trackNumberEditorButton.setSelected(!trackNumberEditorButton.isSelected());
-				refreshNumberEditor(0);
+				refreshNumberEditor(trackNumberEditor);
 			});
 			pointNumberEditorButton = new TButton(TViewChooser.RESTORE_ICON, TViewChooser.MAXIMIZE_ICON);
-			pointNumberEditorButton.addActionListener((e)-> {
+			pointNumberEditorButton.addActionListener((e) -> {
 				pointNumberEditorButton.setSelected(!pointNumberEditorButton.isSelected());
-				refreshNumberEditor(1);
-			});	
-			
+				refreshNumberEditor(pointNumberEditor);
+			});
+
 			trackNumberEditorButton.setSelected(true);
 			pointNumberEditorButton.setSelected(true);
 		}
-		
-		public void dispose() {
-			NumberFieldPanel.releaseNumberFieldPanels(panel());
+
+		private void setPanel(TrackerPanel trackerPanel) {
+			panel = trackerPanel;
+			NumberFieldPanel[] nf = new NumberFieldPanel[2];
+			trackerPanel.getNumberFieldPanels(nf);
+			trackNumberEditor = nf[0];
+			pointNumberEditor = nf[1];
 		}
 
-		private TPoint getSelectedPoint(TrackerPanel panel) {
-			TPoint p = panel.getSelectedPoint();
-			if (p instanceof Crosshair.Control) {
-				p = ((Crosshair.Control)p).getTarget().getMarkedPoint();
-			}
-			return p;
-		}
-		
 		/**
 		 * Sets the font level.
 		 *
@@ -827,76 +807,75 @@ protected void refresh() {
 			// sizingField is always present. The desktop-only newVersionButton is null
 			// in Tracker Online, and FontSizer examines the first array element before
 			// it filters null entries.
-			Object[] objectsToSize = new Object[] 
-					{numberEditors[0], numberEditors[1]};
+			Object[] objectsToSize = new Object[] { trackNumberEditor, pointNumberEditor };
 			FontSizer.setFonts(objectsToSize, level);
 			refreshNumberEditors(true);
 		}
-		
-		protected void buildCompact(TTrack track, TrackerPanel panel) {
-			numberEditors[0].clear();
-			numberEditors[1].clear();
+
+		protected void build(TTrack track) {
+			trackNumberEditor.clear();
+			pointNumberEditor.clear();
 			TPoint p = panel.getSelectedPoint();
 			if (p != null && p instanceof Crosshair.Control) {
-				p = ((Crosshair.Control)p).getTarget().getMarkedPoint();
+				p = ((Crosshair.Control) p).getTarget().getMarkedPoint();
 			}
 			ArrayList<Component> trackComps = track.getToolbarTrackComponents(panel);
 			ArrayList<Component> pointComps = track.getToolbarPointComponents(panel, p);
-			track.stepLabel.setText(stepLabelSpacer  + TrackerRes.getString("TTrack.Label.Step")); //$NON-NLS-1$
-			int n = p==null? panel.getStepNumber(): p.getFrameNumber(panel);
+			track.stepLabel.setText(stepLabelSpacer + TrackerRes.getString("TTrack.Label.Step")); //$NON-NLS-1$
+			int n = p == null ? panel.getStepNumber() : p.getFrameNumber(panel);
 			track.stepValueLabel.setText(n + ":"); //$NON-NLS-1$
 			updateSize(track.stepLabel);
 			updateSize(track.stepValueLabel);
 			trackNumberEditorButton.setToolTipText(TrackerRes.getString("TTrackBar.Compact.Button.TrackData.Tooltip")); //$NON-NLS-1$
 			pointNumberEditorButton.setToolTipText(TrackerRes.getString("TTrackBar.Compact.Button.PointData.Tooltip")); //$NON-NLS-1$
-			
-			switch(track.ttype) {
+
+			switch (track.ttype) {
 			case TTrack.TYPE_POINTMASS:
-				buildCompactForPointMass((PointMass)track, panel);
+				buildCompactForPointMass((PointMass) track);
 				return;
 			case TTrack.TYPE_RGBREGION:
-				buildCompactForRGB((RGBRegion)track, panel, trackComps, pointComps);
+				buildCompactForRGB((RGBRegion) track, trackComps, pointComps);
 				return;
 			case TTrack.TYPE_LINEPROFILE:
-				buildCompactForLineProfile((LineProfile)track, panel, trackComps);
+				buildCompactForLineProfile((LineProfile) track, trackComps);
 				return;
 			case TTrack.TYPE_COORDAXES:
-				buildCompactForCoordAxes((CoordAxes)track, panel, trackComps);
+				buildCompactForCoordAxes((CoordAxes) track, trackComps);
 				return;
 			case TTrack.TYPE_TAPEMEASURE:
-				buildCompactForTape((TapeMeasure)track, panel, trackComps);
+				buildCompactForTape((TapeMeasure) track, trackComps);
 				return;
 			case TTrack.TYPE_PROTRACTOR:
-				buildCompactForProtractor((Protractor)track, panel, trackComps);
-				return;				
+				buildCompactForProtractor((Protractor) track, trackComps);
+				return;
 			case TTrack.TYPE_OFFSETORIGIN:
-				buildCompactForOffset((OffsetOrigin)track, panel, trackComps);
-				return;				
+				buildCompactForOffset((OffsetOrigin) track, trackComps);
+				return;
 			case TTrack.TYPE_CALIBRATION:
-				buildCompactForCalibration((Calibration)track, panel, trackComps);
-				return;				
+				buildCompactForCalibration((Calibration) track, trackComps);
+				return;
 			case TTrack.TYPE_VECTOR:
-				buildCompactForVector((Vector)track, panel);
-				return;				
+				buildCompactForVector((Vector) track);
+				return;
 			case TTrack.TYPE_CIRCLEFITTER:
-				buildCompactForCircle((CircleFitter)track, panel, trackComps, pointComps);
-				return;				
+				buildCompactForCircle((CircleFitter) track, trackComps, pointComps);
+				return;
 			}
 		}
-		
-		protected void buildCompactForPointMass(PointMass pm, TrackerPanel panel) {
+
+		protected void buildCompactForPointMass(PointMass pm) {
 			// add track items to toolbar
 			add(trackNumberEditorButton);
 			// add track items to NumberFieldPanel
 			if (pm instanceof ParticleDataTrack) {
-				ParticleDataTrack pdt = (ParticleDataTrack)pm;
-				TextLineLabel label = new TextLineLabel(pdt.getSource() == null?
-						TrackerRes.getString("TMenuBar.MenuItem.AutoPasteData.Text"): //$NON-NLS-1$
-						TrackerRes.getString("ParticleDataTrack.Checkbox.Autoload.Text"));
-				numberEditors[0].addRow(label, pdt.autoPasteCheckbox);				
+				ParticleDataTrack pdt = (ParticleDataTrack) pm;
+				TextLineLabel label = new TextLineLabel(
+						pdt.getSource() == null ? TrackerRes.getString("TMenuBar.MenuItem.AutoPasteData.Text") : //$NON-NLS-1$
+								TrackerRes.getString("ParticleDataTrack.Checkbox.Autoload.Text"));
+				trackNumberEditor.addRow(label, pdt.autoPasteCheckbox);
 			}
-			numberEditors[0].addRow(pm.massLabel, pm.massField);
-			
+			trackNumberEditor.addRow(pm.massLabel, pm.massField);
+
 			TPoint p = getSelectedPoint(panel);
 			if (p != null) {
 				Step step = pm.getStep(p, panel);
@@ -907,23 +886,23 @@ protected void refresh() {
 					add(pointNumberEditorButton);
 					// add items to NumberFieldPanel
 					if (pm.isPosition(step)) {
-						numberEditors[1].addRow(pm.xLabel, pm.xField);
-						numberEditors[1].addRow(pm.yLabel, pm.yField);
-						numberEditors[1].addRow(pm.magLabel, pm.magField);
-						numberEditors[1].addRow(pm.angleLabel, pm.angleField);
+						pointNumberEditor.addRow(pm.xLabel, pm.xField);
+						pointNumberEditor.addRow(pm.yLabel, pm.yField);
+						pointNumberEditor.addRow(pm.magLabel, pm.magField);
+						pointNumberEditor.addRow(pm.angleLabel, pm.angleField);
 					} else {
 						NumberField[] fields = pm.getNumberFieldsForStep(step);
-						numberEditors[1].addRow(pm.xLabel, fields[0]);
-						numberEditors[1].addRow(pm.yLabel, fields[1]);
-						numberEditors[1].addRow(pm.magLabel, fields[2]);
-						numberEditors[1].addRow(pm.angleLabel, fields[3]);
+						pointNumberEditor.addRow(pm.xLabel, fields[0]);
+						pointNumberEditor.addRow(pm.yLabel, fields[1]);
+						pointNumberEditor.addRow(pm.magLabel, fields[2]);
+						pointNumberEditor.addRow(pm.angleLabel, fields[3]);
 					}
 				}
-				numberEditors[1].setPositionComponent(pm.stepLabel);
+				pointNumberEditor.setPositionComponent(pm.stepLabel);
 			}
 		}
-				
-		protected void buildCompactForVector(Vector vec, TrackerPanel panel) {
+
+		protected void buildCompactForVector(Vector vec) {
 			TPoint p = getSelectedPoint(panel);
 			if (p != null && vec.getStep(p, panel) != null) {
 				// add items to toolbar
@@ -931,55 +910,51 @@ protected void refresh() {
 				add(vec.stepValueLabel);
 				add(pointNumberEditorButton);
 				// add items to NumberFieldPanel
-				numberEditors[1].addRow(vec.xLabel, vec.xField);
-				numberEditors[1].addRow(vec.yLabel, vec.yField);
-				numberEditors[1].addRow(vec.magLabel, vec.magField);
-				numberEditors[1].addRow(vec.angleLabel, vec.angleField);
-				numberEditors[1].setPositionComponent(vec.stepLabel);
+				pointNumberEditor.addRow(vec.xLabel, vec.xField);
+				pointNumberEditor.addRow(vec.yLabel, vec.yField);
+				pointNumberEditor.addRow(vec.magLabel, vec.magField);
+				pointNumberEditor.addRow(vec.angleLabel, vec.angleField);
+				pointNumberEditor.setPositionComponent(vec.stepLabel);
 			}
 		}
-				
-		protected void buildCompactForOffset(OffsetOrigin off, TrackerPanel panel,
-				ArrayList<Component> trackComps) {
-			
+
+		protected void buildCompactForOffset(OffsetOrigin off, ArrayList<Component> trackComps) {
+
 			if (trackComps.contains(off.unmarkedLabel)) {
-				add(off.unmarkedLabel);				
-			}
-			else {
+				add(off.unmarkedLabel);
+			} else {
 				add(off.stepLabel);
 				add(off.stepValueLabel);
 				add(pointNumberEditorButton);
 				// add items to NumberFieldPanel
-				numberEditors[1].addRow(off.xLabel, off.xField);
-				numberEditors[1].addRow(off.yLabel, off.yField);
-				numberEditors[1].setPositionComponent(off.stepLabel);
+				pointNumberEditor.addRow(off.xLabel, off.xField);
+				pointNumberEditor.addRow(off.yLabel, off.yField);
+				pointNumberEditor.setPositionComponent(off.stepLabel);
 			}
 		}
-				
-		protected void buildCompactForRGB(RGBRegion rgn, TrackerPanel panel,
-				ArrayList<Component> trackComps, ArrayList<Component> pointComps) {
+
+		protected void buildCompactForRGB(RGBRegion rgn, ArrayList<Component> trackComps,
+				ArrayList<Component> pointComps) {
 			// add track items to NumberFieldPanel
 			TextLineLabel label = new TextLineLabel(TrackerRes.getString("AutoTracker.Label.Shape"));
-			numberEditors[0].addRow(label, rgn.shapeTypeDropdown);			
+			trackNumberEditor.addRow(label, rgn.shapeTypeDropdown);
 			if (rgn.shapeType != RGBRegion.SHAPE_POLYGON) {
-				numberEditors[0].addRow(rgn.widthLabel, rgn.widthField);
-				numberEditors[0].addRow(rgn.heightLabel, rgn.heightField);				
-			}			
-						
+				trackNumberEditor.addRow(rgn.widthLabel, rgn.widthField);
+				trackNumberEditor.addRow(rgn.heightLabel, rgn.heightField);
+			}
+
 			// add track items to toolbar
 			add(trackNumberEditorButton);
 			if (trackComps.contains(rgn.unmarkedLabel)) {
-				add(rgn.stepSeparator);	
-				add(rgn.unmarkedLabel);	
+				add(rgn.stepSeparator);
+				add(rgn.unmarkedLabel);
+			} else if (trackComps.contains(rgn.editPolygonButton)) {
+				add(rgn.editPolygonButton);
+			} else if (trackComps.contains(rgn.helpLabel)) {
+				add(rgn.stepSeparator);
+				add(rgn.helpLabel);
 			}
-			else if (trackComps.contains(rgn.editPolygonButton)) {
-				add(rgn.editPolygonButton);	
-			}
-			else if (trackComps.contains(rgn.helpLabel)) {
-				add(rgn.stepSeparator);	
-				add(rgn.helpLabel);	
-			}
-			
+
 			TPoint p = getSelectedPoint(panel);
 			if (p != null && p instanceof RGBStep.Position) {
 				// add items to toolbar
@@ -987,98 +962,98 @@ protected void refresh() {
 				add(rgn.stepValueLabel);
 				add(pointNumberEditorButton);
 				// add items to NumberFieldPanel
-				numberEditors[1].addRow(rgn.xLabel, rgn.xField);
-				numberEditors[1].addRow(rgn.yLabel, rgn.yField);
-				numberEditors[1].setPositionComponent(rgn.stepLabel);
+				pointNumberEditor.addRow(rgn.xLabel, rgn.xField);
+				pointNumberEditor.addRow(rgn.yLabel, rgn.yField);
+				pointNumberEditor.setPositionComponent(rgn.stepLabel);
 			}
-			
+
 			if (pointComps != null && pointComps.contains(rgn.editPolygonButton)
 					|| trackComps.contains(rgn.editPolygonButton)) {
-				add(rgn.editPolygonButton);	
+				add(rgn.editPolygonButton);
 			}
 		}
-				
-		protected void buildCompactForCalibration(Calibration cal, TrackerPanel panel,
+
+		private TPoint getSelectedPoint(TrackerPanel panel) {
+			TPoint p = panel.getSelectedPoint();
+			return (p instanceof Crosshair.Control ? ((Crosshair.Control) p).getTarget().getMarkedPoint() : p);
+		}
+
+		protected void buildCompactForCalibration(Calibration cal,
 				ArrayList<Component> trackComps) {
 			// add track items to NumberFieldPanel
-			numberEditors[0].addRow(cal.axisLabel, cal.axisDropdown);			
-						
+			trackNumberEditor.addRow(cal.axisLabel, cal.axisDropdown);
+
 			// add track items to toolbar
 			add(trackNumberEditorButton);
 			if (trackComps.contains(cal.point1MissingLabel)) {
-				add(cal.stepSeparator);	
-				add(cal.point1MissingLabel);	
-			}
-			else {
+				add(cal.stepSeparator);
+				add(cal.point1MissingLabel);
+			} else {
 				// add items to toolbar
 				add(cal.stepLabel);
 				add(cal.stepValueLabel);
 				add(pointNumberEditorButton);
 				// add items to NumberFieldPanel
 				if (cal.axes == Calibration.X_AXIS || cal.axes == Calibration.XY_AXES)
-					numberEditors[1].addRow(cal.xLabel, cal.xField);
+					pointNumberEditor.addRow(cal.xLabel, cal.xField);
 				if (cal.axes == Calibration.Y_AXIS || cal.axes == Calibration.XY_AXES)
-				numberEditors[1].addRow(cal.yLabel, cal.yField);
+					pointNumberEditor.addRow(cal.yLabel, cal.yField);
 				if (trackComps.contains(cal.point2MissingLabel)) {
-					add(cal.stepSeparator);	
-					add(cal.point2MissingLabel);	
-				}
-				else {
+					add(cal.stepSeparator);
+					add(cal.point2MissingLabel);
+				} else {
 					if (cal.axes == Calibration.X_AXIS || cal.axes == Calibration.XY_AXES)
-						numberEditors[1].addRow(cal.x1Label, cal.x1Field);
+						pointNumberEditor.addRow(cal.x1Label, cal.x1Field);
 					if (cal.axes == Calibration.Y_AXIS || cal.axes == Calibration.XY_AXES)
-						numberEditors[1].addRow(cal.y1Label, cal.y1Field);
+						pointNumberEditor.addRow(cal.y1Label, cal.y1Field);
 				}
 
-				numberEditors[1].setPositionComponent(cal.stepLabel);
+				pointNumberEditor.setPositionComponent(cal.stepLabel);
 			}
 		}
-				
-		protected void buildCompactForCircle(CircleFitter cal, TrackerPanel panel,
-				ArrayList<Component> trackComps, ArrayList<Component> pointComps) {
+
+		protected void buildCompactForCircle(CircleFitter cal, ArrayList<Component> trackComps,
+				ArrayList<Component> pointComps) {
 
 			if (trackComps.contains(cal.xLabel)) {
-				numberEditors[0].addRow(cal.magLabel, cal.magField);
-				numberEditors[0].addRow(cal.xLabel, cal.xField);
-				numberEditors[0].addRow(cal.yLabel, cal.yField);
+				trackNumberEditor.addRow(cal.magLabel, cal.magField);
+				trackNumberEditor.addRow(cal.xLabel, cal.xField);
+				trackNumberEditor.addRow(cal.yLabel, cal.yField);
 				add(trackNumberEditorButton);
 			}
-			
+
 			add(cal.stepLabel);
 			add(cal.stepValueLabel);
 			if (pointComps.contains(cal.xDataPointLabel)) {
-				numberEditors[1].addRow(cal.xDataPointLabel, cal.xDataField);
-				numberEditors[1].addRow(cal.yDataPointLabel, cal.yDataField);
+				pointNumberEditor.addRow(cal.xDataPointLabel, cal.xDataField);
+				pointNumberEditor.addRow(cal.yDataPointLabel, cal.yDataField);
 				add(pointNumberEditorButton);
 			}
-			
-			add(cal.stepSeparator);	
-			if (trackComps.contains(cal.clickToMarkLabel)
-					|| pointComps.contains(cal.clickToMarkLabel)) {
-				add(cal.clickToMarkLabel);	
-			}
-			else {
+
+			add(cal.stepSeparator);
+			if (trackComps.contains(cal.clickToMarkLabel) || pointComps.contains(cal.clickToMarkLabel)) {
+				add(cal.clickToMarkLabel);
+			} else {
 				add(cal.pointCountButton);
 			}
-			
-			numberEditors[1].setPositionComponent(cal.stepLabel);
+
+			pointNumberEditor.setPositionComponent(cal.stepLabel);
 		}
-				
-		protected void buildCompactForLineProfile(LineProfile profile, TrackerPanel panel,
+
+		protected void buildCompactForLineProfile(LineProfile profile,
 				ArrayList<Component> trackComps) {
 			// add track items to NumberFieldPanel
-			numberEditors[0].addRow(profile.spreadLabel, profile.spreadField);			
-						
+			trackNumberEditor.addRow(profile.spreadLabel, profile.spreadField);
+
 			// add track items to toolbar
 			add(trackNumberEditorButton);
 			if (trackComps.contains(profile.unmarkedLabel)) {
-				add(profile.stepSeparator);	
-				add(profile.unmarkedLabel);	
+				add(profile.stepSeparator);
+				add(profile.unmarkedLabel);
 			}
 		}
 
-		protected void buildCompactForCoordAxes(CoordAxes axes, TrackerPanel panel,
-				ArrayList<Component> trackComps) {
+		protected void buildCompactForCoordAxes(CoordAxes axes, ArrayList<Component> trackComps) {
 			// add track items to toolbar
 			add(axes.stepLabel);
 			add(axes.stepValueLabel);
@@ -1086,50 +1061,46 @@ protected void refresh() {
 			add(axes.gridSeparator);
 			add(axes.gridCheckbox);
 			add(axes.gridButton);
-			
-			// add track items to NumberFieldPanels			
-			numberEditors[1].addRow(axes.xLabel, axes.xField);
-			numberEditors[1].addRow(axes.yLabel, axes.yField);
-			numberEditors[1].addRow(axes.angleLabel, axes.angleField);
-			numberEditors[1].setPositionComponent(axes.stepLabel);
+
+			// add track items to NumberFieldPanels
+			pointNumberEditor.addRow(axes.xLabel, axes.xField);
+			pointNumberEditor.addRow(axes.yLabel, axes.yField);
+			pointNumberEditor.addRow(axes.angleLabel, axes.angleField);
+			pointNumberEditor.setPositionComponent(axes.stepLabel);
 		}
-		
-		protected void buildCompactForTape(TapeMeasure tape, TrackerPanel panel,
-				ArrayList<Component> trackComps) {
+
+		protected void buildCompactForTape(TapeMeasure tape, ArrayList<Component> trackComps) {
 			// add items to toolbar
 			add(trackNumberEditorButton);
 			add(tape.stepLabel);
 			add(tape.stepValueLabel);
 			add(pointNumberEditorButton);
 			if (trackComps.contains(tape.end1Label)) {
-				add(tape.stepSeparator);	
-				add(tape.end1Label);	
-			}
-			else if (trackComps.contains(tape.end2Label)) {
-				add(tape.stepSeparator);	
-				add(tape.end2Label);	
+				add(tape.stepSeparator);
+				add(tape.end1Label);
+			} else if (trackComps.contains(tape.end2Label)) {
+				add(tape.stepSeparator);
+				add(tape.end2Label);
 			}
 
 			// add items to NumberFieldPanels
 			TextLineLabel label = new TextLineLabel(TrackerRes.getString("InputTrack.Checkbox.Ruler"));
-			
-			numberEditors[0].addRow(label, tape.rulerCheckbox);
-			
-			TapeStep step = (TapeStep)tape.getStep(panel.getFrameNumber());
-			if (tape.calibrationLength != null 
-					|| (step != null && step.worldLength > 0)) {
-				numberEditors[1].addRow(tape.magLabel, tape.magField);
-				numberEditors[1].addRow(tape.angleLabel, tape.angleField);
-				
+
+			trackNumberEditor.addRow(label, tape.rulerCheckbox);
+
+			TapeStep step = (TapeStep) tape.getStep(panel.getFrameNumber());
+			if (tape.calibrationLength != null || (step != null && step.worldLength > 0)) {
+				pointNumberEditor.addRow(tape.magLabel, tape.magField);
+				pointNumberEditor.addRow(tape.angleLabel, tape.angleField);
+
 				if (tape.isCalibrator) {
-					numberEditors[1].addRow(tape.pixelLengthLabel, tape.pixelLengthField);
+					pointNumberEditor.addRow(tape.pixelLengthLabel, tape.pixelLengthField);
 				}
-				numberEditors[1].setPositionComponent(tape.stepLabel);
+				pointNumberEditor.setPositionComponent(tape.stepLabel);
 			}
 		}
-		
-		protected void buildCompactForProtractor(Protractor pro, TrackerPanel panel,
-				ArrayList<Component> trackComps) {
+
+		protected void buildCompactForProtractor(Protractor pro, ArrayList<Component> trackComps) {
 			// add items to toolbar
 			add(trackNumberEditorButton);
 			add(pro.stepLabel);
@@ -1138,66 +1109,76 @@ protected void refresh() {
 
 			// add items to NumberFieldPanels
 			TextLineLabel label = new TextLineLabel(TrackerRes.getString("InputTrack.Checkbox.Ruler"));
-			
-			numberEditors[0].addRow(label, pro.rulerCheckbox);
-			
-			numberEditors[1].addRow(pro.angleLabel, pro.angleField);
-			numberEditors[1].addRow(pro.xLabel, pro.xField);
-			numberEditors[1].addRow(pro.yLabel, pro.yField);
-			numberEditors[1].setPositionComponent(pro.stepLabel);
+
+			trackNumberEditor.addRow(label, pro.rulerCheckbox);
+
+			pointNumberEditor.addRow(pro.angleLabel, pro.angleField);
+			pointNumberEditor.addRow(pro.xLabel, pro.xField);
+			pointNumberEditor.addRow(pro.yLabel, pro.yField);
+			pointNumberEditor.setPositionComponent(pro.stepLabel);
 		}
-		
-		protected void refreshNumberEditor(int i) {
-			if (trackNumberEditorButton==null || panel()==null) return;
-			
-			if (i==0) {
-				if (OSPRuntime.isCompact(frame)
-						&& trackNumberEditorButton.isSelected() 
-						&& panel().getSelectedTrack() != null 
-						&& numberEditors[0].getRowCount() > 0
-						&& frame.isMainViewVisible(panel())
-						&& frame.getSelectedPanel() == panel()) {
-					numberEditors[0].setVisible(true);		
-					numberEditors[0].setPositionComponent(trackButton);
-				}
-				else {
-					numberEditors[0].setVisible(false);
-				}
-			}
-			else {
-				if (OSPRuntime.isCompact(frame)
-						&& pointNumberEditorButton.isSelected() 
-						&& panel().getSelectedTrack() != null 
-//						&& panel().getSelectedPoint() != null 
-						&& numberEditors[1].getRowCount() > 0
-						&& frame.isMainViewVisible(panel())
-						&& frame.getSelectedPanel() == panel()) {
-					Component c = numberEditors[1].getPositionComponent();
-					numberEditors[1].setVisible(true);
-					numberEditors[1].setPositionComponent(c != null? c: pointNumberEditorButton);
-				}
-				else {
-					numberEditors[1].setVisible(false);
-				}
-			}
-		}
-		
+
 		protected void refreshNumberEditors(boolean later) {
-			Runnable runner = new Runnable() {
+			Runnable refresher = new Runnable() {
 				@Override
 				public void run() {
-					refreshNumberEditor(0);
-					refreshNumberEditor(1);
+					refreshNumberEditor(trackNumberEditor);
+					refreshNumberEditor(pointNumberEditor);
 				}
 			};
 			if (later)
-				SwingUtilities.invokeLater(runner);
+				SwingUtilities.invokeLater(refresher);
 			else
-				runner.run();
+				refresher.run();
 		}
-		
 
-		
+		private void refreshNumberEditor(NumberFieldPanel editor) {
+			TrackerPanel panel = (trackNumberEditorButton == null ? null : panel());
+			if (editor == null || panel == null)
+				return;
+			boolean isVisible = (OSPRuntime.isCompact(frame) && panel.getSelectedTrack() != null
+					&& frame.isMainViewVisible(panel) && frame.getSelectedPanel() == panel && editor.getRowCount() > 0);
+			if (isVisible) {
+				Component c = null;
+				if (editor == trackNumberEditor) {
+					if (trackNumberEditorButton.isSelected()) {
+						c = trackButton;
+					}
+				} else if (pointNumberEditorButton.isSelected() && editor.getRowCount() > 0
+						&& (c = editor.getPositionComponent()) == null) {
+					c = pointNumberEditorButton;
+				}
+				isVisible = (c != null);
+				if (isVisible) {
+					editor.setPositionComponent(c);
+				}
+			}
+			editor.setVisible(isVisible);
+		}
+
+		public void hideNumberFields() {
+			trackNumberEditor.setVisible(false);
+			pointNumberEditor.setVisible(false);
+			refreshNumberEditors(false);
+		}
+
+		public void dispose() {
+			release(trackNumberEditor);
+			release(pointNumberEditor);
+		}
+
+		private void release(NumberFieldPanel editor) {
+			Container p = editor.getParent();
+			if (p != null)
+				p.remove(editor);	
+			panel.releaseNumberFields();
+		}
+
+	}
+
+	public void hideNumberFields() {
+		if (compact != null)
+			compact.hideNumberFields();
 	}
 
 }

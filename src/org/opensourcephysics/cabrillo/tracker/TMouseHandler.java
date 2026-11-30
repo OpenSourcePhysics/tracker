@@ -370,7 +370,7 @@ public class TMouseHandler implements InteractiveMouseHandler {
 	private void clearInteractive(TrackerPanel trackerPanel, MouseEvent e) {
 		trackerPanel.hidePopup();
 		javax.swing.MenuSelectionManager.defaultManager().clearSelectedPath();
-		NumberFieldPanel.hideNumberFieldPanels(trackerPanel);
+		trackerPanel.hideNumberFieldEditors();
 		if (OSPRuntime.isJS) {
 			/**
 			 * @j2sNative

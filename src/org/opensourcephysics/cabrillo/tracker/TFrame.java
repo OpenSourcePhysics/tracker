@@ -2586,7 +2586,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 			return;
 		TrackerPanel oldPanel = (newPanel != null && prevPanelID == newPanel.panelID ? newPanel
 				: deactivateOldTrackerPanel(prevPanelID));
-//		System.out.println("TFrame.doTabStateChanged state=" + state + " " + oldPanel + "----->" + newPanel);
+		System.err.println("TFrame.doTabStateChanged state=" + state + " " + oldPanel + "----->" + newPanel);
 		// refresh current tab items
 		if (objects == null) {
 			// show defaultMenuBar
@@ -2640,11 +2640,12 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 			firePropertyChange(PROPERTY_TFRAME_TAB, oldPanel, newPanel); // $NON-NLS-1$
 		// BH added 2020.11.24
 		clearHoldPainting();
+		System.err.println("Frame new panel " + newPanel);
 		repaintT(newPanel);
 	}
 
-	private TrackerPanel deactivateOldTrackerPanel(Integer panelID) {
-		TrackerPanel oldPanel = getTrackerPanelForID(panelID);
+	private TrackerPanel deactivateOldTrackerPanel(Integer oldPanelID) {
+		TrackerPanel oldPanel = getTrackerPanelForID(oldPanelID);
 
 		// BH: This next sounds like a good idea to me, some reason to have have this?
 
@@ -2682,9 +2683,9 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 			if (vid != null) {
 				vid.getFilterStack().setInspectorsVisible(false);
 			}
-			TTrackBar trackbar = getTrackBar(panelID, false);
+			TTrackBar trackbar = getTrackBar(oldPanelID, false);
 			if (trackbar != null)
-				trackbar.refreshNumberEditors(false);
+				trackbar.hideNumberFields();
 		}
 		return oldPanel;
 	}

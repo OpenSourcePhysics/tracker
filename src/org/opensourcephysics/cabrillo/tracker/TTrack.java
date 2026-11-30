@@ -3584,6 +3584,13 @@ public abstract class TTrack extends OSPRuntime.Supported implements Interactive
 				}
 			}
 		}
+		
+		@Override
+
+		public String toString() {
+			return "[" + getClass().getSimpleName() + " " + getText() + "]";
+		}
+
 
 	}
 
