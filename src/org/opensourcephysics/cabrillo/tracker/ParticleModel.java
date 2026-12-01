@@ -1297,22 +1297,25 @@ abstract public class ParticleModel extends PointMass {
 			p.showModelBuilder = control.getBoolean("inspector_visible"); //$NON-NLS-1$
 			Parameter[] params = (Parameter[]) control.getObject("user_parameters"); //$NON-NLS-1$
 			p.getParamEditor().setParameters(params);
-			params = (Parameter[]) control.getObject("initial_values"); //$NON-NLS-1$
+			
+			Parameter[] inits = (Parameter[]) control.getObject("initial_values"); //$NON-NLS-1$
 			// remove trailing "0" from initial condition parameters
-			for (int i = 0; i < params.length; i++) {
-				Parameter param = params[i];
-				String name = param.getName();
-				int n = name.lastIndexOf("0"); //$NON-NLS-1$
-				if (n > -1) {
-					// replace parameter with new one
-					name = name.substring(0, n);
-					Parameter newParam = new Parameter(name, param.getExpression());
-					newParam.setDescription(param.getDescription());
-					newParam.setNameEditable(false);
-					params[i] = newParam;
+			if (inits != null) {
+				for (int i = 0; i < inits.length; i++) {
+					Parameter param = inits[i];
+					String name = param.getName();
+					int n = name.lastIndexOf("0"); //$NON-NLS-1$
+					if (n > -1) {
+						// replace parameter with new one
+						name = name.substring(0, n);
+						Parameter newParam = new Parameter(name, param.getExpression());
+						newParam.setDescription(param.getDescription());
+						newParam.setNameEditable(false);
+						inits[i] = newParam;
+					}
 				}
+				p.getInitEditor().setParameters(inits);
 			}
-			p.getInitEditor().setParameters(params);
 			UserFunction[] functions = (UserFunction[]) control.getObject("main_functions"); //$NON-NLS-1$
 			p.getFunctionEditor().setMainFunctions(functions);
 			// may be reloading same tab so delete existing support functions if any
