@@ -2926,7 +2926,7 @@ public class Tracker {
 				if (control.getPropertyNamesRaw().contains("max_recent")) //$NON-NLS-1$
 					recentFilesSize = control.getInt("max_recent"); //$NON-NLS-1$
 				if (control.getPropertyNamesRaw().contains("recent_files")) { //$NON-NLS-1$
-					ArrayList<?> recent = ArrayList.class.cast(control.getObject("recent_files")); //$NON-NLS-1$
+					ArrayList<?> recent = (ArrayList<?>) control.getObject("recent_files"); //$NON-NLS-1$
 					for (Object next : recent) {
 						addRecent(next.toString(), true); // add at end
 					}

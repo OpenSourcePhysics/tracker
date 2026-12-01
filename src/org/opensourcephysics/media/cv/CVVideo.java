@@ -187,7 +187,7 @@ public class CVVideo extends MovieVideo {
 //			}.execute();
 
 		} catch (Exception e) {
-			e.printStackTrace();
+			throw new IOException(e.getMessage());
 		}
 
 		createPlayerTimer();

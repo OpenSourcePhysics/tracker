@@ -556,10 +556,10 @@ public class CenterOfMass extends PointMass {
 			CenterOfMass cm = (CenterOfMass) obj;
 			XML.getLoader(PointMass.class).loadObject(control, obj);
 			// load mass names
-			Collection<?> names = Collection.class.cast(control.getObject("masses")); //$NON-NLS-1$
-			Iterator<?> it = names.iterator();
+			Collection<String> names = (Collection<String>)control.getObject("masses"); //$NON-NLS-1$
+			Iterator<String> it = names.iterator();
 			while (it.hasNext()) {
-				cm.massNames.add((String) it.next());
+				cm.massNames.add(it.next());
 				cm.initialized = false;
 			}
 			return obj;

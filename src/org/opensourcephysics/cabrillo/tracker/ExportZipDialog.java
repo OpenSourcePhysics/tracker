@@ -341,8 +341,15 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 				VideoType videoType = TrackerIO.videoFormats.get(formatDropdown.getSelectedItem());
 				String trkDir = getTempDirectory();
 				String relPath = XML.getPathRelativeTo(videoTarget, trkDir);
-				XMLControl videoControl = videoType.getVideoControlForExportOnly(videoTarget, vidDir, clipXMLControl);
-				if (videoControl != null) {
+				XMLControl videoControl = null;
+				String err = "";
+				try {
+					videoControl = videoType.getVideoControlForExportOnly(videoTarget, vidDir, clipXMLControl);
+				} catch (IOException e) {
+					err = e.getMessage();
+				}
+				if (videoControl == null) {
+				} else {
 					videoControl.setValue("path", relPath); //$NON-NLS-1$
 					videoControl.setValue("filters", null); //$NON-NLS-1$
 					if (videoType instanceof ImageVideoType) {
@@ -373,9 +380,10 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 			// tracks
 			// first remove bad models, if any
 			if (!badModels.isEmpty()) {
-				ArrayList<?> tracks = ArrayList.class.cast(control.getObject("tracks")); //$NON-NLS-1$
-				for (Iterator<?> it = tracks.iterator(); it.hasNext();) {
-					TTrack track = (TTrack) it.next();
+				@SuppressWarnings("unchecked")
+				ArrayList<TTrack> tracks = (ArrayList<TTrack>)control.getObject("tracks"); //$NON-NLS-1$
+				for (Iterator<TTrack> it = tracks.iterator(); it.hasNext();) {
+					TTrack track = it.next();
 					if (badModels.contains(track)) {
 						it.remove();
 					}

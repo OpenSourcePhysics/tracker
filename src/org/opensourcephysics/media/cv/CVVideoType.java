@@ -26,6 +26,7 @@
 package org.opensourcephysics.media.cv;
 
 import java.io.File;
+import java.io.IOException;
 
 import org.opensourcephysics.controls.OSPLog;
 import org.opensourcephysics.controls.XML;
@@ -124,13 +125,13 @@ public class CVVideoType extends MovieVideoType {
 	}
 
 	@Override
-	public Video getVideo(String name, String basePath, XMLControl control) {
+	public Video getVideo(String name, String basePath, XMLControl control) throws IOException {
 		Video video = null;
 		try {
 			video = new CVVideo(XML.getResolvedPath(name, basePath), control);
 			video.setProperty("video_type", this); //$NON-NLS-1$
 		} catch (Throwable ex) {
-			OSPLog.fine(getDescription() + ": " + ex.getMessage()); //$NON-NLS-1$
+			throw new IOException(getDescription() + ": " + ex.getMessage());
 		}
 		return video;
 	}

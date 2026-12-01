@@ -500,10 +500,11 @@ public String toString() {
       // load this vector data
       XML.getLoader(Vector.class).loadObject(control, obj);
       // load names of vectors in this sum
-      ArrayList<?> names = ArrayList.class.cast(control.getObject("vectors")); //$NON-NLS-1$
-      Iterator<?> it = names.iterator();
+      @SuppressWarnings("unchecked")
+	  ArrayList<String> names = (ArrayList<String>) control.getObject("vectors"); //$NON-NLS-1$
+      Iterator<String> it = names.iterator();
       while (it.hasNext()) {
-        sum.vectorNames.add(it.next().toString());
+        sum.vectorNames.add(it.next());
       }
       return obj;
     }

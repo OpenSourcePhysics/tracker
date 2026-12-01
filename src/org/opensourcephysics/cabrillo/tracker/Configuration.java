@@ -107,15 +107,16 @@ public class Configuration {
      * @param obj the object
      * @return the loaded object
      */
-    @Override
+    @SuppressWarnings("unchecked")
+	@Override
 	public Object loadObject(XMLControl control, Object obj) {
       Configuration config  = (Configuration) obj;
       // load the configuration
       Object set = control.getObject("enabled"); //$NON-NLS-1$
       if (set != null) {
       	TreeSet<String> enabled = new TreeSet<String>();
-      	for (Object next: Collection.class.cast(set)) {
-      		enabled.add((String)next);
+      	for (String next: (Collection<String>) (set)) {
+      		enabled.add(next);
       	}
         config.enabled = enabled;
       }

@@ -5230,13 +5230,13 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 					break;
 				case TrackerIO.PROGRESS_TOOLBAR_AND_COORD_READY:
 					// load the tracks
-					ArrayList<?> tracks = ArrayList.class.cast(control.getObject("tracks")); //$NON-NLS-1$
+					ArrayList<TTrack> tracks = (ArrayList<TTrack>) control.getObject("tracks"); //$NON-NLS-1$
 					if (tracks == null) {
 						trackerPanel.progress = TrackerIO.PROGRESS_TRACKS_INITIALIZED;
 						break;
 					}
 					for (int i = 0, n = tracks.size(); i < n; i++) {
-						trackerPanel.addTrack((TTrack) tracks.get(i));
+						trackerPanel.addTrack(tracks.get(i));
 					}
 					trackerPanel.progress = TrackerIO.PROGRESS_TRACKS_ADDED;
 					break;

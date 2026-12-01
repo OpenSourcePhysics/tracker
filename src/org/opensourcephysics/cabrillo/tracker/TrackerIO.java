@@ -1027,7 +1027,8 @@ public class TrackerIO extends VideoIO {
 				if (coords != null)
 					trackerPanel.setCoords(coords);
 				
-				ArrayList<?> tracks = ArrayList.class.cast(control.getObject("tracks")); //$NON-NLS-1$
+				@SuppressWarnings("unchecked")
+				ArrayList<TTrack> tracks = (ArrayList<TTrack>)control.getObject("tracks"); //$NON-NLS-1$
 				if (tracks != null) {
 					for (int i = 0, n = tracks.size(); i < n; i++) {
 						trackerPanel.addTrack((TTrack) tracks.get(i));
@@ -2586,6 +2587,7 @@ public class TrackerIO extends VideoIO {
 
 		private int loadVideo(int progress) {
 			boolean logConsole = OSPLog.isConsoleMessagesLogged();
+			String err = "";
 			if (progress == 0) {
 				// check for unsupported MP4 videos
 				if (!checkMP4(path, panel()))
@@ -2605,7 +2607,11 @@ public class TrackerIO extends VideoIO {
 				// attempt to load video
 				if (!Tracker.warnXuggleError)
 					OSPLog.setConsoleMessagesLogged(false);
-				video = getVideo(path, null);
+				try {
+					video = getVideo(path, null);
+				} catch (IOException e) {
+					err = e.getMessage();
+				}
 			}
 
 			if (video != null && video instanceof IncrementallyLoadable && loadIncrementally) {
@@ -2618,7 +2624,7 @@ public class TrackerIO extends VideoIO {
 						return progress;
 					}
 				} catch (IOException e) {
-					e.printStackTrace();
+					err  = e.getMessage();
 				}
 			}
 			OSPLog.setConsoleMessagesLogged(logConsole);
@@ -2631,7 +2637,7 @@ public class TrackerIO extends VideoIO {
 				if (frame != null)
 					frame.notifyCouldntLoadVideo();
 				String codec = getVideoCodec(path);
-				handleUnsupportedVideo(path, XML.getExtension(path), codec, panel(), "OpenTabPathVideo null video");
+				handleUnsupportedVideo(path, XML.getExtension(path), codec, panel(), err);
 				cancelAsync();
 				return PROGRESS_COMPLETE;
 			}

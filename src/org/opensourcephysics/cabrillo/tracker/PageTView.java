@@ -1089,11 +1089,12 @@ public class PageTView extends TView {
 			PageTView view = (PageTView) obj;
 			view.locked = control.getBoolean("locked"); //$NON-NLS-1$
 			// load the tabs
-			ArrayList<?> tabs = ArrayList.class.cast(control.getObject("tabs")); //$NON-NLS-1$
+			@SuppressWarnings("unchecked")
+			ArrayList<TabView> tabs = (ArrayList<TabView>) control.getObject("tabs"); //$NON-NLS-1$
 			if (tabs != null) {
-				Iterator<?> it = tabs.iterator();
+				Iterator<TabView> it = tabs.iterator();
 				while (it.hasNext()) {
-					view.addTab((TabView) it.next());
+					view.addTab(it.next());
 				}
 			}
 			return obj;
