@@ -1317,6 +1317,11 @@ abstract public class ParticleModel extends PointMass {
 				p.getInitEditor().setParameters(inits);
 			}
 			UserFunction[] functions = (UserFunction[]) control.getObject("main_functions"); //$NON-NLS-1$
+			if (functions == null) {
+				// The subclass loaders restore legacy equations and initial values.
+				// Throw a Java exception explicitly so SwingJS takes that fallback too.
+				throw new IllegalArgumentException("Legacy particle model has no main_functions"); //$NON-NLS-1$
+			}
 			p.getFunctionEditor().setMainFunctions(functions);
 			// may be reloading same tab so delete existing support functions if any
 			UserFunction[] funcs = p.getFunctionEditor().getSupportFunctions();
