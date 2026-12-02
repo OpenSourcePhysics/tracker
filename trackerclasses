@@ -1043,6 +1043,7 @@ org/opensourcephysics/media/mov/MovieVideoType.js
 org/opensourcephysics/media/mov/SmoothPlayable.js
 org/opensourcephysics/numerics/AbstractODESolver.js
 org/opensourcephysics/numerics/ArrayLib.js
+org/opensourcephysics/numerics/DormandPrince45.js
 org/opensourcephysics/numerics/FFT.js
 org/opensourcephysics/numerics/FFTReal.js
 org/opensourcephysics/numerics/Function.js
@@ -1055,12 +1056,16 @@ org/opensourcephysics/numerics/LogBase10Function.js
 org/opensourcephysics/numerics/MathExpParser.js
 org/opensourcephysics/numerics/MultiVarFunction.js
 org/opensourcephysics/numerics/ODE.js
+org/opensourcephysics/numerics/ODEAdaptiveSolver.js
+org/opensourcephysics/numerics/ODEMultistepSolver.js
 org/opensourcephysics/numerics/ODESolver.js
+org/opensourcephysics/numerics/ODESolverException.js
 org/opensourcephysics/numerics/ParsedMultiVarFunction.js
 org/opensourcephysics/numerics/ParserException.js
 org/opensourcephysics/numerics/Polynomial.js
 org/opensourcephysics/numerics/PolynomialLeastSquareFit.js
 org/opensourcephysics/numerics/RK4.js
+org/opensourcephysics/numerics/RK45.js
 org/opensourcephysics/numerics/SuryonoParser.js
 org/opensourcephysics/numerics/Util.js
 org/opensourcephysics/resources/controls/controls_res.js
