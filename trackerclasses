@@ -195,6 +195,7 @@ java/io/FileWriter.js
 java/io/FilenameFilter.js
 java/io/FilterInputStream.js
 java/io/FilterOutputStream.js
+java/io/FilterReader.js
 java/io/InputStream.js
 java/io/InputStreamReader.js
 java/io/OutputStream.js
