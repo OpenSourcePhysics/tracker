@@ -201,6 +201,7 @@ java/io/OutputStream.js
 java/io/OutputStreamWriter.js
 java/io/PrintStream.js
 java/io/PushbackInputStream.js
+java/io/PushbackReader.js
 java/io/Reader.js
 java/io/StringReader.js
 java/io/StringWriter.js
