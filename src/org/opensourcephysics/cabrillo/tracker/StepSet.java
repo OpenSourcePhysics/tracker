@@ -317,12 +317,7 @@ public class StepSet extends HashSet<Step> {
 						int n = Integer.parseInt(next[1]);
 						Step step = track.getStep(n);
 						if (step != null) {
-							String xml = next[2];
-							if (xml.indexOf(XML.CDATA_PRE) != -1) {
-								xml = xml.substring(xml.indexOf(XML.CDATA_PRE) + XML.CDATA_PRE.length(),
-										xml.indexOf(XML.CDATA_POST));
-							}
-							XMLControl stepControl = new XMLControlElement(xml);
+							XMLControl stepControl = new XMLControlElement(next[2]);
 							stepControl.loadObject(step);
 							step.erase();
 						}
