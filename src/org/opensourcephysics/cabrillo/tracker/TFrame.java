@@ -2538,7 +2538,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 		}
 
 		int index = tabbedPane.getSelectedIndex();
-		System.err.println("TFrame.doTabStateChanged why=" + why + " selected=" + index);
+		//System.err.println("TFrame.doTabStateChanged why=" + why + " selected=" + index);
 
 		switch (why) {
 		case "addTab":
@@ -2565,7 +2565,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 		} else {
 			oldPanel = deactivateOldTrackerPanel(prevPanelID);
 		}
-		System.err.println("TFrame.doTabStateChanged " + why + " " + oldPanel + "----->" + newPanel);
+		//System.err.println("TFrame.doTabStateChanged " + why + " " + oldPanel + "----->" + newPanel);
 		// refresh current tab items
 		if (objects == null) {
 			// show defaultMenuBar
@@ -2623,7 +2623,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 		// BH added 2020.11.24
 		clearHoldPainting();
 		if (panelChanged) {
-			System.err.println("TFrame.doTabStateChanged newPanel is " + newPanel);
+			//System.err.println("TFrame.doTabStateChanged newPanel is " + newPanel);
 			repaintT(newPanel);
 		}
 	}
