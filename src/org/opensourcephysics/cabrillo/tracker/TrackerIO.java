@@ -2191,7 +2191,7 @@ public class TrackerIO extends VideoIO {
 
 		@Override
 		public int doInBackgroundAsync(int progress) {
-			myName = "TrackerIO.AsyncLoader-" + threadName;
+			myName = "TrackerIO.AsyncLoader-" + threadName + " " + path;
 			setMyThread(true);
 			if (isCanceled()) {
 				setMyThread(false);
