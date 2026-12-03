@@ -831,34 +831,6 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 
 	}
 
-//	/**
-//	 * An AsyncSwingWorker to remove a tab.
-//	 */
-//	class TabRemover extends AsyncSwingWorker {
-//
-//		TrackerPanel trackerPanel;
-//		TTabPanel tabPanel;
-//
-//		TabRemover(TrackerPanel trackerPanel) {
-//			super(null, null, 1, 0, 1);
-//			this.trackerPanel = trackerPanel.ref();
-//		}
-//
-//		@Override
-//		public void initAsync() {
-//		}
-//
-//		@Override
-//		public int doInBackgroundAsync(int i) {
-//			removeTabSynchronously(trackerPanel);
-//			return 1;
-//		}
-//
-//		@Override
-//		public void doneAsync() {
-//		}
-//	}
-
 	private void hideNotes() {
 		if (notesVisible()) {
 			notes.setVisible(false);

@@ -741,37 +741,6 @@ public class TActions {
 				SwingUtilities.invokeLater(()->{
 					a.actionPerformed(e);
 				});
-//				new AsyncSwingWorker(null, null, 0, 0, 1) {
-//
-//					@Override
-//					public void initAsync() {
-//					}
-//
-//					@Override
-//					public int doInBackgroundAsync(int i) {
-//						if (this.getProgressAsync() > 0)
-//							return 1;
-//						if (useSeparateThread) {
-//							AsyncSubtask task = this.new AsyncSubtask(1);
-//							task.start(new Runnable() {
-//
-//								@Override
-//								public void run() {
-//									a.actionPerformed(e);
-//									task.done();
-//								}
-//							});
-//						} else {
-//							a.actionPerformed(e);
-//						}
-//						return 1;
-//					}
-//
-//					@Override
-//					public void doneAsync() {
-//					}
-//
-//				}.execute();
 			}
 		};
 	}

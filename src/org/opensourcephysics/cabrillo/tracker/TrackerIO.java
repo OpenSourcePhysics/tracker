@@ -92,6 +92,7 @@ import org.opensourcephysics.controls.XMLProperty;
 import org.opensourcephysics.desktop.OSPDesktop;
 import org.opensourcephysics.display.DataTable;
 import org.opensourcephysics.display.OSPRuntime;
+import org.opensourcephysics.display.OSPRuntime.OSPAsyncWorker;
 import org.opensourcephysics.display.Renderable;
 import org.opensourcephysics.media.core.AsyncVideoI;
 import org.opensourcephysics.media.core.ImageCoordSystem;
@@ -117,7 +118,6 @@ import org.opensourcephysics.tools.ResourceLoader;
 
 import javajs.async.AsyncDialog;
 import javajs.async.AsyncFileChooser;
-import javajs.async.AsyncSwingWorker;
 
 /**
  * This provides static methods for managing video and text input/output.
@@ -1963,7 +1963,7 @@ public class TrackerIO extends VideoIO {
 
 	}
 
-	static class AsyncLoader extends AsyncSwingWorker implements TrackerMonitor, XMLControlElement.FrameDataAdjusterI {
+	static class AsyncLoader extends OSPAsyncWorker implements TrackerMonitor, XMLControlElement.FrameDataAdjusterI {
 
 		private final List<String> paths;
 		private final Integer existingPanelID;
@@ -2003,6 +2003,8 @@ public class TrackerIO extends VideoIO {
 		private int videoCount;
 		private boolean ignoreLowMemory;
 		private TrackerPanel panel;
+		
+		private String threadName = "";
 
 		@Override
 		public void finalize() {
@@ -2087,6 +2089,7 @@ public class TrackerIO extends VideoIO {
 
 			if (zipFileFilter.accept(new File(path)) && paths != null) {
 				type = TYPE_VIDEO;
+				threadName = "VIDEO";
 				if (!ResourceLoader.isHTTP(path))
 					path = paths[0];
 				newPanel();
@@ -2099,6 +2102,7 @@ public class TrackerIO extends VideoIO {
 			File testFile = new ResourceLoader.RemoteFile(path);
 			if (videoFileFilter.accept(testFile, false)) {
 				type = TYPE_VIDEO;
+				threadName = "VIDEO";
 				newPanel();
 				return true;
 			}
@@ -2109,6 +2113,7 @@ public class TrackerIO extends VideoIO {
 			boolean isTRZ = ResourceLoader.isJarZipTrz(path, false);
 			if (isTRZ || path.indexOf("&TrackerSet=") >= 0) {
 				type = TYPE_TRZ;
+				threadName = "TRZ";
 				// doesn't seem to be necessary? panelID = frame.getCleanTrackerPanel().getID();
 				if (frame != null)
 					frame.holdPainting(true);
@@ -2119,6 +2124,7 @@ public class TrackerIO extends VideoIO {
 			for (String ext : KNOWN_VIDEO_EXTENSIONS) {
 				if (path.endsWith("." + ext)) {
 					type = TYPE_UNSUPPORTED_VIDEO;
+					threadName = "VIDEO";
 					return true;
 				}
 			}
@@ -2126,6 +2132,7 @@ public class TrackerIO extends VideoIO {
 			// check for text data files
 			if (delimitedTextFileFilter.accept(testFile, false)) {
 				type = TYPE_TEXT;
+				threadName = "TEXT";
 				newPanel();
 				return true;
 			}
@@ -2143,6 +2150,7 @@ public class TrackerIO extends VideoIO {
 
 			if (TrackerPanel.class.isAssignableFrom(ctype)) {
 				type = TYPE_TRK;
+				threadName = "TRK";
 				if (panelID == null)
 					panelID = (frame == null ? (panel = TrackerPanel.createNewPanelWithNoFrame()).getID()
 							: frame.getCleanTrackerPanel().getID());
@@ -2151,10 +2159,12 @@ public class TrackerIO extends VideoIO {
 
 			if (TFrame.class.isAssignableFrom(ctype)) {
 				type = TYPE_FRAME;
+				threadName = "Frame";
 				return true;
 			}
 			if (LibraryCollection.class.isAssignableFrom(ctype)) {
 				type = TYPE_LIBRARY_COLLECTION;
+				threadName = "Libary";
 				return true;
 			}
 			// FAILURE
@@ -2181,7 +2191,10 @@ public class TrackerIO extends VideoIO {
 
 		@Override
 		public int doInBackgroundAsync(int progress) {
+			myName = "TrackerIO.AsyncLoader-" + threadName;
+			setMyThread(true);
 			if (isCanceled()) {
+				setMyThread(false);
 				cancelAsync();
 				return PROGRESS_COMPLETE;
 			}
@@ -2261,7 +2274,7 @@ public class TrackerIO extends VideoIO {
 
 		@Override
 		public void doneAsync() {
-
+			setMyThread(false);
 			if (path.equals(path0)) {
 				doneLoading();
 			}
