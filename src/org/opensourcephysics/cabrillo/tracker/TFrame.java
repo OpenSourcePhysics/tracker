@@ -2964,7 +2964,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 			setCursor(Cursor.getDefaultCursor());
 			libraryLoader.openPath(path);
 			showLibraryBrowser();
-			refreshLibraryNode();
+//			refreshLibraryNode();
 		});
 	}
 
@@ -4184,9 +4184,9 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 		});
 	}
 
-	void refreshLibraryNode() {
-		libraryLoader.refreshSelectedNode();
-	}
+//	void refreshLibraryNode() {
+//		libraryLoader.refreshSelectedNode();
+//	}
 
 	public void cancelAsyncLoading(TrackerPanel panel, boolean hasLibrary, Integer existingPanelID) {
 		clearHoldPainting();
@@ -4235,9 +4235,9 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 			return libraryBrowser;
 		}
 
-		private void refreshSelectedNode() {
-			libraryBrowser.refreshSelectedNode();
-		}
+//		private void refreshSelectedNode() {
+//			libraryBrowser.refreshSelectedNode();
+//		}
 
 		private void setFontLevel(int level) {
 			libraryBrowser.setFontLevel(level);

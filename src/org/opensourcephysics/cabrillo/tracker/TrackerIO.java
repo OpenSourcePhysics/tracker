@@ -970,7 +970,7 @@ public class TrackerIO extends VideoIO {
 		run("addToLibrary", () -> {
 
 			frame.getLibraryBrowser().open(path);
-			frame.refreshLibraryNode();
+			//frame.refreshLibraryNode();
 		});
 	}
 
