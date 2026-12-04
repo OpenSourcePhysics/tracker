@@ -745,8 +745,11 @@ public abstract class TTrack extends OSPRuntime.Supported implements Interactive
 		Boolean prev = Boolean.valueOf(this.visible);
 		this.visible = visible;
 		firePropertyChange(PROPERTY_TTRACK_VISIBLE, prev, Boolean.valueOf(visible)); // $NON-NLS-1$
-		if (tp != null)
+		if (tp != null) {
+			if (tp.getSelectedTrack() == this && !visible)
+				tp.setSelectedTrack(null);
 			TFrame.repaintT(tp);
+		}
 	}
 
 	/**
