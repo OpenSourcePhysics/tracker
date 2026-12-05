@@ -4278,6 +4278,8 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 							public void propertyChange(PropertyChangeEvent e) {
 								if (e.getOldValue() == LibraryBrowser.HINT_LOAD_RESOURCE) {
 									initiateLoadingRequestedLibraryRecord((LibraryResource) e.getNewValue());
+								} else if (e.getOldValue() == LibraryBrowser.HINT_DOWNLOAD_RESOURCE) {
+									jsCloseBrowser();
 								}
 							}
 						});
@@ -4294,6 +4296,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 	    }
 	    
 		protected void initiateLoadingRequestedLibraryRecord(LibraryResource record) {
+			jsCloseBrowser();
 			String toCancel = " [" + TrackerRes.getString("TFrame.LibraryBrowser.Message.Cancel") + "]";
 			String loading = " " + TrackerRes.getString("Tracker.Splash.Loading") + " \"";
 			String message = loading + record.getName() + "\"" + toCancel;
