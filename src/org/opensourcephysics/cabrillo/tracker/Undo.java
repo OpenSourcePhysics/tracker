@@ -874,6 +874,28 @@ public class Undo {
 				}
 			}
 			// find tapes with attachments
+			for (InputTrack next: panel().getDrawablesTemp(InputTrack.class)) {
+				TTrack[] attachments = next.getAttachments();
+				for (int i = 0; i < attachments.length; i++) {
+					if (track == attachments[i]) {
+			    	if (attachmentsToRestore==null) {
+			    		attachmentsToRestore = new ArrayList<String>();
+			    	}
+			    	attachmentsToRestore.add(next.getName()+"@"+i);
+					}
+				}
+			}
+			for (CircleFitter next: panel().getDrawablesTemp(CircleFitter.class)) {
+				TTrack[] attachments = next.getAttachments();
+				for (int i = 0; i < attachments.length; i++) {
+					if (track == attachments[i]) {
+			    	if (attachmentsToRestore==null) {
+			    		attachmentsToRestore = new ArrayList<String>();
+			    	}
+			    	attachmentsToRestore.add(next.getName()+"@"+i);
+					}
+				}
+			}
 			
 		}
 
@@ -899,6 +921,27 @@ public class Undo {
 					CenterOfMass cm = (CenterOfMass)panel.getTrack(cmsToJoin.get(i));
 					if (cm != null) {
 						cm.addMass((PointMass)track);
+					}
+				}
+			}
+			if (attachmentsToRestore!= null) {
+				for (int i = 0; i < attachmentsToRestore.size(); i++) {
+					String s = attachmentsToRestore.get(i);
+					if (s != null) {
+				    String[] ss = s.split("@");
+						TTrack next = panel.getTrack(ss[0]);
+						if (next != null) {
+							try {
+								int index = Integer.parseInt(ss[1]);
+								if (next instanceof InputTrack) {
+									InputTrack in = (InputTrack)next;
+									in.getAttachments()[index] = track;
+									in.refreshAttachmentsLater();
+								}
+							} catch (NumberFormatException e) {
+								continue;
+							}
+						}				    
 					}
 				}
 			}
