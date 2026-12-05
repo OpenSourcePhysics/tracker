@@ -32,6 +32,8 @@ import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Image;
+import java.awt.Point;
+import java.awt.Rectangle;
 import java.awt.Toolkit;
 import java.awt.datatransfer.Clipboard;
 import java.awt.datatransfer.DataFlavor;
@@ -82,6 +84,9 @@ import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.filechooser.FileFilter;
 
+import swingjs.api.js.DOMNode;
+import swingjs.api.js.DOMNode.JQuery.JQueryObject;
+
 import org.opensourcephysics.cabrillo.tracker.TrackerPanel.Loader;
 import org.opensourcephysics.controls.ListChooser;
 import org.opensourcephysics.controls.OSPLog;
@@ -92,6 +97,7 @@ import org.opensourcephysics.controls.XMLProperty;
 import org.opensourcephysics.desktop.OSPDesktop;
 import org.opensourcephysics.display.DataTable;
 import org.opensourcephysics.display.OSPRuntime;
+import org.opensourcephysics.display.OSPRuntime.OSPAsyncWorker;
 import org.opensourcephysics.display.Renderable;
 import org.opensourcephysics.media.core.AsyncVideoI;
 import org.opensourcephysics.media.core.ImageCoordSystem;
@@ -117,7 +123,6 @@ import org.opensourcephysics.tools.ResourceLoader;
 
 import javajs.async.AsyncDialog;
 import javajs.async.AsyncFileChooser;
-import javajs.async.AsyncSwingWorker;
 
 /**
  * This provides static methods for managing video and text input/output.
@@ -483,49 +488,49 @@ public class TrackerIO extends VideoIO {
 			chooser.addChoosableFileFilter(videoAndTrkFileFilter);
 			chooser.setFileFilter(videoAndTrkFileFilter);
 			chooser.setDialogTitle(TrackerRes.getString("TrackerIO.Dialog.Open.Title")); //$NON-NLS-1$
-			chooser.showOpenDialog(null, okOpen, resetChooser);
+			chooser.showOpenDialog(frame, okOpen, resetChooser);
 			break;
 		case "open trk": //$NON-NLS-1$
 			// open tracker file
 			chooser.addChoosableFileFilter(trkFileFilter);
 			chooser.setFileFilter(trkFileFilter);
 			chooser.setDialogTitle(TrackerRes.getString("TrackerIO.Dialog.Open.Title")); //$NON-NLS-1$
-			chooser.showOpenDialog(null, okOpen, resetChooser);
+			chooser.showOpenDialog(frame, okOpen, resetChooser);
 			break;
 		case "open any": //$NON-NLS-1$
 			// open any file
 			chooser.setDialogTitle(TrackerRes.getString("TrackerIO.Dialog.Open.Title")); //$NON-NLS-1$
-			chooser.showOpenDialog(null, okOpen, resetChooser);
+			chooser.showOpenDialog(frame, okOpen, resetChooser);
 			break;
 		case "open video": // open video //$NON-NLS-1$
 			chooser.addChoosableFileFilter(videoFileFilter);
 			chooser.setFileFilter(videoFileFilter);
 			chooser.setDialogTitle(TrackerRes.getString("TrackerIO.Dialog.Open.Title")); //$NON-NLS-1$
-			chooser.showOpenDialog(null, okOpen, resetChooser);
+			chooser.showOpenDialog(frame, okOpen, resetChooser);
 			break;
 		case "open data": // open text data file //$NON-NLS-1$
 			chooser.addChoosableFileFilter(txtFileFilter);
 			chooser.setDialogTitle(TrackerRes.getString("TrackerIO.Dialog.OpenData.Title")); //$NON-NLS-1$
-			chooser.showOpenDialog(null, okOpen, resetChooser);
+			chooser.showOpenDialog(frame, okOpen, resetChooser);
 			break;
 		case "open ejs": // open ejs //$NON-NLS-1$
 			chooser.addChoosableFileFilter(jarFileFilter);
 			chooser.setDialogTitle(TrackerRes.getString("TrackerIO.Dialog.OpenEJS.Title")); //$NON-NLS-1$
-			chooser.showOpenDialog(null, okOpen, resetChooser);
+			chooser.showOpenDialog(frame, okOpen, resetChooser);
 			break;
 		case "insert images": //$NON-NLS-1$
 			chooser.setMultiSelectionEnabled(true);
 			chooser.setAcceptAllFileFilterUsed(false);
 			chooser.addChoosableFileFilter(imageFileFilter);
 			chooser.setSelectedFile(new File("")); //$NON-NLS-1$
-			chooser.showOpenDialog(null, okOpen, resetChooser);
+			chooser.showOpenDialog(frame, okOpen, resetChooser);
 			break;
 		case "import file": //$NON-NLS-1$
 			// import elements from a tracker file
 			chooser.addChoosableFileFilter(trkFileFilter);
 			chooser.setFileFilter(trkFileFilter);
 			chooser.setDialogTitle(TrackerRes.getString("TrackerIO.Dialog.Import.Title")); //$NON-NLS-1$
-			chooser.showOpenDialog(null, okOpen, resetChooser);
+			chooser.showOpenDialog(frame, okOpen, resetChooser);
 			break;
 		case "export file": //$NON-NLS-1$
 			// export elements to a tracker file
@@ -595,11 +600,40 @@ public class TrackerIO extends VideoIO {
 		default:
 			return getChooserFilesAsync(frame, "save document", processFiles);
 		}
+		if (OSPRuntime.isJS && !isSave)
+			positionOpenFileChooser(frame);
 		ret = processChoose(chooser, ret, processFiles != null);
 		if (processFiles == null) {
 			resetChooser.run();
 		}
 		return (ret == null || isSave && !canWrite(ret) ? null : new File[] { ret });
+	}
+
+	/** Positions SwingJS's HTML file prompt within its owning Tracker frame. */
+	private static void positionOpenFileChooser(TFrame frame) {
+		if (frame == null || !frame.isShowing())
+			return;
+		JQueryObject dialog = DOMNode.jQuery.$("div[id^='filereader']");
+		DOMNode node = dialog.get(0);
+		if (node == null)
+			return; // A native browser file picker needs no HTML positioning.
+		Point location = frame.getLocationOnScreen();
+		Dimension page = OSPRuntime.getHTMLPageSize();
+		Rectangle document = DOMNode.jQuery.$("html").get(0).getBoundingClientRect();
+		int scrollX = Math.max(0, -document.x);
+		int scrollY = Math.max(0, -document.y);
+		int left = Math.max(scrollX, location.x);
+		int top = Math.max(scrollY, location.y);
+		int width = Math.max(1, Math.min(location.x + frame.getWidth(), scrollX + page.width) - left);
+		int height = Math.max(1, Math.min(location.y + frame.getHeight(), scrollY + page.height) - top);
+		dialog.css("position", "absolute").css("box-sizing", "border-box")
+				.css("max-width", width + "px").css("max-height", height + "px")
+				.css("overflow", "auto");
+		dialog.find("input[type='file']").css("max-width", "100%")
+				.css("box-sizing", "border-box");
+		Rectangle bounds = node.getBoundingClientRect();
+		dialog.css("left", (left + Math.max(0, (width - bounds.width) / 2)) + "px")
+				.css("top", (top + Math.max(0, (height - bounds.height) / 2)) + "px");
 	}
 
 	protected static File fixXML(File file) {
@@ -970,7 +1004,7 @@ public class TrackerIO extends VideoIO {
 		run("addToLibrary", () -> {
 
 			frame.getLibraryBrowser().open(path);
-			frame.refreshLibraryNode();
+			//frame.refreshLibraryNode();
 		});
 	}
 
@@ -1963,7 +1997,7 @@ public class TrackerIO extends VideoIO {
 
 	}
 
-	static class AsyncLoader extends AsyncSwingWorker implements TrackerMonitor, XMLControlElement.FrameDataAdjusterI {
+	static class AsyncLoader extends OSPAsyncWorker implements TrackerMonitor, XMLControlElement.FrameDataAdjusterI {
 
 		private final List<String> paths;
 		private final Integer existingPanelID;
@@ -2003,6 +2037,8 @@ public class TrackerIO extends VideoIO {
 		private int videoCount;
 		private boolean ignoreLowMemory;
 		private TrackerPanel panel;
+		
+		private String threadName = "";
 
 		@Override
 		public void finalize() {
@@ -2087,6 +2123,7 @@ public class TrackerIO extends VideoIO {
 
 			if (zipFileFilter.accept(new File(path)) && paths != null) {
 				type = TYPE_VIDEO;
+				threadName = "VIDEO";
 				if (!ResourceLoader.isHTTP(path))
 					path = paths[0];
 				newPanel();
@@ -2099,6 +2136,7 @@ public class TrackerIO extends VideoIO {
 			File testFile = new ResourceLoader.RemoteFile(path);
 			if (videoFileFilter.accept(testFile, false)) {
 				type = TYPE_VIDEO;
+				threadName = "VIDEO";
 				newPanel();
 				return true;
 			}
@@ -2109,6 +2147,7 @@ public class TrackerIO extends VideoIO {
 			boolean isTRZ = ResourceLoader.isJarZipTrz(path, false);
 			if (isTRZ || path.indexOf("&TrackerSet=") >= 0) {
 				type = TYPE_TRZ;
+				threadName = "TRZ";
 				// doesn't seem to be necessary? panelID = frame.getCleanTrackerPanel().getID();
 				if (frame != null)
 					frame.holdPainting(true);
@@ -2119,6 +2158,7 @@ public class TrackerIO extends VideoIO {
 			for (String ext : KNOWN_VIDEO_EXTENSIONS) {
 				if (path.endsWith("." + ext)) {
 					type = TYPE_UNSUPPORTED_VIDEO;
+					threadName = "VIDEO";
 					return true;
 				}
 			}
@@ -2126,6 +2166,7 @@ public class TrackerIO extends VideoIO {
 			// check for text data files
 			if (delimitedTextFileFilter.accept(testFile, false)) {
 				type = TYPE_TEXT;
+				threadName = "TEXT";
 				newPanel();
 				return true;
 			}
@@ -2143,6 +2184,7 @@ public class TrackerIO extends VideoIO {
 
 			if (TrackerPanel.class.isAssignableFrom(ctype)) {
 				type = TYPE_TRK;
+				threadName = "TRK";
 				if (panelID == null)
 					panelID = (frame == null ? (panel = TrackerPanel.createNewPanelWithNoFrame()).getID()
 							: frame.getCleanTrackerPanel().getID());
@@ -2151,10 +2193,12 @@ public class TrackerIO extends VideoIO {
 
 			if (TFrame.class.isAssignableFrom(ctype)) {
 				type = TYPE_FRAME;
+				threadName = "Frame";
 				return true;
 			}
 			if (LibraryCollection.class.isAssignableFrom(ctype)) {
 				type = TYPE_LIBRARY_COLLECTION;
+				threadName = "Libary";
 				return true;
 			}
 			// FAILURE
@@ -2181,7 +2225,10 @@ public class TrackerIO extends VideoIO {
 
 		@Override
 		public int doInBackgroundAsync(int progress) {
+			myName = "TrackerIO.AsyncLoader-" + threadName + " " + path;
+			setMyThread(true);
 			if (isCanceled()) {
+				setMyThread(false);
 				cancelAsync();
 				return PROGRESS_COMPLETE;
 			}
@@ -2261,7 +2308,7 @@ public class TrackerIO extends VideoIO {
 
 		@Override
 		public void doneAsync() {
-
+			setMyThread(false);
 			if (path.equals(path0)) {
 				doneLoading();
 			}

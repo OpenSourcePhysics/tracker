@@ -195,12 +195,14 @@ java/io/FileWriter.js
 java/io/FilenameFilter.js
 java/io/FilterInputStream.js
 java/io/FilterOutputStream.js
+java/io/FilterReader.js
 java/io/InputStream.js
 java/io/InputStreamReader.js
 java/io/OutputStream.js
 java/io/OutputStreamWriter.js
 java/io/PrintStream.js
 java/io/PushbackInputStream.js
+java/io/PushbackReader.js
 java/io/Reader.js
 java/io/StringReader.js
 java/io/StringWriter.js

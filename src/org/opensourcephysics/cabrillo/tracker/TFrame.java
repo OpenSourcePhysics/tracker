@@ -831,34 +831,6 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 
 	}
 
-//	/**
-//	 * An AsyncSwingWorker to remove a tab.
-//	 */
-//	class TabRemover extends AsyncSwingWorker {
-//
-//		TrackerPanel trackerPanel;
-//		TTabPanel tabPanel;
-//
-//		TabRemover(TrackerPanel trackerPanel) {
-//			super(null, null, 1, 0, 1);
-//			this.trackerPanel = trackerPanel.ref();
-//		}
-//
-//		@Override
-//		public void initAsync() {
-//		}
-//
-//		@Override
-//		public int doInBackgroundAsync(int i) {
-//			removeTabSynchronously(trackerPanel);
-//			return 1;
-//		}
-//
-//		@Override
-//		public void doneAsync() {
-//		}
-//	}
-
 	private void hideNotes() {
 		if (notesVisible()) {
 			notes.setVisible(false);
@@ -2538,7 +2510,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 		}
 
 		int index = tabbedPane.getSelectedIndex();
-		System.err.println("TFrame.doTabStateChanged why=" + why + " selected=" + index);
+		//System.err.println("TFrame.doTabStateChanged why=" + why + " selected=" + index);
 
 		switch (why) {
 		case "addTab":
@@ -2565,7 +2537,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 		} else {
 			oldPanel = deactivateOldTrackerPanel(prevPanelID);
 		}
-		System.err.println("TFrame.doTabStateChanged " + why + " " + oldPanel + "----->" + newPanel);
+		//System.err.println("TFrame.doTabStateChanged " + why + " " + oldPanel + "----->" + newPanel);
 		// refresh current tab items
 		if (objects == null) {
 			// show defaultMenuBar
@@ -2623,7 +2595,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 		// BH added 2020.11.24
 		clearHoldPainting();
 		if (panelChanged) {
-			System.err.println("TFrame.doTabStateChanged newPanel is " + newPanel);
+			//System.err.println("TFrame.doTabStateChanged newPanel is " + newPanel);
 			repaintT(newPanel);
 		}
 	}
@@ -2992,7 +2964,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 			setCursor(Cursor.getDefaultCursor());
 			libraryLoader.openPath(path);
 			showLibraryBrowser();
-			refreshLibraryNode();
+//			refreshLibraryNode();
 		});
 	}
 
@@ -4212,9 +4184,9 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 		});
 	}
 
-	void refreshLibraryNode() {
-		libraryLoader.refreshSelectedNode();
-	}
+//	void refreshLibraryNode() {
+//		libraryLoader.refreshSelectedNode();
+//	}
 
 	public void cancelAsyncLoading(TrackerPanel panel, boolean hasLibrary, Integer existingPanelID) {
 		clearHoldPainting();
@@ -4263,9 +4235,9 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 			return libraryBrowser;
 		}
 
-		private void refreshSelectedNode() {
-			libraryBrowser.refreshSelectedNode();
-		}
+//		private void refreshSelectedNode() {
+//			libraryBrowser.refreshSelectedNode();
+//		}
 
 		private void setFontLevel(int level) {
 			libraryBrowser.setFontLevel(level);
@@ -4306,6 +4278,8 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 							public void propertyChange(PropertyChangeEvent e) {
 								if (e.getOldValue() == LibraryBrowser.HINT_LOAD_RESOURCE) {
 									initiateLoadingRequestedLibraryRecord((LibraryResource) e.getNewValue());
+								} else if (e.getOldValue() == LibraryBrowser.HINT_DOWNLOAD_RESOURCE) {
+									jsCloseBrowser();
 								}
 							}
 						});
@@ -4322,6 +4296,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 	    }
 	    
 		protected void initiateLoadingRequestedLibraryRecord(LibraryResource record) {
+			jsCloseBrowser();
 			String toCancel = " [" + TrackerRes.getString("TFrame.LibraryBrowser.Message.Cancel") + "]";
 			String loading = " " + TrackerRes.getString("Tracker.Splash.Loading") + " \"";
 			String message = loading + record.getName() + "\"" + toCancel;

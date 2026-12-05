@@ -166,26 +166,6 @@ public class CVVideo extends MovieVideo {
 				}
 			};
 
-//			// use AsyncSwingWorker to run the runner in the background
-//			new AsyncSwingWorker(null, null, 10, 0, 1) { // 10 ms delay
-//
-//				@Override
-//				public void initAsync() {
-//				}
-//
-//				@Override
-//				public int doInBackgroundAsync(int i) {
-//					runner.run();
-//					return 1;
-//				}
-//
-//				@Override
-//				public void doneAsync() {
-////					debugCache();
-//				}
-//
-//			}.execute();
-
 		} catch (Exception e) {
 			throw new IOException(e.getMessage());
 		}

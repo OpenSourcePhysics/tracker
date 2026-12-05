@@ -28,7 +28,6 @@ package org.opensourcephysics.media.cv;
 import java.io.File;
 import java.io.IOException;
 
-import org.opensourcephysics.controls.OSPLog;
 import org.opensourcephysics.controls.XML;
 import org.opensourcephysics.controls.XMLControl;
 import org.opensourcephysics.media.core.MediaRes;
