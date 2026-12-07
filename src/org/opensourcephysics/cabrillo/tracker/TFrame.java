@@ -973,6 +973,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 			// we need to also remove this menubar from the _amenubars array
 			Disposable.deallocate(_amenubars, id);
 		} else if (tabPanel != null) {
+			//System.err.println("removeTabSync " + id);
 			// need id of new tab being displayed, not the one removed
 			id = tabPanel.panelID.intValue(); // not nec., but a reminder that panelID is an Integer not int
 			setJMenuBar(getMenuBar(id, true));
@@ -2498,7 +2499,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 	 * 
 	 */
 	protected void doTabStateChanged(String why) {
-		System.err.println("TFrame.doTabStateChanged state=" + state);
+		//System.err.println("TFrame.doTabStateChanged state=" + state + " " + why);
 		switch (state) {
 		case STATE_ACTIVE: // 0
 			break;
@@ -2514,13 +2515,14 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 
 		switch (why) {
 		case "addTab":
-			System.err.println("TFrame.doTabStateChanged ignored");
-			return;
+			// this one switches menus using setJMenuBar()
+			break;
 		case "cancelAsyc":
 			// untested
 			break;
 		case "tabStateChanged":
 			// important
+			// sets the menu bar
 			break;
 		}
 
@@ -2602,7 +2604,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 
 	private TrackerPanel deactivateOldTrackerPanel(Integer oldPanelID) {
 		TrackerPanel oldPanel = getTrackerPanelForID(oldPanelID);
-		System.err.println("TFrame.deactivateOldTrackerPanel " + oldPanel);
+		//System.err.println("TFrame.deactivateOldTrackerPanel " + oldPanel);
 
 		// update prefsDialog
 		if (prefsDialog != null) {
