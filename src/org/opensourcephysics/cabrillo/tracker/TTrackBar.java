@@ -799,8 +799,8 @@ public class TTrackBar extends JToolBar implements Disposable, PropertyChangeLis
 				refreshNumberEditor(pointNumberEditor);
 			});
 
-			trackNumberEditorButton.setSelected(true);
-			pointNumberEditorButton.setSelected(true);
+//			trackNumberEditorButton.setSelected(true);
+//			pointNumberEditorButton.setSelected(true);
 		}
 
 		private void setPanel(TrackerPanel trackerPanel) {
