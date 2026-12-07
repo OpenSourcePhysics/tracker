@@ -373,9 +373,12 @@ public class CircleFitter extends TTrack {
 				JPopupMenu popup = new JPopupMenu();
 				// add item for each data point, both marked and attached
 				int n = tp.getFrameNumber();
-				CircleFitterStep step = (CircleFitterStep) getStep(n);
-				final ArrayList<DataPoint> pts = step.getValidDataPoints();
 				VideoClip clip = tp.getPlayer().getVideoClip();
+				CircleFitterStep step = (CircleFitterStep) steps.getStep(n);
+				if (attachToSteps && !isRelativeFrameNumbers) {
+					step = (CircleFitterStep) steps.getStep(clip.stepToFrame(0));
+				}
+				final ArrayList<DataPoint> pts = step.getValidDataPoints();
 				ActionListener selector = new ActionListener() {
 					@Override
 					public void actionPerformed(ActionEvent e) {
@@ -388,6 +391,7 @@ public class CircleFitter extends TTrack {
 				};
 				// create string buffer to copy data point positions to clipboard
 				final StringBuffer buf = new StringBuffer();
+//				buf.append(step.getTrack().getName() + "_" + stepLabel.getText() + "_" + tp.getStepNumber()); //$NON-NLS-1$ //$NON-NLS-2$
 				buf.append(step.getTrack().getName() + "_" + stepLabel.getText() + "_" + tp.getStepNumber()); //$NON-NLS-1$ //$NON-NLS-2$
 				buf.append(XML.NEW_LINE);
 				buf.append("x" + TrackerIO.getDelimiter() + "y"); //$NON-NLS-1$ //$NON-NLS-2$
@@ -419,10 +423,13 @@ public class CircleFitter extends TTrack {
 						Step targetStep = p.getAttachedStep();
 						// show name of attached track
 						s = targetStep.getTrack().getName() + " "; //$NON-NLS-1$
-						s += TrackerRes.getString("TTrack.Label.Step") + " "; //$NON-NLS-1$ //$NON-NLS-2$
 						// add step number
+						s += TrackerRes.getString("TTrack.Label.Step") + " "; //$NON-NLS-1$ //$NON-NLS-2$
 						int frame = targetStep.getFrameNumber();
-						s += clip.frameToStep(frame);
+						s += clip.frameToStep(frame) + ": ";
+						// add frame number
+						s += TrackerRes.getString("Label.Frame") + " "; //$NON-NLS-1$ //$NON-NLS-2$
+						s += frame;
 					}
 					// add the coordinates after the point description
 
@@ -524,7 +531,9 @@ public class CircleFitter extends TTrack {
 		switch (e.getPropertyName()) {
 		case TrackerPanel.PROPERTY_TRACKERPANEL_STEPNUMBER:
 			if (isSelectedTrack) {
+				pointCountButton.popup = null;
 				tp.refreshTrackBar();
+				refreshAttachments();
 //					TTrackBar.getTrackbar(trackerPanel).refresh();
 			}
 		break;
@@ -541,6 +550,7 @@ public class CircleFitter extends TTrack {
 			if (attachments != null) {
 				refreshAttachments();
 			}
+			pointCountButton.popup = null;
 			break;
 		case Trackable.PROPERTY_ADJUSTING: // VideoClip
 			refreshDataLater = (Boolean) e.getNewValue();
@@ -742,19 +752,66 @@ public class CircleFitter extends TTrack {
 		}
 	}
 
+//	/**
+//	 * Gets the start frame for single track attachments.
+//	 * 
+//	 * @param frameNumber the frame number
+//	 * @return the start frame
+//	 */
+//	public int getAttachmentStartFrame(int frameNumber) {
+//		if (isRelativeFrameNumbers) {
+//			int n = Math.max(0, frameNumber + relativeStart); // not less than first frame
+//			n = Math.min(n, tp.getPlayer().getVideoClip().getLastFrameNumber()); // not more than last frame
+//			return n;
+//		}
+//		return absoluteStart;
+//	}
+//
+//	/**
+//	 * Gets the end frame for single track attachments.
+//	 *
+//	 * @param frameNumber the current frame number
+//	 * @return the end frame
+//	 */
+//	public int getAttachmentEndFrame(int frameNumber) {
+//		int n = Math.max(0, absoluteStart + attachmentFrameCount - 1);
+//		if (isRelativeFrameNumbers) {
+//			n = Math.max(0, frameNumber + relativeStart + attachmentFrameCount - 1);
+//		}
+//		n = Math.min(n, tp.getPlayer().getVideoClip().getLastFrameNumber()); // not more than last frame
+//		return n;
+//	}
+//
 	/**
 	 * Gets the start frame for single track attachments.
 	 * 
 	 * @param frameNumber the frame number
 	 * @return the start frame
 	 */
-	public int getAttachmentStartFrame(int frameNumber) {
+	public int getAttachmentStartStepNumber(int stepNum) {
 		if (isRelativeFrameNumbers) {
-			int n = Math.max(0, frameNumber + relativeStart); // not less than first frame
-			n = Math.min(n, tp.getPlayer().getVideoClip().getLastFrameNumber()); // not more than last frame
+			VideoClip clip = tp.getPlayer().getVideoClip();
+			int n = Math.max(0, stepNum + relativeStart); // not less than step 0
+			n = Math.min(n, clip.getStepCount()-1); // not more than last step
 			return n;
 		}
 		return absoluteStart;
+	}
+
+	/**
+	 * Gets the end frame for single track attachments.
+	 *
+	 * @param frameNumber the current frame number
+	 * @return the end frame
+	 */
+	public int getAttachmentEndStepNumber(int stepNum) {
+		int n = Math.max(0, absoluteStart + attachmentFrameCount - 1);
+		if (isRelativeFrameNumbers) {
+			n = Math.max(0, stepNum + relativeStart + attachmentFrameCount - 1);
+		}
+		VideoClip clip = tp.getPlayer().getVideoClip();
+		n = Math.min(n, clip.getStepCount()-1); // not more than last step
+		return n;
 	}
 
 	/**
@@ -775,21 +832,6 @@ public class CircleFitter extends TTrack {
 	 */
 	public int getAttachmentFrameCount() {
 		return attachmentFrameCount;
-	}
-
-	/**
-	 * Gets the end frame for single track attachments.
-	 *
-	 * @param frameNumber the current frame number
-	 * @return the end frame
-	 */
-	public int getAttachmentEndFrame(int frameNumber) {
-		int n = Math.max(0, absoluteStart + attachmentFrameCount - 1);
-		if (isRelativeFrameNumbers) {
-			n = Math.max(0, frameNumber + relativeStart + attachmentFrameCount - 1);
-		}
-		n = Math.min(n, tp.getPlayer().getVideoClip().getLastFrameNumber()); // not more than last frame
-		return n;
 	}
 
 	@Override
@@ -997,18 +1039,21 @@ public class CircleFitter extends TTrack {
 					int n = clip.stepToFrame(stepNum);
 					CircleFitterStep circleStep = (CircleFitterStep) steps.getStep(n);
 					// in and out frames for attachments
-					int in = getAttachmentStartFrame(n);
-					int out = getAttachmentEndFrame(n);
+					int in = getAttachmentStartStepNumber(stepNum);
+					int out = getAttachmentEndStepNumber(stepNum);
+//					int in = getAttachmentStartFrame(n);
+//					int out = getAttachmentEndFrame(n);
 					boolean noPoints = in < out ? false : isNoPoints(n);
 
-					// check candidate target steps at every existing frame from in to out
-					for (int frame = in; frame <= out; frame++) {
+					// check candidate target steps at every existing step from in to out
+					for (int stepNumber = in; stepNumber <= out; stepNumber++) {
 						if (abortRefreshAttachments) {
 							refreshingAttachments = false;
 							return;
 						}
-						Step targetStep = targetTrack.getStep(frame);
-						int dataPointIndex = frame - in;
+						int frameNum = clip.stepToFrame(stepNumber);
+						Step targetStep = targetTrack.getStep(frameNum);
+						int dataPointIndex = stepNumber - in;
 						DataPoint p = circleStep.getDataPoint(1, dataPointIndex); // may be null
 
 						if (targetStep == null || noPoints) {
@@ -1016,7 +1061,7 @@ public class CircleFitter extends TTrack {
 							if (p != null) {
 								p.detach();
 								p = null;
-								framesToRefresh.add(n);
+								framesToRefresh.add(frameNum);
 							}
 						} else {
 							// targetStep not null, so attach data point to target and set CircleFitterStep
@@ -1025,8 +1070,8 @@ public class CircleFitter extends TTrack {
 							if (p == null) {
 								p = circleStep.new DataPoint(target.x, target.y);
 							}
-							if (p.attachTo(target)) { // returns true if a change has occurred
-								framesToRefresh.add(n);
+							if (p.attachTo(target) || stepNumber==0) { // returns true if changed or is step 0
+								framesToRefresh.add(frameNum);
 							}
 						}
 						circleStep.setDataPoint(p, 1, dataPointIndex, false, false); // sets data point, keeps
@@ -1076,6 +1121,7 @@ public class CircleFitter extends TTrack {
 				return;
 			}
 			CircleFitterStep step = (CircleFitterStep) steps.getStep(n);
+			
 			step.refreshCircle();
 		}
 		tp.refreshTrackBar();
