@@ -318,7 +318,7 @@ public class CenterOfMass extends PointMass {
 					break;
 				case PROPERTY_TTRACK_STEP:
 					int n = ((Integer) e.getNewValue()).intValue();
-					update(n, true);
+					update(n);
 					break;
 				case PROPERTY_TTRACK_STEPS:
 					update();
@@ -362,7 +362,7 @@ public class CenterOfMass extends PointMass {
 		}
 		// update steps
 		for (int n = 0; n < length; n++)
-			update(n, false);
+			update(n);
 		updateDerivatives();
 		fireStepsChanged();
 		// update inspector, if visible
@@ -377,14 +377,10 @@ public class CenterOfMass extends PointMass {
 	 *
 	 * @param n the frame number
 	 */
-	private void update(int n, boolean firePropertyChange) {
+	private void update(int n) {
 		if (mass == 0) { // delete cm step, if any
-			if (firePropertyChange) {
-				locked = false;
-				deleteStep(n);
-			} else {
-				steps.setStep(n, null);
-			}
+			steps.setStep(n, null);
+
 			locked = true;
 			return;
 		}
@@ -394,13 +390,7 @@ public class CenterOfMass extends PointMass {
 			PositionStep step = (PositionStep) masses[i].getStep(n);
 			if (step == null || !step.valid) { // if any mass data missing,
 				if (getStep(n) != null) { // delete existing cm step if any
-					if (firePropertyChange) {
-						locked = false;
-						Step deletedStep = deleteStep(n);
-						repaintStep(deletedStep);
-					} else {
-						steps.setStep(n, null);
-					}
+					steps.setStep(n, null);
 					locked = true;
 				}
 				return;
@@ -417,25 +407,15 @@ public class CenterOfMass extends PointMass {
 		// create cm step if none exists
 		PositionStep cmStep = (PositionStep) getStep(n);
 		if (cmStep == null) {
-			if (firePropertyChange) {
-				locked = false;
-				cmStep = (PositionStep) createStep(n, x, y);
-				repaintStep(cmStep);
-			} else {
-				cmStep = new PositionStep(this, n, x, y);
-				steps.setStep(n, cmStep);
-				cmStep.setFootprint(getFootprint());
-			}
+			cmStep = new PositionStep(this, n, x, y);
+			steps.setStep(n, cmStep);
+			cmStep.setFootprint(getFootprint());
 		}
 		// or set position of existing cm step
 		else {
-			if (firePropertyChange) {
-				locked = false;
-				cmStep.getPosition().setXY(x, y);
-			} else {
-				points[0].setLocation(x, y);
-				cmStep.getPosition().setPosition(points[0]);
-			}
+			points[0].setLocation(x, y);
+			cmStep.getPosition().setPosition(points[0]);
+			cmStep.repaint();
 		}
 		locked = true;
 	}
