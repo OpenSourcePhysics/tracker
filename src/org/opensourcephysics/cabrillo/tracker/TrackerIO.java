@@ -2011,6 +2011,12 @@ public class TrackerIO extends VideoIO {
 			OSPLog.finalized(this);
 		}
 
+		@Override
+		public void setMyThread(boolean working) {
+			// don't do this -- this is the event thread.
+			
+		}
+
 		/**
 		 * 
 		 * @param paths         or more paths to load in sequence
