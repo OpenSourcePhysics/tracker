@@ -325,6 +325,7 @@ public class AttachmentDialog extends JDialog implements PropertyChangeListener 
 					return;
 				CircleFitter fitter = (CircleFitter) TTrack.getTrack(trackID);
 				fitter.attachToSteps = !tracksButton.isSelected();
+				fitter.pointCountButton.popup = null;
 				fitter.refreshAttachments();
 				refreshGUI();
 				DefaultTableModel dm = (DefaultTableModel) table.getModel();
@@ -347,6 +348,7 @@ public class AttachmentDialog extends JDialog implements PropertyChangeListener 
 			CircleFitter fitter = (CircleFitter) TTrack.getTrack(trackID);
 			fitter.isRelativeFrameNumbers = relativeCheckbox.isSelected();
 			refreshFieldsAndButtons(fitter);
+			fitter.pointCountButton.popup = null;
 			fitter.refreshAttachments();
 			refreshGUI();
 		});
@@ -359,6 +361,7 @@ public class AttachmentDialog extends JDialog implements PropertyChangeListener 
 				fitter.setAttachmentStartFrame(startField.getIntValue());
 				fitter.setAttachmentFrameCount(countField.getIntValue());
 				refreshFieldsAndButtons(fitter);
+				fitter.pointCountButton.popup = null;
 				fitter.refreshAttachments();
 				DefaultTableModel dm = (DefaultTableModel) table.getModel();
 				dm.fireTableDataChanged();
