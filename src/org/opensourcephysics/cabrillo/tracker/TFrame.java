@@ -1276,6 +1276,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 		// add toolbars at north position
 		tabPanel.setToolbarVisible(true);
 		// set divider properties according to visibility specified
+		validate(); // placeViews can change pane bounds; proportions require current sizes
 		boolean showRight = (isPortraitOrientation ? showOtherViews : showDefaultViews);
 		setDividerLocation(trackerPanel, SPLIT_MAIN_RIGHT, showRight ? DEFAULT_MAIN_DIVIDER : 1.0);
 		setDividerLocation(trackerPanel, SPLIT_PLOT_TABLE, DEFAULT_RIGHT_DIVIDER);

@@ -2739,6 +2739,25 @@ public class TrackerIO extends VideoIO {
 			if (frame != null) {
 				TFrame.repaintT(trackerPanel);
 				frame.setSelectedTab(trackerPanel);
+				if (OSPRuntime.isJS && existingPanelID == null) {
+					// A startup video can be added before the tab has usable bounds.
+					// Arrange its panes after selection and the pending window layout.
+					TFrame videoFrame = frame;
+					SwingUtilities.invokeLater(() -> {
+						if (videoFrame.getTab(trackerPanel.getID()) < 0 || trackerPanel.getVideo() != video)
+							return;
+						videoFrame.validate();
+						videoFrame.arrangeViews(trackerPanel, true, false);
+						videoFrame.validate();
+						if (OSPRuntime.isSmallScreen(videoFrame))
+							videoFrame.maximizeView(trackerPanel, TView.VIEW_MAIN);
+						for (javax.swing.JSplitPane pane : videoFrame.getSplitPanes(trackerPanel)) {
+							pane.invalidate();
+							pane.validate();
+						}
+						videoFrame.repaint();
+					});
+				}
 				// check for video frames with durations that vary by 20% from average
 			}
 			if (Tracker.warnVariableDuration)
