@@ -525,22 +525,24 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 				tab = getTab(panelID);
 				tabbedPane.setToolTipTextAt(tab, trackerPanel.getToolTipPath());
 			}
-
 			getToolBar(panelID, true);
 			getMenuBar(panelID, true);
-			// getTrackBar(panelID, true);
 		}
 
 		// from here on trackerPanel's top level container is this TFrame,
 		// so trackerPanel.getFrame() method will return non-null
 
-		setupAddedPanel(tabPanel, tab, trackerPanel, doSelect, doRefresh, whenDone);
-		//BH unnecessary?
-		doTabStateChanged("addTab");
+		setupViewChoosers(tabPanel, tab, trackerPanel, doSelect, doRefresh, whenDone);
+		if (currentMenuBar == null && getMenuBar() == null) {
+			// special case of *SECOND TIME THROUGH* tab[right-click]...Close <name> followed by File...Open Recent...
+			TMenuBar menubar = getMenuBar(panelID, true);
+			if (menubar != null)
+				setJMenuBar(menubar);
+		}
 
 	}
 
-	private void setupAddedPanel(TTabPanel tabPanel, int tab, TrackerPanel trackerPanel, boolean doSelect,
+	private void setupViewChoosers(TTabPanel tabPanel, int tab, TrackerPanel trackerPanel, boolean doSelect,
 			boolean doRefresh, Runnable whenDone) {
 		// handle XMLproperties loaded from trk file, if any:
 		// --customViewsProperty: load custom TViews
@@ -973,7 +975,6 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 			// we need to also remove this menubar from the _amenubars array
 			Disposable.deallocate(_amenubars, id);
 		} else if (tabPanel != null) {
-			//System.err.println("removeTabSync " + id);
 			// need id of new tab being displayed, not the one removed
 			id = tabPanel.panelID.intValue(); // not nec., but a reminder that panelID is an Integer not int
 			setJMenuBar(getMenuBar(id, true));
@@ -1276,6 +1277,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 		// add toolbars at north position
 		tabPanel.setToolbarVisible(true);
 		// set divider properties according to visibility specified
+		validate(); // placeViews can change pane bounds; proportions require current sizes
 		boolean showRight = (isPortraitOrientation ? showOtherViews : showDefaultViews);
 		setDividerLocation(trackerPanel, SPLIT_MAIN_RIGHT, showRight ? DEFAULT_MAIN_DIVIDER : 1.0);
 		setDividerLocation(trackerPanel, SPLIT_PLOT_TABLE, DEFAULT_RIGHT_DIVIDER);
@@ -2038,7 +2040,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 			// GUIUtils.FullFrameDragHandler.installFullFrameDragHandler(this, bar);
 			GUIUtils.FullFrameDragHandler.addComponent(bar, this);
 			FontSizer.setFonts(bar);
-		}
+		}		
 		return bar;
 	}
 
@@ -2485,126 +2487,119 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 	 * 3) When the active tab's index is changed due to the insertion or removal of
 	 * an earlier tab. (A tab has shifted)
 	 * 
-	 * But it is also fired locally from
-	 * 
-	 * why == "addTab": (disabled here)
-	 * 
-	 * After setupAddedPanel() is complete, but before finalizeSetupAddedPanel() has
-	 * triggered
+	 * But it is also fired locally (ahem!) from
 	 * 
 	 * why == "cancelAsync":
 	 * 
 	 * from TrackerIOI.asyncLoader.cancelAsync()
 	 * 
+	 * Not tested whether this is a necessary call in this case or not.
+	 * 
 	 * 
 	 */
 	protected void doTabStateChanged(String why) {
-		//System.err.println("TFrame.doTabStateChanged state=" + state + " " + why);
-		switch (state) {
-		case STATE_ACTIVE: // 0
-			break;
-		case STATE_BLOCKED: // 2
-			// can't be?
-			break;
-		case STATE_REMOVING:// 3
-			break;
-		}
-
 		int index = tabbedPane.getSelectedIndex();
-		//System.err.println("TFrame.doTabStateChanged why=" + why + " selected=" + index);
-
 		switch (why) {
-		case "addTab":
-			// this one switches menus using setJMenuBar()
-			break;
 		case "cancelAsyc":
-			// untested
+			// untested -- needed??
 			break;
 		case "tabStateChanged":
 			// important
 			// sets the menu bar
 			break;
 		}
-
+		MainTView mainView = null;
+		TrackerPanel oldPanel = null, newPanel = null;
 		Object[] objects = getObjects(index);
-		MainTView mainView = (objects == null ? null : (MainTView) objects[TFRAME_MAINVIEW]);
-		if (mainView == null && objects != null)
-			return;
-		TrackerPanel newPanel = (mainView == null ? null : mainView.getTrackerPanel());
-		boolean panelChanged = (newPanel != null && !newPanel.panelID.equals(prevPanelID));
-		TrackerPanel oldPanel;
-		if (newPanel != null && !panelChanged) {
-			// probably removed a different panel
-			oldPanel = newPanel;
-		} else {
-			oldPanel = deactivateOldTrackerPanel(prevPanelID);
-		}
-		//System.err.println("TFrame.doTabStateChanged " + why + " " + oldPanel + "----->" + newPanel);
-		// refresh current tab items
+		boolean panelChanged = false;
 		if (objects == null) {
+			// mainView will be null, panelChanged will be false, newPanel will be null
 			// show defaultMenuBar
+			deactivateOldTrackerPanel(prevPanelID);
 			FontSizer.setFonts(defaultMenuBar, FontSizer.getLevel());
 			setJMenuBar(defaultMenuBar);
-		} else if (mainView != null && newPanel != null && panelChanged) {
-			// update prefsDialog
-			prevPanelID = newPanel.getID();
-			if (prefsDialog != null) {
-				prefsDialog.panelID = newPanel.getID();
-			}
-
-			if (oldPanel != null)
-				oldPanel.isNotesVisible = notesVisible();
-			if (notes != null)
-				notes.dialog.setVisible(newPanel.isNotesVisible);
-			// refresh the notes dialog and button
-			updateNotesDialog(newPanel);
-
-			Integer panelID = newPanel.getID();
-			TToolBar bar = getToolBar(panelID, true);
-			if (bar != null) {
-				bar.notesButton.setSelected(notesVisible());
-			}
-
-			// refresh trackbar
-			TTrackBar tbar = getTrackBar(panelID, true);
-			if (tbar != null) {
-				tbar.refresh();
-			}
-			// refresh and replace menu bar
-			TMenuBar menubar = getMenuBar(panelID, true);
-			if (menubar != null)
-				setJMenuBar(menubar);
-			// show floating player
-			playerBar = mainView.getPlayerBar();
-			Container playerFrame = playerBar.getTopLevelAncestor();
-			if (playerFrame != null && playerFrame != this)
-				playerFrame.setVisible(true);
-			if (newPanel.dataBuilder != null)
-				newPanel.dataBuilder.setVisible(newPanel.dataToolVisible);
-			Video vid = newPanel.getVideo();
-			if (vid != null) {
-				vid.getFilterStack().setInspectorsVisible(true);
-			}
+			clearHoldPainting();
+			return;
 		}
-		if (panelChanged) {
-			// update prefsDialog
-			if (prefsDialog != null && prefsDialog.isVisible()) {
-				prefsDialog.refreshGUI();
-			}
-			// state STATE_ACTIVE (0)
-			firePropertyChange(PROPERTY_TFRAME_TAB, oldPanel, newPanel); // $NON-NLS-1$
+		mainView = (MainTView) objects[TFRAME_MAINVIEW];
+		if (mainView == null)
+			return;
+		newPanel = mainView.getTrackerPanel();
+		panelChanged = (newPanel != null && !newPanel.panelID.equals(prevPanelID));
+		if (newPanel == null || panelChanged) {
+			oldPanel = deactivateOldTrackerPanel(prevPanelID);
+		} else {
+			// probably removed a different panel
+			oldPanel = newPanel;
 		}
-		// BH added 2020.11.24
+		if (!panelChanged) {
+			clearHoldPainting();
+			return;
+		}
+		if (newPanel != null) {
+			initializeNewPanel(mainView, oldPanel, newPanel);
+		}
+		// update prefsDialog
+		if (prefsDialog != null && prefsDialog.isVisible()) {
+			prefsDialog.refreshGUI();
+		}
+		// state STATE_ACTIVE (0)
+		firePropertyChange(PROPERTY_TFRAME_TAB, oldPanel, newPanel); // $NON-NLS-1$
 		clearHoldPainting();
-		if (panelChanged) {
-			//System.err.println("TFrame.doTabStateChanged newPanel is " + newPanel);
-			repaintT(newPanel);
+		repaintT(newPanel);
+	}
+
+	private void initializeNewPanel(MainTView mainView, TrackerPanel oldPanel, TrackerPanel newPanel) {
+
+		Integer panelID = newPanel.getID();
+		
+		// update prefsDialog
+		prevPanelID = panelID;
+		if (prefsDialog != null) {
+			prefsDialog.panelID = panelID;
+		}
+		
+		// update notes dialog
+		if (oldPanel != null)
+			oldPanel.isNotesVisible = notesVisible();
+		if (notes != null)
+			notes.dialog.setVisible(newPanel.isNotesVisible);
+		updateNotesDialog(newPanel);
+		TToolBar bar = getToolBar(panelID, true);
+		if (bar != null) {
+			bar.notesButton.setSelected(notesVisible());
+		}
+		
+		// refresh trackbar
+		TTrackBar tbar = getTrackBar(panelID, true);
+		if (tbar != null) {
+			tbar.refresh();
+		}
+		
+		// refresh and replace menu bar
+		TMenuBar menubar = getMenuBar(panelID, true);
+		if (menubar != null)
+			setJMenuBar(menubar);
+		
+		// show floating player
+		playerBar = mainView.getPlayerBar();
+		Container playerFrame = playerBar.getTopLevelAncestor();
+		if (playerFrame != null && playerFrame != this)
+			playerFrame.setVisible(true);
+		
+		// update dataBuilder visibility
+		if (newPanel.dataBuilder != null)
+			newPanel.dataBuilder.setVisible(newPanel.dataToolVisible);
+
+		// update video panel filter insepectors
+		Video vid = newPanel.getVideo();
+		if (vid != null) {
+			vid.getFilterStack().setInspectorsVisible(true);
 		}
 	}
 
 	private TrackerPanel deactivateOldTrackerPanel(Integer oldPanelID) {
 		TrackerPanel oldPanel = getTrackerPanelForID(oldPanelID);
-		//System.err.println("TFrame.deactivateOldTrackerPanel " + oldPanel);
 
 		// update prefsDialog
 		if (prefsDialog != null) {
@@ -3297,7 +3292,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 
 	@Override
 	public void setJMenuBar(JMenuBar bar) {
-		boolean empty = getTabCount() == 0;
+		boolean empty = getTabCount() == 0;		
 		super.setJMenuBar(OSPRuntime.isMobile() && !empty ? null : bar);
 		if (bar != null) {
 			bar.setEnabled(frameBlocker == null);
