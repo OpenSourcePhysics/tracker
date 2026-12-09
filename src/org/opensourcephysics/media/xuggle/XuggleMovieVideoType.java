@@ -74,7 +74,7 @@ public class XuggleMovieVideoType extends MovieVideoType {
 			MovieVideoType vidType = new XuggleMovieVideoType(filter);
 			vidType.setRecordable(isRecordable);
 			VideoIO.addVideoType(vidType);
-			ResourceLoader.addExtractExtension(ext[0]);
+			ResourceLoader.addExtractExtension(containerType);
 		}
 	}
 
