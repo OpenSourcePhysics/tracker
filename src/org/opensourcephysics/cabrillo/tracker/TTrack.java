@@ -76,6 +76,7 @@ import javax.swing.JToolBar;
 import javax.swing.SpinnerModel;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 import javax.swing.border.Border;
 import javax.swing.event.MenuEvent;
@@ -2076,38 +2077,49 @@ public abstract class TTrack extends OSPRuntime.Supported implements Interactive
 	/**
 	 * Loads the attachments for this track based on attachmentNames array, if any.
 	 * 
-	 * @param refresh true to refresh attachments after loading
-	 * @return true if attachments were loaded
+	 * When all attachments are loaded, attachmentNames will be set null, and these (superclass) attachments 
+	 * will never be attached again.
+	 * 
+	 * Before exiting, check to see if the subclasse (CircleFitter, e.g.) has attachments to handle.
+	 * 
 	 */
-	protected boolean loadAttachmentsFromNames(boolean refresh) {
+	private void loadAttachmentsFromNames() {
 		// if track attachmentNames is not null then find tracks and populate
 		// attachments
+		boolean changed = false;
 		int n;
-		if (attachmentNames == null || (n = attachmentNames.length) == 0)
-			return false;
-		
-		ArrayList<TTrack> tracks = tp.getTracksTemp();
-		boolean foundAll = true, changed = false;
-		TTrack[] temp = Arrays.copyOf(getAttachments(), Math.max(n, getAttachments().length));
-		for (int i = 0; i < n; i++) {
-		    String name = attachmentNames[i];
-		    if (name == null)
-		        continue;
-		    TTrack track = tp.getTrack(name, tracks);
-		    if (track == null) {
-		        foundAll = false;
-		        continue;
-		    }
-		    temp[i] = track;
-		    attachmentNames[i] = null;
-		    changed = true;
+		if (attachmentNames != null && (n = attachmentNames.length) > 0) {
+			ArrayList<TTrack> tracks = tp.getTracksTemp();
+			boolean foundAll = true;
+			TTrack[] temp = Arrays.copyOf(getAttachments(), Math.max(n, getAttachments().length));
+			for (int i = 0; i < n; i++) {
+				String name = attachmentNames[i];
+				if (name == null)
+					continue;
+				TTrack track = tp.getTrack(name, tracks);
+				if (track == null) {
+					foundAll = false;
+					continue;
+				}
+				temp[i] = track;
+				attachmentNames[i] = null;
+				changed = true;
+			}
+			attachments = temp;
+			if (foundAll)
+				attachmentNames = null;
 		}
-		attachments = temp;
-		if (foundAll)
-		    attachmentNames = null;
-		if (changed && refresh)
-		    refreshAttachmentsLater();
-		return foundAll;				
+		if (loadSubclassAttachments() || changed)
+			refreshAttachmentsLater();
+	}
+
+	/**
+	 * Overridden by CircleFitter only
+	 * 
+	 * @return true to force refresh
+	 */
+	protected boolean loadSubclassAttachments() {
+		return false;
 	}
 
 	/**
@@ -2115,15 +2127,13 @@ public abstract class TTrack extends OSPRuntime.Supported implements Interactive
 	 * only when loading attachments from Names during loading
 	 */
 	protected void refreshAttachmentsLater() {
-		// use timer with 2 second delay
-		OSPRuntime.trigger(2000, (e) -> {
-				// save changed state
-				boolean changed = tp != null && tp.changed;
-				refreshAttachments();
-				if (tp != null) {
-					// restore changed state
-					tp.changed = changed;
-				}
+		SwingUtilities.invokeLater(()->{
+			boolean changed = (tp != null && tp.changed);
+			refreshAttachments();
+			if (tp != null) {
+				// restore changed state
+				tp.changed = changed;
+			}			
 		});
 	}
 
@@ -2661,7 +2671,7 @@ public abstract class TTrack extends OSPRuntime.Supported implements Interactive
 	 */
 	@Override
 	public void draw(DrawingPanel panel, Graphics _g) {
-		loadAttachmentsFromNames(true);
+		loadAttachmentsFromNames();
 		if (!visible || !(panel instanceof TrackerPanel))
 			return;
 		TrackerPanel trackerPanel = (TrackerPanel) panel;
