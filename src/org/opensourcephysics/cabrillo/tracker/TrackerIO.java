@@ -2561,11 +2561,12 @@ public class TrackerIO extends VideoIO {
 				String parent = xmlPath.substring(0, xmlPath.indexOf("!")); //$NON-NLS-1$
 				parent = ResourceLoader.getNonURIPath(parent); // strip protocol
 				String parentName = XML.stripExtension(XML.getName(parent));
-				String tabName = XML.stripExtension(XML.getName(xmlPath));
+				String fileName = XML.getName(xmlPath);
+				String tabName = XML.stripExtension(fileName);
 				if (tabName.startsWith(parentName) && parentName.length() + 1 < tabName.length()) {
 					tabName = tabName.substring(parentName.length() + 1, tabName.length());
 				}
-				trackerPanel.openedFromPath = parent;
+				trackerPanel.openedFromPath = parent + "!/"+fileName;
 				trackerPanel.defaultFileName = tabName;
 
 				String html = ResourceLoader.getString(parent + "!/html/" + parentName + "_info.html"); //$NON-NLS-1$ //$NON-NLS-2$
