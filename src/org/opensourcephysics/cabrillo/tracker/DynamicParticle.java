@@ -740,21 +740,43 @@ public class DynamicParticle extends ParticleModel implements ODE {
 						/** empty block */
 					}
 				}
-				String t = control.getString("t0"); //$NON-NLS-1$
-				p.getInitEditor().setExpression("t", t, false); //$NON-NLS-1$
-				String x = control.getString("x"); //$NON-NLS-1$
-				p.getInitEditor().setExpression("x", x, false); //$NON-NLS-1$
-				String y = control.getString("y"); //$NON-NLS-1$
-				p.getInitEditor().setExpression("y", y, false); //$NON-NLS-1$
-				String vx = control.getString("vx"); //$NON-NLS-1$
-				p.getInitEditor().setExpression("vx", vx, false); //$NON-NLS-1$
-				String vy = control.getString("vy"); //$NON-NLS-1$
-				p.getInitEditor().setExpression("vy", vy, false); //$NON-NLS-1$
-				String fx = control.getString("force x"); //$NON-NLS-1$
-				p.getFunctionEditor().setExpression("fx", fx, false); //$NON-NLS-1$
-				String fy = control.getString("force y"); //$NON-NLS-1$
-				p.getFunctionEditor().setExpression("fy", fy, false); //$NON-NLS-1$
-				p.reset();
+				String t = null, x = null, y = null, vx = null, vy = null, fx = null, fy = null;
+				try {
+					String test = control.getString("x"); //$NON-NLS-1$
+					if (test == null) {
+						Parameter[] params = (Parameter[]) control.getObject("initial_values");
+						t = params[0].getExpression();
+						x = params[1].getExpression();
+						y = params[2].getExpression();
+						vx = params[3].getExpression();
+						vy = params[4].getExpression();
+						// something fails here in Diabolo
+//						UserFunction[] functions = (UserFunction[]) control.getObject("main_functions");
+//						fx = functions[0].getExpression();
+//						fy = functions[1].getExpression();
+
+					} else {
+						t = control.getString("t0"); //$NON-NLS-1$
+						x = control.getString("x"); //$NON-NLS-1$
+						y = control.getString("y"); //$NON-NLS-1$
+						vx = control.getString("vx"); //$NON-NLS-1$
+						vy = control.getString("vy"); //$NON-NLS-1$
+						fx = control.getString("force x"); //$NON-NLS-1$
+						fy = control.getString("force y"); //$NON-NLS-1$
+					}
+					p.getInitEditor().setExpression("t", t, false); //$NON-NLS-1$
+					p.getInitEditor().setExpression("x", x, false); //$NON-NLS-1$
+					p.getInitEditor().setExpression("y", y, false); //$NON-NLS-1$
+					p.getInitEditor().setExpression("vx", vx, false); //$NON-NLS-1$
+					p.getInitEditor().setExpression("vy", vy, false); //$NON-NLS-1$
+					if (fx != null) {
+						p.getFunctionEditor().setExpression("fx", fx, false); //$NON-NLS-1$
+						p.getFunctionEditor().setExpression("fy", fy, false); //$NON-NLS-1$
+					}
+					p.reset();
+				} catch (Exception e) {
+
+				}
 			}
 			return obj;
 		}
