@@ -1997,6 +1997,29 @@ public class TrackerIO extends VideoIO {
 
 	}
 
+	/** Offers mobile users supplemental downloads without blocking project loading. */
+	private static void offerSupplementalFiles(Component parent, String archivePath, List<String> files, int index) {
+		if (index >= files.size())
+			return;
+		String relativePath = files.get(index);
+		String fileName = XML.getName(relativePath);
+		// Capture the archive path: the loader proceeds to other files while the dialog is open.
+		String filePath = OSPRuntime.unzipFiles ? relativePath : archivePath + "!/" + relativePath;
+		new AsyncDialog().showConfirmDialog(parent,
+				"Save \"" + fileName + "\" for later viewing in another app?", "Save Supplemental File",
+				JOptionPane.YES_NO_OPTION, event -> {
+					if (event.getID() == JOptionPane.YES_OPTION) {
+						String extension = XML.getExtension(fileName);
+						String mediaType = "pdf".equalsIgnoreCase(extension) ? "application/pdf"
+								: "html".equalsIgnoreCase(extension) || "htm".equalsIgnoreCase(extension)
+										? "text/html" : "application/octet-stream";
+						OSPRuntime.saveFileSafely(fileName, mediaType,
+								() -> Boolean.valueOf(OSPDesktop.displayURL(filePath)));
+					}
+					offerSupplementalFiles(parent, archivePath, files, index + 1);
+				});
+	}
+
 	static class AsyncLoader extends OSPAsyncWorker implements TrackerMonitor, XMLControlElement.FrameDataAdjusterI {
 
 		private final List<String> paths;
@@ -2506,11 +2529,7 @@ public class TrackerIO extends VideoIO {
 					displayURLOpener.start();
 				}
 				else if (!tempFiles.isEmpty()) {
-					for (String relpath : tempFiles) {
-						String s = OSPRuntime.unzipFiles ? relpath : path + "!/" + relpath;
-            JOptionPane.showMessageDialog(null, s, "Cannot show supplemental files.", JOptionPane.INFORMATION_MESSAGE);
-					}
-					
+					offerSupplementalFiles(frame, path, new ArrayList<String>(tempFiles), 0);
 				}
 			}
 			// load trk files into Tracker
