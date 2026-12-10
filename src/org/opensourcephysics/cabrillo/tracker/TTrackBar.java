@@ -520,6 +520,8 @@ public class TTrackBar extends JToolBar implements Disposable, PropertyChangeLis
 		boolean isNew = (getComponentCount() == 0);
 		removeAll();
 		TrackerPanel panel = panel();
+		if (panel == null)
+			return;
 		TTrack track = trackButton.getTrack();
 		if (track == null) {
 			CoordAxes axes = panel.getAxes();
