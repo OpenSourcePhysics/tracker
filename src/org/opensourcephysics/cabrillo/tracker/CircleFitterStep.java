@@ -65,7 +65,7 @@ public class CircleFitterStep extends Step {
 	// instance fields
 	protected CircleFitter circleFitter;
 	// dataPoints[0] are user-marked, dataPoints[1] are attached points
-	protected DataPoint[][] dataPoints = new DataPoint[2][0];
+	/*private*/ DataPoint[][] dataPoints = new DataPoint[2][0];
 	protected CenterPoint center;
 	protected TPoint edge;
 	protected double radius;
@@ -103,6 +103,7 @@ public class CircleFitterStep extends Step {
 	 */
 	public void setDataPoint(DataPoint p, int column, int row, boolean refreshAndPostEdit,
 			boolean reduceArrayLengthIfNull) {
+		
 		if (row < 0 || column < 0 || column >= dataPoints.length)
 			return;
 		XMLControl control = new XMLControlElement(this); // for undoable edit
@@ -150,7 +151,7 @@ public class CircleFitterStep extends Step {
 	 *                           edit
 	 * 
 	 */
-	public void addDataPoint(DataPoint p, boolean refreshAndPostEdit) {
+	public void addMarkedDataPoint(DataPoint p, boolean refreshAndPostEdit) {
 		setDataPoint(p, 0, dataPoints[0].length, refreshAndPostEdit, p == null);
 	}
 
@@ -220,6 +221,8 @@ public class CircleFitterStep extends Step {
 		return null;
 	}
 
+
+	
 	/**
 	 * Gets the valid data points. A point is valid if non-null. This return points
 	 * from all columns, with user-marked points (column 0) first.
@@ -728,7 +731,7 @@ public class CircleFitterStep extends Step {
 				}
 				CircleFitterStep keyStep = (CircleFitterStep) circleFitter.steps.getStep(0);
 				while (keyStep.dataPoints[0].length <= row) {
-					keyStep.addDataPoint(keyStep.new DataPoint(0, 0), false);
+					keyStep.addMarkedDataPoint(keyStep.new DataPoint(0, 0), false);
 				}
 				keyStep.dataPoints[0][row].setLocation(x, y); // set property of step 0
 				if (doRefresh)
@@ -907,7 +910,7 @@ public class CircleFitterStep extends Step {
 				// add data point(s)
 				for (int i = 0; i < diff; i++) {
 					double[] position = pointData[pointData.length - 1 - i];
-					step.addDataPoint(step.new DataPoint(position[0], position[1]), false);
+					step.addMarkedDataPoint(step.new DataPoint(position[0], position[1]), false);
 				}
 				pts = step.dataPoints[0];
 			}
@@ -931,4 +934,129 @@ public class CircleFitterStep extends Step {
 			return obj;
 		}
 	}
+
+	public DataPoint[][] getDataPoints() {
+		return dataPoints;
+	}
+
+	public void createNullDataPoints() {
+		dataPoints = new DataPoint[2][0];
+	}
+
+	public DataPoint[] getMarkedDataPoints() {
+		return dataPoints[0];
+	}
+
+	public DataPoint[] getAttachedDataPoints() {
+		return dataPoints[1];
+	}
+
+	public DataPoint getAttachedDataPoint(int i) {
+		return getDataPoint(1, i);
+	}
+	
+	public void setMarkedDataPoints(DataPoint[] p) {
+		dataPoints[0] = p;
+	}
+
+	public void setAttachedDataPoints(DataPoint[] p) {
+		dataPoints[1] = p;
+	}
+
+	public void setAttachedDataPoint(int i, DataPoint p, boolean reduceArrayLengthIfNull) {
+		setDataPoint(p, 1, i, false, reduceArrayLengthIfNull);
+	}
+
+	public DataPoint addMarkedDataPoint(double x, double y) {
+		DataPoint p = new DataPoint(x, y);
+		addMarkedDataPoint(p, true);
+		return p;
+	}
+
+	public DataPoint setDataPoint(double x, double y, int col, int row) {
+		DataPoint p = new DataPoint(x, y);
+		setDataPoint(p, col, row, false, false);
+		return p;
+	}
+
+	public void updateForNoData() {
+		int prevCount = dataPoints[0].length;
+		dataPoints[0] = new DataPoint[0];
+		if (prevCount > 0) {
+			refreshCircle(); // refresh only if changed
+		}
+
+		
+		// TODO Auto-generated method stub
+		
+	}
+
+	public boolean findDataPoint(DataPoint data, int[] colrow) {
+		for (int c = 0; c < dataPoints.length; c++) {
+			DataPoint[] points = dataPoints[c];
+			for (int r = 0; r < points.length; r++) {
+				if (data == points[r]) {
+					colrow[0] = c;
+					colrow[1] = r;
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	public boolean hasDataPoint(TPoint point) {
+		for (DataPoint[] pts : dataPoints) {
+			for (DataPoint p : pts) {
+				if (p == point)
+					return true;
+			}
+		}
+		return false;
+	}
+
+	public void updateLoadedVersion(double version, double[] data) {
+		// data saved with version 4.91 includes deprecated slider after data points
+		int pointCount = version < 4.92 ? (data.length - 3) / 2 : (data.length - 1) / 2;
+		DataPoint[] loadedPoints = new DataPoint[pointCount];
+		for (int j = 0; j < pointCount; j++) {
+			loadedPoints[j] = new DataPoint(data[2 * j + 1], data[2 * j + 2]);
+		}
+		setMarkedDataPoints(loadedPoints);
+		refreshCircle();
+
+		// TODO Auto-generated method stub
+		
+	}
+
+	public boolean updateFromFirstFrame(CircleFitterStep keyStep) {
+		boolean changed = false;
+		DataPoint[] keyPts = keyStep.getAttachedDataPoints();
+		DataPoint[] pts = getAttachedDataPoints();
+		if (keyPts.length != pts.length) {
+			changed = true;
+			pts = new DataPoint[keyPts.length];
+			for (int i = 0; i < pts.length; i++) {
+				DataPoint next = keyPts[i];
+				pts[i] = next == null ? null : new DataPoint(next.x, next.y);
+			}
+			setAttachedDataPoints(pts);
+		} else { // arrays have same length
+			for (int i = 0; i < pts.length; i++) {
+				if (keyPts[i] == null) {
+					changed = changed || pts[i] != null;
+					pts[i] = null;
+				} else {
+					if (pts[i] == null) {
+						changed = true;
+						pts[i] = new DataPoint(0, 0);
+					}
+					changed = changed || keyPts[i].x != pts[i].x || keyPts[i].y != pts[i].y;
+					pts[i].setLocation(keyPts[i]);
+				}
+			}
+		}
+		return changed;
+	}
+
 }
