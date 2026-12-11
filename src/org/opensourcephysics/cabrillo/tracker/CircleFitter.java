@@ -566,7 +566,7 @@ public class CircleFitter extends TTrack {
 			}
 			break;
 		}
-		if (updateAttachments) {
+		if (true || updateAttachments) {
 			refreshAttachments();
 			pointCountButton.popup = null;
 		}
@@ -938,16 +938,25 @@ public class CircleFitter extends TTrack {
 		protected final static int STATE_INIT = 1;
 		protected final static int STATE_DONE = 2;
 		private static final int STATE_ATTACH_TO_STEPS = 30;
+		private static final int STATE_ATTACH_TO_STEPS_LOOP = 31;
 		private static final int STATE_ATTACH_TO_FRAMES = 40;
+		private static final int STATE_ATTACH_TO_FRAMES_LOOP = 41;
+
+		private static final int FOR_UNINITIALIZED = Integer.MAX_VALUE;
+		private static final int FOR_COMPLETED = Integer.MAX_VALUE - 1;
 
 		// state variables
 
 		StateHelper stateHelper;
 
 		private CircleFitter cf;
+		private TTrack myTargetTrack;
 		private boolean resetRefresh;
 		private VideoClip clip;
 		private TreeSet<Integer> framesToRefresh;
+		private int stepNum, stepNumber;
+		//private CircleFitterStep circleStep;
+		private int i, j, frameNumber;
 		private Thread myThread;
 
 		private RefreshState(CircleFitter circleFitter) {
@@ -1003,11 +1012,22 @@ public class CircleFitter extends TTrack {
 				}
 				break;
 			case STATE_ATTACH_TO_STEPS:
-				doAttachToSteps();
+				stepNum = FOR_UNINITIALIZED;
+				myTargetTrack = cf.attachments[0];
+				stateHelper.setState(STATE_ATTACH_TO_STEPS_LOOP);
+				// $FALL_THROUGH$
+			case STATE_ATTACH_TO_STEPS_LOOP:
+				if (myTargetTrack != null ? !doAttachToTrackSteps() : !doAttachToSteps()) {
 				stateHelper.setState(STATE_DONE);
+				}
 				break;
 			case STATE_ATTACH_TO_FRAMES:
-				doAttachToFrames();
+				frameNumber = FOR_UNINITIALIZED;
+				stateHelper.setState(STATE_ATTACH_TO_FRAMES_LOOP);
+				// $FALL_THROUGH$
+			case STATE_ATTACH_TO_FRAMES_LOOP:
+				if (doAttachToFrames())
+					break;
 				stateHelper.setState(STATE_DONE);
 				// $FALL_THROUGH$
 			case STATE_DONE:
@@ -1053,23 +1073,78 @@ public class CircleFitter extends TTrack {
 			CircleFitterStep.doRefresh = false;
 		}
 
-		private void doAttachToFrames() {
-			for (int n = clip.getStartFrameNumber(); n <= clip.getEndFrameNumber(); n++) {
-				CircleFitterStep step = (CircleFitterStep) cf.steps.getStep(n);
+		private boolean doAttachToFrames() {
+			switch (frameNumber) {
+			case FOR_COMPLETED:
+				break;
+			case FOR_UNINITIALIZED:
+				// for (int n = clip.getStartFrameNumber(); n <= clip.getEndFrameNumber(); n++)
+				// {
+				frameNumber = clip.getStartFrameNumber();
+				// $FALL_THROUGH$
+			default:
+				if (frameNumber <= clip.getEndFrameNumber()) {
+					CircleFitterStep step = (CircleFitterStep) cf.steps.getStep(frameNumber);
 				if (step.trimAttachedPointsToLength(cf.attachments.length - 1)) {
-					framesToRefresh.add(n);
+						framesToRefresh.add(frameNumber);
+					}
+					frameNumber++;
+					return true;
 				}
+				// set to completed, as this whole block needs to be skipped on subsequent entry
+				frameNumber = FOR_COMPLETED;
+				i = FOR_UNINITIALIZED;
+				return true;
 			}
 			// each CircleFitter step attaches to same-frame step in attachment tracks
-			// for example, Mass A, Mass B, Mass C
-			for (int i = 0; i < cf.attachments.length; i++) {
-				TTrack targetTrack = cf.attachments[i];
-				if (targetTrack != null) {
+
+			TTrack targetTrack;
+			switch (i) {
+			case FOR_COMPLETED:
+				break;
+			case FOR_UNINITIALIZED:
+				// for (int i = 0; i < attachments.length; i++) {
+				i = 0;
+				j = FOR_UNINITIALIZED;
+				// $FALL_THROUGH$
+			default:
+				if (i < cf.attachments.length) {
+					targetTrack = cf.attachments[i];
 					// attach/detach points to each CircleFitter step
-					for (int n = clip.getStartFrameNumber(); n <= clip.getEndFrameNumber(); n++) {
-						Step targetStep = targetTrack.getStep(n);
-						CircleFitterStep step = (CircleFitterStep) cf.steps.getStep(n); // no refresh
-						DataPoint p = step.getAttachedDataPoint(n); // may return null
+					switch (j) {
+					case FOR_COMPLETED:
+						break;
+					case FOR_UNINITIALIZED:
+						// for (int n = clip.getStartFrameNumber(); n <= clip.getEndFrameNumber(); n++)
+						// {
+						j = clip.getStartFrameNumber();
+						// $FALL_THROUGH$
+					default:
+						if (j <= clip.getEndFrameNumber()) {
+							if (targetTrack == null) {
+								// target track is null so detach all data points and eliminate array elements
+								loopStep(i, j);
+							} else {
+								loopFrame(i, j, targetTrack);
+							}
+							j++;
+							return true;
+						}
+						j = FOR_UNINITIALIZED;
+						i++;
+						return true;
+					}
+				}
+				i = FOR_UNINITIALIZED;
+				break;
+			}
+			return false;
+		}
+
+		private void loopFrame(int i, int frameNo, TTrack targetTrack) {
+			Step targetStep = targetTrack.getStep(frameNo);
+			CircleFitterStep step = (CircleFitterStep) cf.steps.getStep(frameNo); // no refresh
+			DataPoint p = step.getAttachedDataPoint(frameNo); // may return null
 						if (targetStep == null) {
 							// target step is null, so detach any data point and set null CircleFitterStep
 							// array element
@@ -1078,7 +1153,7 @@ public class CircleFitter extends TTrack {
 								p = null;
 								step.setAttachedDataPoint(i, null, false);
 								// element set to mull, not compacted
-								framesToRefresh.add(n);
+								framesToRefresh.add(frameNo);
 							}
 						} else {
 							// targetStep exists, so attach data point to target position and set
@@ -1089,48 +1164,115 @@ public class CircleFitter extends TTrack {
 							}
 							if (p.attachTo(target)) {
 								// returns true if a change has occurred
-								framesToRefresh.add(n);
+								framesToRefresh.add(frameNo);
 							}
 						}
 					}
-				} else { // target track is null so detach all data points and eliminate array elements
-					for (int n = clip.getStartFrameNumber(); n <= clip.getEndFrameNumber(); n++) {
-						CircleFitterStep step = (CircleFitterStep) cf.steps.getStep(n);
+
+		private void loopStep(int i, int frameNo) {
+			CircleFitterStep step = (CircleFitterStep) cf.steps.getStep(frameNo);
 						DataPoint p = step.getDataPoint(1, i); // may return null
 						if (p != null) {
 							p.detach();
 							// array is compacted (null element eliminated)
 							step.setAttachedDataPoint(i, null, true);
-							framesToRefresh.add(n);
-						}
-					}
-				}
+				framesToRefresh.add(frameNo);
 			}
 		}
 
-		private void doAttachToSteps() {
+		private boolean doAttachToTrackSteps() {
 			// each CircleFitter step attaches to multiple steps in a single track
-			TTrack targetTrack = cf.attachments[0];
-			if (targetTrack != null) {
+			switch (stepNum) {
+			case FOR_COMPLETED:
+				break;
+			case FOR_UNINITIALIZED:
+				// for (int stepNum = 0; stepNum <= stepCount; stepNum++) {
+				stepNum = 0;
+				stepNumber = FOR_UNINITIALIZED;
+				// $FALL_THROUGH$
+			default:
 				// target track not null so check DataPoints[1] array
 				// if relative frame numbers, do every step in the clip
 				// otherwise, do only step 0 and let refreshStep() do the rest (faster?)
-				int stepCount = cf.isRelativeFrameNumbers ? clip.getStepCount() : 0;
-				for (int stepNum = 0; stepNum <= stepCount; stepNum++) {
+				int stepCount = (cf.isRelativeFrameNumbers ? clip.getStepCount() : 0);
+				if (stepNum <= stepCount) {
 					int n = clip.stepToFrame(stepNum);
 					CircleFitterStep circleStep = (CircleFitterStep) cf.steps.getStep(n);
 					// in and out frames for attachments
 					int in = cf.getAttachmentStartStepNumber(stepNum);
 					int out = cf.getAttachmentEndStepNumber(stepNum);
-					boolean noPoints = in < out ? false : cf.isNoPoints(n);
-
+					boolean noPoints = (in < out ? false : cf.isNoPoints(n));
 					// check candidate target steps at every existing step from in to out
-					for (int stepNumber = in; stepNumber <= out; stepNumber++) {
-						int frameNum = clip.stepToFrame(stepNumber);
-						Step targetStep = targetTrack.getStep(frameNum);
-						int dataPointIndex = stepNumber - in;
-						DataPoint p = circleStep.getDataPoint(1, dataPointIndex); // may be null
+					switch (stepNumber) {
+					case FOR_COMPLETED:
+						break;
+					case FOR_UNINITIALIZED:
+						// for (int stepNumber = in; stepNumber <= out; stepNumber++) {
+						stepNumber = in;
+						// $FALL_THROUGH$
+					default:
+						if (stepNumber <= out) {
+							loopStep(stepNumber - in, noPoints, circleStep);
+							stepNumber++;
+							return true;
+						}
+						stepNumber = FOR_UNINITIALIZED;
+						// truncate dataPoints[1] array if needed
+						DataPoint[] existingPts = circleStep.dataPoints[1];
+						if (existingPts.length > out - in + 1) {
+							DataPoint[] newPts = new DataPoint[out - in + 1];
+							System.arraycopy(existingPts, 0, newPts, 0, newPts.length);
+							circleStep.dataPoints[1] = newPts;
+							for (int k = newPts.length; k < existingPts.length; k++) {
+								if (existingPts[k] != null) {
+									framesToRefresh.add(n);
+								}
+							}
+						}
+					}
+					stepNum++;
+					return true;
+				}
+				stepNum = FOR_UNINITIALIZED;
+				break;
+			}
+			return false;
+		}
 
+		private boolean doAttachToSteps() {
+			// target track is null so detach all data points and compact the array
+			switch (stepNum) {
+			case FOR_COMPLETED:
+				break;
+			case FOR_UNINITIALIZED:
+				// for (int stepNum = 0; stepNum <= clip.getStepCount(); stepNum++) {
+				stepNum = 0;
+				// $FALL_THROUGH$
+			default:
+				if (stepNum <= clip.getStepCount()) {
+					int n = clip.stepToFrame(stepNum);
+					CircleFitterStep step = (CircleFitterStep) cf.steps.getStep(n);
+					for (int i = 0; i <= step.dataPoints[1].length; i++) {
+						DataPoint p = step.getDataPoint(1, i); // may return null
+						if (p != null) {
+							p.detach();
+							framesToRefresh.add(n);
+						}
+					}
+					step.dataPoints[1] = new DataPoint[0]; // reset
+					stepNum++;
+					return true;
+				}
+				stepNum = FOR_UNINITIALIZED;
+				break;
+			}
+			return false;
+		}
+
+		private void loopStep(int dataPointIndex, boolean noPoints, CircleFitterStep circleStep) {
+						int frameNum = clip.stepToFrame(stepNumber);
+						Step targetStep = myTargetTrack.getStep(frameNum);
+						DataPoint p = circleStep.getDataPoint(1, dataPointIndex); // may be null
 						if (targetStep == null || noPoints) {
 							// target step is null, so detach any data point and set null array element
 							if (p != null) {
@@ -1153,36 +1295,6 @@ public class CircleFitter extends TTrack {
 						// set data point; keep null elements
 						circleStep.setAttachedDataPoint(dataPointIndex, p, false);
 					}
-
-					// truncate dataPoints[1] array if needed
-					DataPoint[] existingPts = circleStep.getAttachedDataPoints();
-					if (existingPts.length > out - in + 1) {
-						DataPoint[] newPts = new DataPoint[out - in + 1];
-						System.arraycopy(existingPts, 0, newPts, 0, newPts.length);
-						circleStep.setAttachedDataPoints(newPts);
-						for (int k = newPts.length; k < existingPts.length; k++) {
-							if (existingPts[k] != null) {
-								framesToRefresh.add(n);
-							}
-						}
-					}
-
-				}
-			} else { // target track is null so detach all data points and compact the array
-				for (int stepNum = 0; stepNum <= clip.getStepCount(); stepNum++) {
-					int n = clip.stepToFrame(stepNum);
-					CircleFitterStep step = (CircleFitterStep) cf.steps.getStep(n);
-					for (int i = 0; i <= step.getAttachedDataPoints().length; i++) {
-						DataPoint p = step.getDataPoint(1, i); // may return null
-						if (p != null) {
-							p.detach();
-							framesToRefresh.add(n);
-						}
-					}
-					step.setAttachedDataPoints(new DataPoint[0]); // reset
-				}
-			}
-		}
 
 	}
 
