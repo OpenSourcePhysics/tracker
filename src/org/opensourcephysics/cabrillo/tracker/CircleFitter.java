@@ -60,6 +60,15 @@ import org.opensourcephysics.controls.*;
  */
 public class CircleFitter extends TTrack {
 
+	/**
+	 * Set to TRUE to test this with asynchronous operation, but it is unlikely that 
+	 * this will be necessary. Testing suggests this runs at about 1.4 frames/ms.
+	 * 
+	 * Formerly there had been a problem because refreshing was tied to mouse moves,
+	 * but that is not necessary. 
+	 */
+	private final static boolean refreshAsync = false;
+
 	@Override
 	public String[] getFormatVariables() {
 		return formatVariables;
@@ -964,8 +973,12 @@ public class CircleFitter extends TTrack {
 		private VideoClip clip;
 		private TreeSet<Integer> framesToRefresh;
 		private Thread myThread;
+		private boolean isAsync;
+		private int sleepTime;
 
 		private RefreshState(CircleFitter circleFitter) {
+			isAsync = refreshAsync;
+			sleepTime = (isAsync ? 1 : 0);
 			cf = circleFitter;
 			stateHelper = new SwingJSUtils.StateHelper(this);
 			stateHelper.setState(STATE_READY);
@@ -1024,7 +1037,7 @@ public class CircleFitter extends TTrack {
 			case STATE_ATTACH_TO_FRAMES:
 				doAttachToFrames();
 				stateHelper.setState(STATE_DONE);
-				// $FALL_THROUGH$
+				break;
 			case STATE_DONE:
 				// refresh circles
 				CircleFitterStep.doRefresh = true;
@@ -1035,8 +1048,12 @@ public class CircleFitter extends TTrack {
 				clearVariables();
 				return false;
 			}
-			if (!resetRefresh)
-				stateHelper.sleep(1);
+			if (!resetRefresh) {
+				// the default sleepTime == 0 
+				// just comes back and re-enters this
+				// method with no sleep issued.
+				stateHelper.sleep(sleepTime);
+			}
 			return true;
 		}
 
