@@ -113,6 +113,17 @@ public class CircleFitter extends TTrack {
 	protected final static Map<String, String[]> formatMap;
 	protected final static Map<String, String> formatDescriptionMap;
 
+	
+	private final static int DATA_T = 0;
+	private final static int DATA_CENTER_X = 1;
+	private final static int DATA_CENTER_Y = 2;
+	private final static int DATA_R = 3;
+	private final static int DATA_STEP = 4;
+	private final static int DATA_FRAME = 5;
+	private final static int DATA_SELECTED_X = 6;
+	private final static int DATA_SELECTED_Y = 7;
+	private final static int DATA_POINTS = 8;
+
 	static {
 		String center = TrackerRes.getString("CircleFitter.Data.Center") + "}"; //$NON-NLS-1$ //$NON-NLS-2$
 		String selected = TrackerRes.getString("TTrack.Selected.Hint") + "}"; //$NON-NLS-1$ //$NON-NLS-2$
@@ -204,12 +215,12 @@ public class CircleFitter extends TTrack {
 		setProperty("tableVar1", "1"); //$NON-NLS-1$ //$NON-NLS-2$
 		setProperty("tableVar2", "2"); //$NON-NLS-1$ //$NON-NLS-2$
 		// assign default plot variables
-		setProperty("xVarPlot0", dataVariables[0]); //$NON-NLS-1$
-		setProperty("yVarPlot0", dataVariables[3]); //$NON-NLS-1$
-		setProperty("xVarPlot1", dataVariables[0]); //$NON-NLS-1$
-		setProperty("yVarPlot1", dataVariables[1]); //$NON-NLS-1$
-		setProperty("xVarPlot2", dataVariables[0]); //$NON-NLS-1$
-		setProperty("yVarPlot2", dataVariables[2]); //$NON-NLS-1$
+		setProperty("xVarPlot0", dataVariables[DATA_T]); //$NON-NLS-1$
+		setProperty("yVarPlot0", dataVariables[DATA_R]); //$NON-NLS-1$
+		setProperty("xVarPlot1", dataVariables[DATA_T]); //$NON-NLS-1$
+		setProperty("yVarPlot1", DATA_CENTER_X); //$NON-NLS-1$
+		setProperty("xVarPlot2", dataVariables[DATA_T]); //$NON-NLS-1$
+		setProperty("yVarPlot2", dataVariables[DATA_CENTER_Y]); //$NON-NLS-1$
 
 		// set initial hint
 		partName = TrackerRes.getString("TTrack.Selected.Hint"); //$NON-NLS-1$
@@ -1310,15 +1321,15 @@ public class CircleFitter extends TTrack {
 		list.add(stepSeparator);
 
 		if (dataCount > 2) {
-			xLabel.setText(dataVariables[1]);
-			yLabel.setText(dataVariables[2]);
+			xLabel.setText(dataVariables[DATA_CENTER_X]);
+			yLabel.setText(dataVariables[DATA_CENTER_Y]);
 			xField.setToolTipText(TrackerRes.getString("CircleFitter.Field.CenterX.Tooltip")); //$NON-NLS-1$
 			yField.setToolTipText(TrackerRes.getString("CircleFitter.Field.CenterY.Tooltip")); //$NON-NLS-1$
 			magLabel.setText(TrackerRes.getString("CircleFitter.Label.Radius")); //$NON-NLS-1$
 			magField.setToolTipText(TrackerRes.getString("CircleFitter.Field.Radius.Tooltip")); //$NON-NLS-1$
-			xField.setUnits(trackerPanel.getUnits(this, dataVariables[1]));
-			yField.setUnits(trackerPanel.getUnits(this, dataVariables[2]));
-			magField.setUnits(trackerPanel.getUnits(this, dataVariables[3]));
+			xField.setUnits(trackerPanel.getUnits(this, dataVariables[DATA_CENTER_X]));
+			yField.setUnits(trackerPanel.getUnits(this, dataVariables[DATA_CENTER_Y]));
+			magField.setUnits(trackerPanel.getUnits(this, dataVariables[DATA_R]));
 			list.add(magLabel);
 			list.add(magField);
 			list.add(magSeparator);
@@ -1402,12 +1413,12 @@ public class CircleFitter extends TTrack {
 	public Map<String, NumberField[]> getNumberFields() {
 		numberFields.clear();
 		// dataset column names set in refreshData() method
-		numberFields.put(dataVariables[0], new NumberField[] { tField });
-		numberFields.put(dataVariables[1], new NumberField[] { xField });
-		numberFields.put(dataVariables[2], new NumberField[] { yField });
-		numberFields.put(dataVariables[3], new NumberField[] { magField });
-		numberFields.put(dataVariables[6], new NumberField[] { xDataField });
-		numberFields.put(dataVariables[7], new NumberField[] { yDataField });
+		numberFields.put(dataVariables[DATA_T], new NumberField[] { tField });
+		numberFields.put(dataVariables[DATA_CENTER_X], new NumberField[] { xField });
+		numberFields.put(dataVariables[DATA_CENTER_Y], new NumberField[] { yField });
+		numberFields.put(dataVariables[DATA_R], new NumberField[] { magField });
+		numberFields.put(dataVariables[DATA_SELECTED_X], new NumberField[] { xDataField });
+		numberFields.put(dataVariables[DATA_SELECTED_Y], new NumberField[] { yDataField });
 		return numberFields;
 	}
 
@@ -1462,21 +1473,15 @@ public class CircleFitter extends TTrack {
 		// get the datasets: radius, x_center, y_center, step, frame, datapoints
 		// look thru steps and get data for those included in clip
 		// assign column names to the datasets
-//		Dataset x_center = data.getDataset(0);
-//		Dataset y_center = data.getDataset(1);
-//		Dataset r = data.getDataset(2);
-//		Dataset dataCount = data.getDataset(3);
-//		Dataset stepNum = data.getDataset(4);
-//		Dataset frameNum = data.getDataset(5);
 		int count = 6;
-		String time = dataVariables[0];
+		String time = dataVariables[DATA_T];
 		if (!data.getDataset(0).getColumnName(0).equals(time)) { // not yet initialized
-			data.setXYColumnNames(0, time, dataVariables[1]); // x_center
-			data.setXYColumnNames(1, time, dataVariables[2]); // y_center
-			data.setXYColumnNames(2, time, dataVariables[3]); // r
-			data.setXYColumnNames(3, time, dataVariables[8]); // dataCount NOTE!
-			data.setXYColumnNames(4, time, dataVariables[4]); // step
-			data.setXYColumnNames(5, time, dataVariables[5]); // frame
+			data.setXYColumnNames(0, time, dataVariables[DATA_CENTER_X]); // x_center
+			data.setXYColumnNames(1, time, dataVariables[DATA_CENTER_Y]); // y_center
+			data.setXYColumnNames(2, time, dataVariables[DATA_R]); // r
+			data.setXYColumnNames(3, time, dataVariables[DATA_POINTS]); // dataCount NOTE!
+			data.setXYColumnNames(4, time, dataVariables[DATA_STEP]); // step
+			data.setXYColumnNames(5, time, dataVariables[DATA_FRAME]); // frame
 		}
 		VideoPlayer player = trackerPanel.getPlayer();
 		VideoClip clip = player.getVideoClip();
