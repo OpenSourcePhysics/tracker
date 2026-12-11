@@ -529,7 +529,7 @@ public class CircleFitter extends TTrack {
 		switch (e.getPropertyName()) {
 		case TrackerPanel.PROPERTY_TRACKERPANEL_STEPNUMBER:
 			if (isSelectedTrack) {
-				pointCountButton.popup = null;
+				refreshPointCountButton();
 				refreshAttachments();
 			}
 			break;
@@ -907,6 +907,21 @@ public class CircleFitter extends TTrack {
 				TrackerRes.getString("CircleFitter.Label.Point"); //$NON-NLS-1$
 
 	}
+	
+	/**
+	 * Refresh the pointCountButton
+	 * 
+	 * @return the number of data points
+	 */
+	protected int refreshPointCountButton() {
+		int n = tp.getFrameNumber();
+		CircleFitterStep step = (CircleFitterStep) getStep(n);
+		ArrayList<DataPoint> pts = step.getValidDataPoints();
+		int dataCount = pts.size();
+		pointCountButton.setText(dataCount + " " + TrackerRes.getString("CircleFitter.Button.DataPoints")); //$NON-NLS-1$ //$NON-NLS-2$
+		pointCountButton.popup = null;
+		return dataCount;
+	}
 
 	/**
 	 * Refresh the attachments for this track. This manages attached data points
@@ -1193,6 +1208,7 @@ public class CircleFitter extends TTrack {
 			tp.changed = false;
 			loadingAttachments = false;
 		}
+		refreshPointCountButton();
 	}
 
 	@Override
@@ -1264,11 +1280,7 @@ public class CircleFitter extends TTrack {
 		int n = trackerPanel.getFrameNumber();
 		refreshFields(n);
 
-		// refresh pointCountButton
-		CircleFitterStep step = (CircleFitterStep) getStep(n);
-		ArrayList<DataPoint> pts = step.getValidDataPoints();
-		int dataCount = pts.size();
-		pointCountButton.setText(dataCount + " " + TrackerRes.getString("CircleFitter.Button.DataPoints")); //$NON-NLS-1$ //$NON-NLS-2$
+		int dataCount = refreshPointCountButton();
 		// refresh step number label
 		stepLabel.setText(TrackerRes.getString("TTrack.Label.Step")); //$NON-NLS-1$
 		stepValueLabel.setText(trackerPanel.getStepNumber() + ":"); //$NON-NLS-1$
