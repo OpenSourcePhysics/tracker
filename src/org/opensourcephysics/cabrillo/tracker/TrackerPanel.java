@@ -875,11 +875,11 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 			}
 		}
 		if (doAddDrawable) {
-			if (isUserTrack && !OSPRuntime.hasKeyboard) {
-				getCrosshair().setVisible(true);
-//				boolean automark = track.isMarkByDefault();
-//				track.setMarkByDefault(automark || !OSPRuntime.hasKeyboard);
-			}
+//			if (isUserTrack && !OSPRuntime.hasKeyboard) {
+//				getCrosshair().setVisible(true);
+////				boolean automark = track.isMarkByDefault();
+////				track.setMarkByDefault(automark || !OSPRuntime.hasKeyboard);
+//			}
 			// if maximized, set to main view
 			if (getMaximizedView() != TView.VIEW_UNSET
 					&& getMaximizedView() != TView.VIEW_MAIN) {
