@@ -608,20 +608,28 @@ public class TActions {
 		if (!Tracker.markAtCurrentFrame) {
 			trackerPanel.getPlayer().setStepNumber(0);
 		}
+		if (!OSPRuntime.hasKeyboard)
+			trackerPanel.getCrosshair().setVisible(true);
 	}
 
 	protected static void lineProfileAction(TrackerPanel trackerPanel) {
 		addTrack(new LineProfile(), trackerPanel);
+		if (!OSPRuntime.hasKeyboard)
+			trackerPanel.getCrosshair().setVisible(true);
 	}
 
 	protected static void calibrationAction(TrackerPanel trackerPanel) {
 		addTrack(new Calibration(), trackerPanel);
 		trackerPanel.getAxes().setVisible(true);
+		if (!OSPRuntime.hasKeyboard)
+			trackerPanel.getCrosshair().setVisible(true);
 	}
 
 	protected static void offsetOriginAction(TrackerPanel trackerPanel) {
 		addTrack(new OffsetOrigin(), trackerPanel);
 		trackerPanel.getAxes().setVisible(true);
+		if (!OSPRuntime.hasKeyboard)
+			trackerPanel.getCrosshair().setVisible(true);
 	}
 
 	protected static void vectorSumAction(TrackerPanel trackerPanel) {
@@ -633,6 +641,8 @@ public class TActions {
 		if (!Tracker.markAtCurrentFrame) {
 			trackerPanel.getPlayer().setStepNumber(0);
 		}
+		if (!OSPRuntime.hasKeyboard)
+			trackerPanel.getCrosshair().setVisible(true);
 	}
 
 	protected static void cmAction(TrackerPanel trackerPanel) {
@@ -656,6 +666,8 @@ public class TActions {
 
 	protected static void circleFitterAction(TrackerPanel trackerPanel) {
 		addTrack(new CircleFitter(), trackerPanel);
+		if (!OSPRuntime.hasKeyboard)
+			trackerPanel.getCrosshair().setVisible(true);
 	}
 
 	protected static void protractorAction(TrackerPanel trackerPanel) {
@@ -686,6 +698,8 @@ public class TActions {
 		if (!Tracker.markAtCurrentFrame) {
 			trackerPanel.getPlayer().setStepNumber(0);
 		}
+		if (!OSPRuntime.hasKeyboard)
+			trackerPanel.getCrosshair().setVisible(true);
 		// offer to add new mass if single cm exists
 		ArrayList<CenterOfMass> list = trackerPanel.getDrawablesTemp(CenterOfMass.class);
 		if (list.size() == 1) {
