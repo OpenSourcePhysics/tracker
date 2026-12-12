@@ -218,7 +218,7 @@ public class CircleFitter extends TTrack {
 		setProperty("xVarPlot0", dataVariables[DATA_T]); //$NON-NLS-1$
 		setProperty("yVarPlot0", dataVariables[DATA_R]); //$NON-NLS-1$
 		setProperty("xVarPlot1", dataVariables[DATA_T]); //$NON-NLS-1$
-		setProperty("yVarPlot1", DATA_CENTER_X); //$NON-NLS-1$
+		setProperty("yVarPlot1", dataVariables[DATA_CENTER_X]); //$NON-NLS-1$
 		setProperty("xVarPlot2", dataVariables[DATA_T]); //$NON-NLS-1$
 		setProperty("yVarPlot2", dataVariables[DATA_CENTER_Y]); //$NON-NLS-1$
 
