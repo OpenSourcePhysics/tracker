@@ -956,9 +956,10 @@ public class TrackPlottingPanel extends PlottingPanel implements Tool {
 		if (lp != null)
 			return; // no highlights on line profile plots since not frame-based data
 
-		// refresh highlighted indices
+		track = TTrack.getTrack(trackID);
+// was:
+//		// refresh highlighted indices
 //		BitSet bsSteps = bsFrameHighlights;
-//		track = TTrack.getTrack(trackID);
 //		if (track != null && !track.dataFrames.isEmpty()) {
 //			int frameNum = bsSteps.nextSetBit(0);
 //			if (bsSteps.cardinality() != 1 || track.dataFrames.size() <= frameNum
@@ -978,16 +979,12 @@ public class TrackPlottingPanel extends PlottingPanel implements Tool {
 //			}
 //		}
 //		dataset.setHighlights(bsSteps);
-		track = TTrack.getTrack(trackID);
-		BitSet bsSteps = null;
-		if (track != null && !track.bsDataFrames.isEmpty()) {
-			bsSteps = track.bsDataFrames;
-		}
-		dataset.setHighlights(bsFrameHighlights, bsSteps);
 
+		// Set the dataset highlight to bsFrameHighlights 
+		// AND track.bsDataFrames (when there are data).
 		
-		
-		
+		BitSet bsSteps = dataset.setHighlights(bsFrameHighlights, 
+				(track != null && !track.bsDataFrames.isEmpty() ? track.bsDataFrames : null));
 		// refresh plot coordinates
 		int plotIndex = -1;
 		if (bsSteps.cardinality() == 1) {
