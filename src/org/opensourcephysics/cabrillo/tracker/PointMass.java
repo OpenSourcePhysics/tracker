@@ -2987,6 +2987,24 @@ public class PointMass extends TTrack {
 			p.keyFrames.clear();
 			// no keyframes in early pointmass xml, so for those treat all as keyframes 
 			int[] keys = (int[]) control.getObject("keyFrames"); //$NON-NLS-1$
+
+			// saved key frames use the same numbering as the saved "framedata" array,
+			// so apply the same frameShift that getObject("framedata") applied
+			// (p.tp is still null during load, so get the panel from the AsyncLoader)
+			Object loaderData = ((XMLControlElement) control).getData();
+			if (keys != null && loaderData instanceof TrackerIO.AsyncLoader) {
+				int shift = ((TrackerIO.AsyncLoader) loaderData).panel().getPlayer().getVideoClip().frameShift;
+				if (shift > 0) {
+					int[] shifted = new int[keys.length];
+					int count = 0;
+					for (int k : keys) {
+						if (k - shift >= 0)
+							shifted[count++] = k - shift;
+					}
+					keys = java.util.Arrays.copyOf(shifted, count);
+				}
+			}
+			
 			if (keys != null && keys.length > 0) {
 				for (int i : keys) {
 					p.keyFrames.add(i);

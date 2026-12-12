@@ -5222,7 +5222,7 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 					child = control.getChildControl("coords"); //$NON-NLS-1$
 					if (child != null) {
 						ImageCoordSystem coords = trackerPanel.getCoords();
-						child.loadObject(coords);
+						child.loadObject(coords, asyncloader); // asyncloader applies frameshift to "framedata"
 						int n = trackerPanel.getFrameNumber();
 						trackerPanel.getSnapPoint().setXY(coords.getOriginX(n), coords.getOriginY(n));
 					}
