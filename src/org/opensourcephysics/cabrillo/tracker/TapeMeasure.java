@@ -1480,12 +1480,14 @@ public class TapeMeasure extends InputTrack  implements MarkingRequired {
 			control.setValue("framedata", data); //$NON-NLS-1$
 			// save step world lengths
 			count = tape.isFixedLength() ? 1 : steps.length;
-			Double[] lengths = new Double[count];
+			double[] lengths = new double[count];
 			for (int n = 0; n < count; n++) {
 				// save only length key frames
-				if (steps[n] == null || !tape.lengthKeyFrames.get(n))
-					continue;
-				lengths[n] = ((TapeStep) steps[n]).worldLength;
+				if (steps[n] == null || !tape.lengthKeyFrames.get((n))) {
+					lengths[n] = Double.NaN;
+				} else {
+					lengths[n] = ((TapeStep) steps[n]).worldLength;
+				}
 			}
 			control.setValue("worldlengths", lengths); //$NON-NLS-1$
 			if (tape.ruler != null && tape.ruler.isVisible()) {
@@ -1535,14 +1537,14 @@ public class TapeMeasure extends InputTrack  implements MarkingRequired {
 			}
 			// load world lengths
 			tape.lengthKeyFrames.clear();
-			Double[] lengths = (Double[]) control.getObject("worldlengths"); //$NON-NLS-1$
+			double[] lengths = (double[]) control.getObject("worldlengths"); //$NON-NLS-1$
 			if (lengths != null) {
 				for (int n = 0; n < lengths.length; n++) {
-					if (lengths[n] == null)
-						continue;
-					TapeStep step = (TapeStep) tape.steps.getStep(n);
-					step.worldLength = lengths[n];
-					tape.lengthKeyFrames.set(n);
+					if (!Double.isNaN(lengths[n])) {
+						TapeStep step = (TapeStep) tape.steps.getStep(n);
+						step.worldLength = lengths[n];
+						tape.lengthKeyFrames.set(n);
+					}
 				}
 			}
 			// load fixed position
