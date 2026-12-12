@@ -820,7 +820,7 @@ public class RGBRegion extends TTrack implements MarkingRequired {
 	protected void refreshData(DatasetManager data, TrackerPanel trackerPanel) {
 		if (refreshDataLater || trackerPanel == null || data == null)
 			return;
-		dataFrames.clear();
+		bsDataFrames.clear();
 		// get valid step at current frameNumber
 		int frame = trackerPanel.getFrameNumber();
 		Step step = getStep(frame);
@@ -868,7 +868,7 @@ public class RGBRegion extends TTrack implements MarkingRequired {
 			// get the frame number of the step
 			TPoint p = valid[i].getPosition();
 			int stepFrame = p.getFrameNumber(trackerPanel);
-			dataFrames.add(stepFrame);
+			bsDataFrames.set(stepFrame);
 			// get the step number and time
 			int stepNumber = clip.frameToStep(stepFrame);
 			double t = player.getStepTime(stepNumber) / 1000.0;

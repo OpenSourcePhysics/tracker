@@ -624,7 +624,7 @@ public class DynamicSystem extends DynamicParticlePolar {
 		int pt = 0;
 		int len = stepArray.length;
 		double[][] validData = new double[count + 1][len];
-		dataFrames.clear();
+		bsDataFrames.clear();
 		for (int i = 0; i < len; i++) {
 			if (stepArray[i] == null || !clip.includesFrame(i))
 				continue;
@@ -692,7 +692,7 @@ public class DynamicSystem extends DynamicParticlePolar {
 				validData[24][pt] = Double.NaN; // omega_rel
 			}
 			validData[count][pt] = t;
-			dataFrames.add(i);
+			bsDataFrames.set(i);
 			pt++;
 		}
 		clearColumns(data, count, dataVariables, "PointMass.Data.Description.", validData, pt);

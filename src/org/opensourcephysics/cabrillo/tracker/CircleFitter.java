@@ -1518,7 +1518,7 @@ public class CircleFitter extends TTrack {
 		VideoClip clip = player.getVideoClip();
 		int len = clip.getStepCount();
 		double[][] validData = new double[count + 1][len];
-		dataFrames.clear();
+		bsDataFrames.clear();
 		for (int i = 0; i < len; i++) {
 			int frame = clip.stepToFrame(i);
 			CircleFitterStep step = (CircleFitterStep) getStep(frame);
@@ -1532,7 +1532,7 @@ public class CircleFitter extends TTrack {
 			validData[4][i] = i;
 			validData[5][i] = frame;
 			validData[6][i] = t;
-			dataFrames.add(frame);
+			bsDataFrames.set(frame);
 		}
 		// don't mess with these assignments
 		clearColumns(data, count, null, "CircleFitter.Data.Description.", validData, len);

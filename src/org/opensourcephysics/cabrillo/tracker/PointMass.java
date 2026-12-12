@@ -1404,7 +1404,7 @@ public class PointMass extends TTrack {
 		double[] omega_data = (double[]) rotationData[1];
 		double[] alpha_data = (double[]) rotationData[2];
 		// clear datasets
-		dataFrames.clear();
+		bsDataFrames.clear();
 		skippedSteps.clear();
 		// get data at each non-null position step in the videoclip
 		VideoPlayer player = panel.getPlayer();
@@ -1518,7 +1518,7 @@ public class PointMass extends TTrack {
 			if (count == 25)
 				validData[24][pt] = ke;
 			validData[count][pt] = t;
-			dataFrames.add(i);
+			bsDataFrames.set(i);
 			pt++;
 		}
 		clearColumns(data, count, dataVariables, null, validData, pt);

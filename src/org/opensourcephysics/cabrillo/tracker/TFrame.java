@@ -438,7 +438,6 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 	 */
 	@Override
 	public void repaint(long time, int x, int y, int w, int h) {
-//		System.err.println("TFrame repaint " + time + " " + isPaintable());
 		if (!isPaintable())
 			return;
 		super.repaint(time, x, y, w, h);
@@ -453,8 +452,6 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 		if (c == null)
 			return;
 		if (c instanceof TrackerPanel) {
-			System.err.println("TFrame repaintT " + ((TrackerPanel) c).isPaintable());
-
 			if (!((TrackerPanel) c).isPaintable()) {
 				return;
 			}
@@ -2510,7 +2507,6 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 			// sets the menu bar
 			break;
 		}
-		System.err.println("TFrame dtsc " + why);
 		MainTView mainView = null;
 		TrackerPanel oldPanel = null, newPanel = null;
 		Object[] objects = getObjects(index);
@@ -2522,7 +2518,6 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 			FontSizer.setFonts(defaultMenuBar, FontSizer.getLevel());
 			setJMenuBar(defaultMenuBar);
 			clearHoldPainting();
-			System.err.println("TFrame dtsc " + why + " clearholdPaint1");
 			return;
 		}
 		mainView = (MainTView) objects[TFRAME_MAINVIEW];
@@ -2538,7 +2533,6 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 		}
 		if (!panelChanged) {
 			clearHoldPainting();
-			System.err.println("TFrame dtsc " + why + " clearholdPaint2");
 			return;
 		}
 		if (newPanel != null) {
@@ -2551,7 +2545,6 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 		// state STATE_ACTIVE (0)
 		firePropertyChange(PROPERTY_TFRAME_TAB, oldPanel, newPanel); // $NON-NLS-1$
 		clearHoldPainting();
-		System.err.println("TFrame dtsc " + why + " clearholdPaint3 and repaint");
 		repaintT(newPanel);
 	}
 

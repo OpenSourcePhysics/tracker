@@ -63,17 +63,20 @@ public class PlotGuestDialog extends JDialog {
     panelID = panel.getID();
     // listener for the checkboxes
     listener = new ActionListener() {
-      @Override
-      public void actionPerformed(ActionEvent e) {
-      	JCheckBoxMenuItem checkbox = (JCheckBoxMenuItem)e.getSource();
-      	int id = Integer.parseInt(checkbox.getActionCommand());
-	      TTrack track = TTrack.getTrack(id);
-      	if (checkbox.isSelected()) plot.addGuest(track);
-				else plot.removeGuest(track);
-      	plot.plotData();
-      	plot.repaint();
-      	updateDisplay();
-      }
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				JCheckBoxMenuItem checkbox = (JCheckBoxMenuItem) e.getSource();
+				int id = Integer.parseInt(checkbox.getActionCommand());
+				TTrack track = TTrack.getTrack(id);
+				if (checkbox.isSelected()) {
+					plot.addGuest(track);
+				} else {
+					plot.removeGuest(track);
+				}
+				plot.plotData();
+				plot.repaint();
+				updateDisplay();
+			}
     };
     setResizable(false);
     createGUI();
@@ -87,7 +90,7 @@ public class PlotGuestDialog extends JDialog {
   
 //_____________________________ private methods ____________________________
 
-  /**
+	/**
    * Creates the visible components of this panel.
    */
   private void createGUI() {
@@ -112,19 +115,20 @@ public class PlotGuestDialog extends JDialog {
     selectAllButton = new JButton(TrackerRes.getString("PlotGuestDialog.Button.SelectAll.Text")); //$NON-NLS-1$
     selectAllButton.setForeground(new Color(0, 0, 102));
     selectAllButton.addActionListener(new ActionListener() {
-      @Override
-      public void actionPerformed(ActionEvent e) {
-    	  for (int id = allTracks.nextSetBit(0); id >= 0; id = allTracks.nextSetBit(id + 1)) {
-		      TTrack track = TTrack.getTrack(id);
-		      if (allTracksSelected) {
-		      	plot.removeGuest(track);
-		      }
-		      else plot.addGuest(track);
-      	}
-      	plot.plotData();
-      	plot.repaint();
-      	updateDisplay();
-      }
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				for (int id = allTracks.nextSetBit(0); id >= 0; id = allTracks.nextSetBit(id + 1)) {
+					TTrack track = TTrack.getTrack(id);
+					if (allTracksSelected) {
+						plot.removeGuest(track);
+					} else {
+						plot.addGuest(track);
+					}
+				}
+				plot.plotData();
+				plot.repaint();
+				updateDisplay();
+			}
     });
     // create buttonbar at bottom
     JPanel buttonbar = new JPanel();

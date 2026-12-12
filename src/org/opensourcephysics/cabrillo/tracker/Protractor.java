@@ -507,7 +507,7 @@ public class Protractor extends InputTrack {
 
 		// assign column names to the datasets
 		int count = dataVariables.length - 1;
-		dataFrames.clear();
+		bsDataFrames.clear();
 		VideoPlayer player = trackerPanel.getPlayer();
 		VideoClip clip = player.getVideoClip();
 		int len = clip.getStepCount();
@@ -528,7 +528,7 @@ public class Protractor extends InputTrack {
 			validData[3][i] = i;
 			validData[4][i] = frame;
 			validData[8][i] = t;
-			dataFrames.add(frame);
+			bsDataFrames.set(frame);
 		}
 		if (needsRotationData) {
 			// get the rotational data

@@ -1111,7 +1111,7 @@ public class TapeMeasure extends InputTrack  implements MarkingRequired {
 		VideoClip clip = player.getVideoClip();
 		int len = clip.getStepCount();	
 		double[][] validData = new double[count + 1][len];
-		dataFrames.clear();
+		bsDataFrames.clear();
 
 		for (int i = 0; i < len; i++) {
 			int frame = clip.stepToFrame(i);
@@ -1126,7 +1126,7 @@ public class TapeMeasure extends InputTrack  implements MarkingRequired {
 			validData[2][i] = i;
 			validData[3][i] = frame;
 			validData[4][i] = t;
-			dataFrames.add(frame);
+			bsDataFrames.set(frame);
 		}
 		clearColumns(data, count, dataVariables, "TapeMeasure.Data.Description.", validData, len);
 	}
@@ -1480,13 +1480,11 @@ public class TapeMeasure extends InputTrack  implements MarkingRequired {
 			control.setValue("framedata", data); //$NON-NLS-1$
 			// save step world lengths
 			count = tape.isFixedLength() ? 1 : steps.length;
-			double[] lengths = new double[count];
+			Double[] lengths = new Double[count];
 			for (int n = 0; n < count; n++) {
 				// save only length key frames
-				if (steps[n] == null || !tape.lengthKeyFrames.get((n))) {
-					lengths[n] = Double.NaN;
-				} else {
-					lengths[n] = ((TapeStep) steps[n]).worldLength;
+				if (steps[n] != null && tape.lengthKeyFrames.get((n))) {
+					lengths[n] = Double.valueOf(((TapeStep) steps[n]).worldLength);
 				}
 			}
 			control.setValue("worldlengths", lengths); //$NON-NLS-1$
@@ -1537,12 +1535,12 @@ public class TapeMeasure extends InputTrack  implements MarkingRequired {
 			}
 			// load world lengths
 			tape.lengthKeyFrames.clear();
-			double[] lengths = (double[]) control.getObject("worldlengths"); //$NON-NLS-1$
+			Double[] lengths = (Double[]) control.getObject("worldlengths"); //$NON-NLS-1$
 			if (lengths != null) {
 				for (int n = 0; n < lengths.length; n++) {
-					if (!Double.isNaN(lengths[n])) {
+					if (lengths[n] != null) {
 						TapeStep step = (TapeStep) tape.steps.getStep(n);
-						step.worldLength = lengths[n];
+						step.worldLength = lengths[n].doubleValue();
 						tape.lengthKeyFrames.set(n);
 					}
 				}
