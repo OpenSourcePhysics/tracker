@@ -49,6 +49,7 @@ import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -426,7 +427,7 @@ public abstract class TTrack extends OSPRuntime.Supported implements Interactive
 	protected ArrayList<Integer> dataFrames = new ArrayList<Integer>();
 	protected String partName, hint;
 	protected int stepSizeWhenFirstMarked;
-	protected TreeSet<Integer> keyFrames = new TreeSet<Integer>();
+	protected BitSet keyFrames = new BitSet();
 	// for autotracking
 	protected boolean autoTrackerMarking;
 	protected int targetIndex;

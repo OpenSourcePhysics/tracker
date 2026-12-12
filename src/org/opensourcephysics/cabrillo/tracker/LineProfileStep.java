@@ -1132,7 +1132,7 @@ public class LineProfileStep extends Step {
 			if (track.isLocked())
 				return;
 			if (!line.isFixed()) {
-				line.keyFrames.add(n);
+				line.keyFrames.set(n);
 			}
 			double dx = x - getX();
 			double dy = y - getY();
@@ -1147,7 +1147,7 @@ public class LineProfileStep extends Step {
 				lineEnd0.setLocation(lineEnd0.getX() + dx, lineEnd0.getY() + dy);
 				lineEnd1.setLocation(lineEnd1.getX() + dx, lineEnd1.getY() + dy);
 				setLocation(x, y);
-				line.keyFrames.add(n);
+				line.keyFrames.set(n);
 			}
 			line.clearStepData();
 			repaint();
@@ -1237,7 +1237,7 @@ public class LineProfileStep extends Step {
 				line.refreshStep(LineProfileStep.this); // sets properties of this step
 			} else {
 				setLocation(getX() + dx, getY() + dy);
-				line.keyFrames.add(n);
+				line.keyFrames.set(n);
 			}
 			line.clearStepData();
 			repaint();

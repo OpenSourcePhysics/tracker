@@ -49,7 +49,7 @@ public class PlotGuestDialog extends JDialog {
   protected JPanel checkboxPanel;
   protected ActionListener listener;
   protected TitledBorder instructions;
-  protected TreeSet<Integer> allTracks = new TreeSet<Integer>();
+  protected BitSet allTracks = new BitSet();
   protected boolean allTracksSelected;
 
   /**
@@ -114,7 +114,7 @@ public class PlotGuestDialog extends JDialog {
     selectAllButton.addActionListener(new ActionListener() {
       @Override
       public void actionPerformed(ActionEvent e) {
-      	for (Integer id: allTracks) {
+    	  for (int id = allTracks.nextSetBit(0); id >= 0; id = allTracks.nextSetBit(id + 1)) {
 		      TTrack track = TTrack.getTrack(id);
 		      if (allTracksSelected) {
 		      	plot.removeGuest(track);
@@ -162,7 +162,7 @@ public class PlotGuestDialog extends JDialog {
     allTracks.clear();
     allTracksSelected = true;
     for (TTrack next: tracks) {
-    	allTracks.add(next.getID());
+    	allTracks.set(next.getID());
       JCheckBoxMenuItem checkbox = new JCheckBoxMenuItem(
           next.getName(), next.getFootprint().getIcon(21, 16));
       checkbox.setBorderPainted(false);

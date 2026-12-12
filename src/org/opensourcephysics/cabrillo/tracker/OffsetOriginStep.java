@@ -90,7 +90,7 @@ public class OffsetOriginStep extends Step {
     else {
       worldX = x;
       worldY = y;
-    	offset.keyFrames.add(n);
+    	offset.keyFrames.set(n);
   	}            
     
     if (offset.tp == null) return;

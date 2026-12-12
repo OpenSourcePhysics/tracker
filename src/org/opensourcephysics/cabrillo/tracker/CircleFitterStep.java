@@ -109,7 +109,7 @@ public class CircleFitterStep extends Step {
 		XMLControl control = new XMLControlElement(this); // for undoable edit
 
 		if (!circleFitter.isFixed() && refreshAndPostEdit) {
-			circleFitter.keyFrames.add(n);
+			circleFitter.keyFrames.set(n);
 		}
 
 		// make new array if needed
@@ -175,7 +175,7 @@ public class CircleFitterStep extends Step {
 		XMLControl control = new XMLControlElement(this);
 		if (index > -1) {
 			if (!circleFitter.isFixed() && !p.isAttached()) {
-				circleFitter.keyFrames.add(n);
+				circleFitter.keyFrames.set(n);
 			}
 
 			// make new array
@@ -741,7 +741,7 @@ public class CircleFitterStep extends Step {
 			} else {
 				setLocation(x, y);
 				if (!this.isAttached())
-					circleFitter.keyFrames.add(n);
+					circleFitter.keyFrames.set(n);
 				if (doRefresh)
 					refreshCircle();
 			}
@@ -858,7 +858,7 @@ public class CircleFitterStep extends Step {
 			}
 			control.setValue("datapoints", pointData); //$NON-NLS-1$
 			if (step.circleFitter != null && !step.circleFitter.isFixed()) {
-				control.setValue("iskey", step.circleFitter.keyFrames.contains(step.n)); //$NON-NLS-1$
+				control.setValue("iskey", step.circleFitter.keyFrames.get(step.n)); //$NON-NLS-1$
 			}
 		}
 
@@ -891,9 +891,9 @@ public class CircleFitterStep extends Step {
 			if (step.circleFitter != null && !step.circleFitter.isFixed()) {
 				boolean isKey = control.getBoolean("iskey"); //$NON-NLS-1$
 				if (isKey) {
-					step.circleFitter.keyFrames.add(step.n);
+					step.circleFitter.keyFrames.set(step.n);
 				} else {
-					step.circleFitter.keyFrames.remove(step.n);
+					step.circleFitter.keyFrames.clear(step.n);
 				}
 			}
 			double[][] pointData = (double[][]) control.getObject("datapoints"); //$NON-NLS-1$

@@ -38,9 +38,9 @@ import java.awt.event.ItemEvent;
 import java.awt.event.ItemListener;
 import java.beans.PropertyChangeEvent;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.TreeSet;
 
 import javax.swing.Box;
 import javax.swing.JCheckBoxMenuItem;
@@ -63,6 +63,7 @@ import org.opensourcephysics.media.core.TPoint;
 import org.opensourcephysics.media.core.Trackable;
 import org.opensourcephysics.media.core.VideoClip;
 import org.opensourcephysics.media.core.VideoPlayer;
+import org.opensourcephysics.numerics.Util;
 import org.opensourcephysics.tools.FontSizer;
 
 /**
@@ -149,7 +150,7 @@ public class TapeMeasure extends InputTrack  implements MarkingRequired {
 	protected boolean isIncomplete, isCalibrator;
 	protected JLabel end1Label, end2Label, lengthLabel;
 	protected Footprint[] tapeFootprints, stickFootprints;
-	protected TreeSet<Integer> lengthKeyFrames = new TreeSet<Integer>(); // applies to sticks only
+	protected BitSet lengthKeyFrames = new BitSet(); // applies to sticks only
 	protected JMenuItem attachmentItem;
 	protected NumberField pixelLengthField;
 	protected TextLineLabel pixelLengthLabel;
@@ -224,8 +225,8 @@ public class TapeMeasure extends InputTrack  implements MarkingRequired {
 		end1Label.setBorder(xLabel.getBorder());
 		end2Label.setBorder(xLabel.getBorder());
 		lengthLabel.setBorder(xLabel.getBorder());
-		keyFrames.add(0);
-		lengthKeyFrames.add(0);
+		keyFrames.set(0);
+		lengthKeyFrames.set(0);
 		final FocusListener magFocusListener = new FocusAdapter() {
 			@Override
 			public void focusLost(FocusEvent e) {
@@ -275,7 +276,7 @@ public class TapeMeasure extends InputTrack  implements MarkingRequired {
 				|| Color.yellow.equals(magField.getBackground());
 		if (isYellow || Math.abs(newLength - currentLength) > 1e-10) {
 			if (!isFixedPosition())
-				keyFrames.add(n);
+				keyFrames.set(n);
 			String rawText = magField.getText();
 			if (!isReadOnly()) {
 				checkLengthUnits(rawText);
@@ -322,7 +323,7 @@ public class TapeMeasure extends InputTrack  implements MarkingRequired {
 				|| Color.yellow.equals(angleField.getBackground());
 		if (isYellow || Math.abs(newAngle - currentAngle) > 1e-10) {
 			if (!isFixedPosition())
-				keyFrames.add(n);
+				keyFrames.set(n);
 			step.setTapeAngle(newAngle);
 			angleField.setValue(newAngle);
 			angleField.setBackground(Color.white);
@@ -366,7 +367,7 @@ public class TapeMeasure extends InputTrack  implements MarkingRequired {
 		}
 		if (fixed) {
 			lengthKeyFrames.clear();
-			lengthKeyFrames.add(0);
+			lengthKeyFrames.set(0);
 		}
 		fixedLength = fixed;
 		Undo.postTrackEdit(this, control);
@@ -501,7 +502,7 @@ public class TapeMeasure extends InputTrack  implements MarkingRequired {
 				if (step != null)
 					step.adjustTipsToLength();
 				if (!isFixedPosition()) {
-					keyFrames.add(n);
+					keyFrames.set(n);
 				}
 			}
 			repaint();
@@ -681,7 +682,7 @@ public class TapeMeasure extends InputTrack  implements MarkingRequired {
 				step.getEnd2().setLocation(x2, y2);
 			}
 		}
-		keyFrames.add(n);
+		keyFrames.set(n);
 		return step;
 	}
 
@@ -1348,15 +1349,8 @@ public class TapeMeasure extends InputTrack  implements MarkingRequired {
 		if (step == null || isIncomplete)
 			return;
 		
-		int positionKey = 0, lengthKey = 0;
-		for (int i : keyFrames) {
-			if (i <= step.n)
-				positionKey = i;
-		}
-		for (int i : lengthKeyFrames) {
-			if (i <= step.n)
-				lengthKey = i;
-		}
+		int positionKey = Util.getKeyFrame(keyFrames, step.n);		
+		int lengthKey = Util.getKeyFrame(lengthKeyFrames, step.n);
 		// compare step with keyStep
 		boolean different = false;
 		boolean changed = false;
@@ -1479,7 +1473,7 @@ public class TapeMeasure extends InputTrack  implements MarkingRequired {
 			FrameData[] data = new FrameData[count];
 			for (int n = 0; n < count; n++) {
 				// save only position key frames
-				if (steps[n] == null || !tape.keyFrames.contains(n))
+				if (steps[n] == null || !tape.keyFrames.get(n))
 					continue;
 				data[n] = new FrameData((TapeStep) steps[n]);
 			}
@@ -1489,7 +1483,7 @@ public class TapeMeasure extends InputTrack  implements MarkingRequired {
 			Double[] lengths = new Double[count];
 			for (int n = 0; n < count; n++) {
 				// save only length key frames
-				if (steps[n] == null || !tape.lengthKeyFrames.contains(n))
+				if (steps[n] == null || !tape.lengthKeyFrames.get(n))
 					continue;
 				lengths[n] = ((TapeStep) steps[n]).worldLength;
 			}
@@ -1548,7 +1542,7 @@ public class TapeMeasure extends InputTrack  implements MarkingRequired {
 						continue;
 					TapeStep step = (TapeStep) tape.steps.getStep(n);
 					step.worldLength = lengths[n];
-					tape.lengthKeyFrames.add(n);
+					tape.lengthKeyFrames.set(n);
 				}
 			}
 			// load fixed position

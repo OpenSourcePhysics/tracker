@@ -34,6 +34,7 @@ import javax.swing.*;
 
 import org.opensourcephysics.display.*;
 import org.opensourcephysics.media.core.*;
+import org.opensourcephysics.numerics.Util;
 import org.opensourcephysics.tools.FontSizer;
 import org.opensourcephysics.controls.*;
 
@@ -114,7 +115,7 @@ public class OffsetOrigin extends TTrack implements MarkingRequired {
 		// set initial hint
 		partName = TrackerRes.getString("TTrack.Selected.Hint"); //$NON-NLS-1$
 		hint = TrackerRes.getString("OffsetOrigin.Unmarked.Hint"); //$NON-NLS-1$
-		keyFrames.add(0);
+		keyFrames.set(0);
 		createGUI();
 	}
 
@@ -143,7 +144,7 @@ public class OffsetOrigin extends TTrack implements MarkingRequired {
 			Point2D pt = p.getWorldPosition(tp);
 			step.worldX = pt.getX();
 			step.worldY = pt.getY();
-			keyFrames.add(n);
+			keyFrames.set(n);
 			Undo.postTrackEdit(this, currentState);
 		}
 		return step;
@@ -225,7 +226,7 @@ public class OffsetOrigin extends TTrack implements MarkingRequired {
 		}
 		if (fixed) {
 			keyFrames.clear();
-			keyFrames.add(0);
+			keyFrames.set(0);
 		}
 		fixedCoordinates = fixed;
 		Undo.postTrackEdit(this, control);
@@ -506,11 +507,7 @@ public class OffsetOrigin extends TTrack implements MarkingRequired {
 	protected void refreshStep(OffsetOriginStep step) {
 		if (step == null)
 			return;
-		int key = 0;
-		for (int i : keyFrames) {
-			if (i <= step.n)
-				key = i;
-		}
+		int key = Util.getKeyFrame(keyFrames, step.n);
 		// compare step with keyStep
 		OffsetOriginStep keyStep = (OffsetOriginStep) steps.getStep(key);
 		boolean different = keyStep.worldX != step.worldX || keyStep.worldY != step.worldY;
@@ -622,7 +619,7 @@ public class OffsetOrigin extends TTrack implements MarkingRequired {
 				double[][] stepData = new double[steps.length][];
 				for (int i = 0; i < steps.length; i++) {
 					// save only key frames
-					if (steps[i] == null || !offset.keyFrames.contains(i))
+					if (steps[i] == null || !offset.keyFrames.get(i))
 						continue;
 					OffsetOriginStep step = (OffsetOriginStep) steps[i];
 					stepData[i] = new double[] { step.worldX, step.worldY };
@@ -677,14 +674,14 @@ public class OffsetOrigin extends TTrack implements MarkingRequired {
 						OffsetOriginStep step = (OffsetOriginStep) offset.getStep(i);
 						step.worldX = stepData[i][0];
 						step.worldY = stepData[i][1];
-						offset.keyFrames.add(i);
+						offset.keyFrames.set(i);
 					}
 				}
 			} else { // load legacy files
 				OffsetOriginStep step = (OffsetOriginStep) offset.getStep(0);
 				step.worldX = control.getDouble("worldX"); //$NON-NLS-1$
 				step.worldY = control.getDouble("worldY"); //$NON-NLS-1$
-				offset.keyFrames.add(0);
+				offset.keyFrames.set(0);
 			}
 			offset.setLocked(locked);
 			offset.displayWorldCoordinates();

@@ -444,7 +444,7 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 						if (selectedTrack.getClass() == PointMass.class) {
 							TPoint p = ((PositionStep) step).getPosition();
 							clone = selectedTrack.createStep(n, p.x, p.y);
-							((PointMass) selectedTrack).keyFrames.add(n);
+							((PointMass) selectedTrack).keyFrames.set(n);
 						} else if (selectedTrack.getClass() == Vector.class) {
 							VectorStep s = (VectorStep) step;
 							TPoint tail = s.getTail();
@@ -3547,6 +3547,8 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 	 */
 	@Override
 	public void paintComponent(Graphics g) {
+		System.err.println("TP paintComponent isPaintable=" + isPaintable());
+
 		if (!isPaintable()) {
 			return;
 		}
@@ -3554,6 +3556,7 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 				&& (scrollPane.getVerticalScrollBar().isVisible() || scrollPane.getHorizontalScrollBar().isVisible()));
 		// BH moved this up, because why paint if you are going to paint again?
 		if (justScroll) {
+			System.err.println("TP paintComponent justScroll");
 			final Rectangle rect = scrollPane.getViewport().getViewRect();
 			int x = zoomCenter.x - rect.width / 2;
 			int y = zoomCenter.y - rect.height / 2;

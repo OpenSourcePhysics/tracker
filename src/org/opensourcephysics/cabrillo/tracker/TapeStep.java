@@ -525,7 +525,7 @@ public class TapeStep extends Step {
 				TapeStep step = (TapeStep) tape.steps.getStep(0);
 				step.worldLength = length;
 			} else {
-				tape.lengthKeyFrames.add(n);
+				tape.lengthKeyFrames.set(n);
 				worldLength = length;
 			}
 		}
@@ -895,7 +895,7 @@ public class TapeStep extends Step {
 			} else {
 				end1.setLocation(end1.getX() + dx, end1.getY() + dy);
 				end2.setLocation(end2.getX() + dx, end2.getY() + dy);
-				tape.keyFrames.add(n);
+				tape.keyFrames.set(n);
 			}
 			
 			repaint();
@@ -967,7 +967,7 @@ public class TapeStep extends Step {
 				tape.refreshStep(TapeStep.this); // sets properties of this step
 			} else {
 				setLocation(x, y);
-				tape.keyFrames.add(n);
+				tape.keyFrames.set(n);
 			}
 
 			if (tape.isStickMode() && worldLength > 0) {
@@ -1053,7 +1053,7 @@ public class TapeStep extends Step {
 				double theta = this == rotator1?  this.angle(end2): end1.angle(this);
 				theta += tape.tp.getCoords().getAngle(n);
 				setTapeAngle(-theta, this == rotator1? end2: end1);
-				tape.keyFrames.add(n);
+				tape.keyFrames.set(n);
 			}
 			
 			erase();

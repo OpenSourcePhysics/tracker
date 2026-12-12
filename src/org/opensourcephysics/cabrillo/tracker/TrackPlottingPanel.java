@@ -719,7 +719,7 @@ public class TrackPlottingPanel extends PlottingPanel implements Tool {
 		double[] yPoints = dataset.getYPointsRaw();
 		int len = dataset.getIndex();
 		TTrack track = TTrack.getTrack(trackID);
-		TreeSet<Integer> frames = new TreeSet<Integer>();
+		BitSet frames = new BitSet();
 		for (int i = 0; i < len; i++) {
 			if (Double.isNaN(xPoints[i]) || Double.isNaN(yPoints[i]))
 				continue;
@@ -728,14 +728,14 @@ public class TrackPlottingPanel extends PlottingPanel implements Tool {
 				int frame = track.getFrameForData(getXLabel(), getYLabel(),
 						new double[] { xPoints[i], yPoints[i] });
 				if (frame >= 0) {
-					frames.add(frame);
+					frames.set(frame);
 				}
 			}
 		}
 		// add or remove steps from selectedSteps
 		TrackerPanel trackerPanel = frame.getTrackerPanelForID(panelID);
-		for (int frame : frames) {
-			Step step = track.getStep(frame);
+		for (int i = frames.nextSetBit(0); i >= 0; i = frames.nextSetBit(i + 1)) {
+			Step step = track.getStep(i);
 			if (source == selectPointsItem)
 				trackerPanel.selectedSteps.add(step);
 			else

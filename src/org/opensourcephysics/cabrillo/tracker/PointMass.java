@@ -44,11 +44,11 @@ import java.awt.geom.GeneralPath;
 import java.awt.geom.Point2D;
 import java.beans.PropertyChangeEvent;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Map;
-import java.util.TreeSet;
 
 import javax.swing.AbstractAction;
 import javax.swing.Action;
@@ -80,6 +80,7 @@ import org.opensourcephysics.media.core.Trackable;
 import org.opensourcephysics.media.core.Video;
 import org.opensourcephysics.media.core.VideoClip;
 import org.opensourcephysics.media.core.VideoPlayer;
+import org.opensourcephysics.numerics.Util;
 import org.opensourcephysics.tools.FontSizer;
 
 /**
@@ -391,7 +392,7 @@ public class PointMass extends TTrack {
 	protected boolean[] validData = new boolean[5];
 	protected Object[] derivData = new Object[] { params, xData, yData, validData };
 	// identify skipped steps
-	protected TreeSet<Integer> skippedSteps = new TreeSet<Integer>();
+	protected BitSet skippedSteps = new BitSet();
 	protected boolean isAutofill = false;
 	protected boolean showfilledSteps = Tracker.showGaps;
 
@@ -583,7 +584,7 @@ public class PointMass extends TTrack {
 	@Override
 	public Step deleteStep(int n) {
 		Step step = super.deleteStep(n);
-		keyFrames.remove(n); // keyFrames are manually or auto-marked steps
+		keyFrames.clear(n); // keyFrames are manually or auto-marked steps
 		if (step != null)
 			updateDerivatives(n);
 		deleteAutoTrackerStep(n);
@@ -744,7 +745,7 @@ public class PointMass extends TTrack {
 	public TPoint autoMarkAt(int n, double x, double y) {
 		TPoint p = super.autoMarkAt(n, x, y);
 		// keyFrames contain all manually or auto-marked steps
-		keyFrames.add(n);
+		keyFrames.set(n);
 		return p;
 	}
 
@@ -1123,7 +1124,7 @@ public class PointMass extends TTrack {
 				}
 			}
 		}
-		for (int n : keyFrames) {
+		for (int n = keyFrames.nextSetBit(0); n >= 0; n = keyFrames.nextSetBit(n + 1)) {
 			if (!clip.includesFrame(n))
 				continue;
 			if (prev == -1)
@@ -1180,7 +1181,7 @@ public class PointMass extends TTrack {
 	public int getUnfilledGapCount(boolean emptyGapsOnly) {
 		int prev = -1;
 		int gapCount = 0;
-		for (int n : keyFrames) {
+		for (int n = keyFrames.nextSetBit(0); n >= 0; n = keyFrames.nextSetBit(n + 1)) {
 			if (prev == -1)
 				prev = n;
 			else {
@@ -1189,7 +1190,7 @@ public class PointMass extends TTrack {
 					boolean filled = true;
 					boolean empty = true;
 					for (int i = prev + 1; i < n; i++) {
-						if (skippedSteps.contains(i)) {
+						if (skippedSteps.get(i)) {
 							filled = false;
 						}
 						else {
@@ -1228,7 +1229,7 @@ public class PointMass extends TTrack {
 			if (!inFrame)
 				continue;
 			curStep = (PositionStep) stepArray[n];
-			if (curStep != null && keyFrames.contains(n)) {
+			if (curStep != null && keyFrames.get(n)) {
 				if (prevNonNullStep != null) {
 					changed = markInterpolatedSteps(prevNonNullStep, curStep) || changed;
 				}
@@ -1254,22 +1255,22 @@ public class PointMass extends TTrack {
 		if (isLocked() || tp == null)
 			return;
 		// keyFrames contain all manually or auto-marked steps
-		if (!keyFrames.contains(step.n))
+		if (!keyFrames.get(step.n))
 			return;
 		XMLControl control = new XMLControlElement(this);
 		boolean changed = false;
 		VideoClip clip = tp.getPlayer().getVideoClip();
 		// look for earlier and later steps
 		int earlier = -1, later = -1;
-		for (int keyframe : keyFrames) {
-			boolean inFrame = clip.includesFrame(keyframe);
-			if (!inFrame || keyframe == step.n)
+		for (int n = keyFrames.nextSetBit(0); n >= 0; n = keyFrames.nextSetBit(n + 1)) {
+			boolean inFrame = clip.includesFrame(n);
+			if (!inFrame || n == step.n)
 				continue;
-			if (keyframe < step.n) {
-				earlier = keyframe;
+			if (n < step.n) {
+				earlier = n;
 			}
-			if (later == -1 && keyframe > step.n) {
-				later = keyframe;
+			if (later == -1 && n > step.n) {
+				later = n;
 			}
 		}
 		Step[] stepArray = getSteps();
@@ -1420,7 +1421,7 @@ public class PointMass extends TTrack {
 		for (int i = 0; i < len; i++) {
 			curStep = stepArray[i];
 			if (curStep == null) {
-				keyFrames.remove(i);
+				keyFrames.clear(i);
 				continue;
 			}
 			// if x or y are NaN, remove the step
@@ -1430,7 +1431,7 @@ public class PointMass extends TTrack {
 			double y = wp.getY(); // y
 			if (Double.isNaN(x) || Double.isNaN(y)) {
 				stepArray[i] = null;
-				keyFrames.remove(i);
+				keyFrames.clear(i);
 				continue;
 			}
 			
@@ -1442,7 +1443,7 @@ public class PointMass extends TTrack {
 			if (prevNonNullStep != null) {
 				int prevStepNum = clip.frameToStep(prevNonNullStep.n);
 				for (int j = prevStepNum + 1; j < curStepNum; j++) {
-					skippedSteps.add(j);
+					skippedSteps.set(j);
 				}
 			}
 			prevNonNullStep = curStep;
@@ -2896,12 +2897,7 @@ public class PointMass extends TTrack {
 				control.setValue("framedata", data); //$NON-NLS-1$
 			}
 			// save keyFrames
-			int[] keys = new int[p.keyFrames.size()];
-			int i = 0;
-			for (Integer n : p.keyFrames) {
-				keys[i] = n;
-				i++;
-			}
+			int[] keys = Util.toIntArray(p.keyFrames);
 			control.setValue("keyFrames", keys); //$NON-NLS-1$
 			// save filteredPM if non-null with non-null filter
 			if (p.filteredPM != null && p.filteredPM.filter != null) { 
@@ -2989,14 +2985,14 @@ public class PointMass extends TTrack {
 			int[] keys = (int[]) control.getObject("keyFrames"); //$NON-NLS-1$
 			if (keys != null && keys.length > 0) {
 				for (int i : keys) {
-					p.keyFrames.add(i);
+					p.keyFrames.set(i);
 				}
 			}
 			else {
 				Step[] steps = p.getSteps();
 				for (int i = 0; i < steps.length; i++) {
 					if (steps[i] != null)
-						p.keyFrames.add(i);
+						p.keyFrames.set(i);
 				}
 			}
 

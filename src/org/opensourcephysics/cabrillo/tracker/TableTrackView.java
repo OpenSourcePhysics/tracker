@@ -2341,7 +2341,7 @@ public class TableTrackView extends TrackView {
 						VideoClip clip = p.tp.getPlayer().getVideoClip();
 						int frameNum = getFrameAtRow(row);
 						int stepNum = clip.frameToStep(frameNum);
-						for (int i : p.skippedSteps) {
+						for (int i = p.skippedSteps.nextSetBit(0); i >= 0; i = p.skippedSteps.nextSetBit(i + 1)) {
 							if (stepNum + 1 == i) {
 								((JLabel) c).setBorder(belowBorder);
 							} else if (stepNum - 1 == i) {

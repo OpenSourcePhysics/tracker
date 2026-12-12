@@ -43,6 +43,7 @@ import java.awt.geom.Ellipse2D;
 import java.awt.geom.Point2D;
 import java.beans.PropertyChangeEvent;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.TreeSet;
@@ -71,6 +72,7 @@ import org.opensourcephysics.media.core.TPoint;
 import org.opensourcephysics.media.core.Video;
 import org.opensourcephysics.media.core.VideoClip;
 import org.opensourcephysics.media.core.VideoPlayer;
+import org.opensourcephysics.numerics.Util;
 import org.opensourcephysics.tools.FontSizer;
 
 /**
@@ -169,7 +171,7 @@ public class RGBRegion extends TTrack implements MarkingRequired {
 	protected ArrayList<RGBStep> validSteps = new ArrayList<RGBStep>();
 	protected boolean dataHidden = false;
 	protected boolean loading;
-	protected TreeSet<Integer> shapeKeyFrames = new TreeSet<Integer>();
+	protected BitSet shapeKeyFrames = new BitSet();
 	protected XMLControl currentState;
 	protected VertexHandle vertexHandle;
 
@@ -220,8 +222,8 @@ public class RGBRegion extends TTrack implements MarkingRequired {
 		editPolygonButton.addActionListener((e) -> {
 			int n = tp.getFrameNumber();
 			RGBStep step = (RGBStep) getStep(n);
-			if (!isFixedShape() && !shapeKeyFrames.contains(n)) {
-				shapeKeyFrames.add(n);
+			if (!isFixedShape() && !shapeKeyFrames.get(n)) {
+				shapeKeyFrames.set(n);
 				step.rgbShape = step.polygon = step.polygon.copy();
 			}
 			step.polygon.setClosed(false);
@@ -357,7 +359,7 @@ public class RGBRegion extends TTrack implements MarkingRequired {
 		fixedPosition = fixed;
 		if (fixed) {
 			keyFrames.clear();
-			keyFrames.add(0);
+			keyFrames.set(0);
 			clearData();
 			refreshData(datasetManager, tp);
 			firePropertyChange(TTrack.PROPERTY_TTRACK_DATA, null, null); // $NON-NLS-1$
@@ -442,7 +444,7 @@ public class RGBRegion extends TTrack implements MarkingRequired {
 		fixedShape = fixed;
 		if (fixed) {
 			shapeKeyFrames.clear();
-			shapeKeyFrames.add(0);
+			shapeKeyFrames.set(0);
 			clearData();
 			refreshData(datasetManager, tp);
 			firePropertyChange(TTrack.PROPERTY_TTRACK_DATA, null, null); // $NON-NLS-1$
@@ -494,7 +496,7 @@ public class RGBRegion extends TTrack implements MarkingRequired {
 				keyStep.setShapeSize(width, height);
 				refreshStep(step);
 			} else {
-				shapeKeyFrames.add(n); // step is both target and key
+				shapeKeyFrames.set(n); // step is both target and key
 				step.setShapeSize(width, height);
 				step.dataValid = false; // only target step's data is invalid
 			}
@@ -641,8 +643,8 @@ public class RGBRegion extends TTrack implements MarkingRequired {
 			step = new RGBStep(this, 0, x, y, w, h);
 			step.setFootprint(getFootprint());
 			steps = new StepArray(step);
-			keyFrames.add(0);
-			shapeKeyFrames.add(0);
+			keyFrames.set(0);
+			shapeKeyFrames.set(0);
 		} else {
 			if (currentState == null) {
 				currentState = new XMLControlElement(this);
@@ -653,7 +655,7 @@ public class RGBRegion extends TTrack implements MarkingRequired {
 				step = (RGBStep) getStep(n); // refreshes step so polygon never null
 				step.append(x, y);
 				if (!isFixedShape())
-					shapeKeyFrames.add(n);
+					shapeKeyFrames.set(n);
 				if (step.polygon.vertices.size() > 1) {
 					prepareVertexHandle(step, step.polygon.vertices.size() - 2);
 				}
@@ -664,7 +666,7 @@ public class RGBRegion extends TTrack implements MarkingRequired {
 					((RGBStep) steps.getStep(0)).getPosition().setLocation(x, y);
 				else {
 					step.getPosition().setLocation(x, y);
-					keyFrames.add(n);
+					keyFrames.set(n);
 				}
 				if (!loading) {
 					Undo.postTrackEdit(this, currentState);
@@ -688,8 +690,8 @@ public class RGBRegion extends TTrack implements MarkingRequired {
 			return null;
 		RGBStep step = (RGBStep) steps.getStep(n);
 		if (step != null && step.getPolygonVertexCount() > 1) {
-			if (!isFixedShape() && !shapeKeyFrames.contains(n)) {
-				shapeKeyFrames.add(n);
+			if (!isFixedShape() && !shapeKeyFrames.get(n)) {
+				shapeKeyFrames.set(n);
 				step.rgbShape = step.polygon = step.polygon.copy();
 			}
 			step.polygon.remove(vertexHandle.vertex);
@@ -866,7 +868,7 @@ public class RGBRegion extends TTrack implements MarkingRequired {
 			// get the frame number of the step
 			TPoint p = valid[i].getPosition();
 			int stepFrame = p.getFrameNumber(trackerPanel);
-			dataFrames.add(new Integer(stepFrame));
+			dataFrames.add(stepFrame);
 			// get the step number and time
 			int stepNumber = clip.frameToStep(stepFrame);
 			double t = player.getStepTime(stepNumber) / 1000.0;
@@ -1195,20 +1197,8 @@ public class RGBRegion extends TTrack implements MarkingRequired {
 		if (step == null)
 			return;
 		// find key steps
-		int key = 0;
-		if (!isFixedPosition()) {
-			for (int i : keyFrames) {
-				if (i <= step.n)
-					key = i;
-			}
-		}
-		int shapeKey = 0;
-		if (!isFixedShape()) {
-			for (int i : shapeKeyFrames) {
-				if (i <= step.n)
-					shapeKey = i;
-			}
-		}
+		int key = (isFixedPosition() ? 0 : Util.getKeyFrame(keyFrames, step.n));
+		int shapeKey = (isFixedShape() ? 0 : Util.getKeyFrame(shapeKeyFrames, step.n));
 		// compare step with keySteps and update if needed
 		RGBStep positionKeyStep = (RGBStep) steps.getStep(key);
 		double x = positionKeyStep.getPosition().getX();
@@ -1306,8 +1296,8 @@ public class RGBRegion extends TTrack implements MarkingRequired {
       // modify polygon vertex
 			int n = tp.getFrameNumber();
 			RGBStep step = (RGBStep) getStep(n);
-			if (!isFixedShape() && !shapeKeyFrames.contains(n)) {
-				shapeKeyFrames.add(n);
+			if (!isFixedShape() && !shapeKeyFrames.get(n)) {
+				shapeKeyFrames.set(n);
 				step.rgbShape = step.polygon = step.polygon.copy();
 			}
       Point2D pt = step.polygon.vertices.get(vertex + 1);      
@@ -1318,7 +1308,7 @@ public class RGBRegion extends TTrack implements MarkingRequired {
     		clearData(); // all data is invalid
       }
       else {
-      	shapeKeyFrames.add(n);
+      	shapeKeyFrames.set(n);
         step.dataValid = false; // this step's data is invalid      
     	}
       repaint();     
@@ -1389,7 +1379,7 @@ public class RGBRegion extends TTrack implements MarkingRequired {
 //				FrameData[] data = new FrameData[count];
 				for (int n = 0; n < count; n++) {
 					// save only position key frames
-					if (steps[n] == null || !region.keyFrames.contains(n))
+					if (steps[n] == null || !region.keyFrames.get(n))
 						continue;
 //					data[n] = new FrameData((RGBStep) steps[n]);
 					RGBStep.Position next = ((RGBStep) steps[n]).position;
@@ -1402,7 +1392,7 @@ public class RGBRegion extends TTrack implements MarkingRequired {
 				double[][][] shapes = new double[count][][];
 				for (int n = 0; n < count; n++) {
 					// save only shape key frames
-					if (steps[n] == null || !region.shapeKeyFrames.contains(n))
+					if (steps[n] == null || !region.shapeKeyFrames.get(n))
 						continue;
 					RGBStep step = (RGBStep) steps[n];
 					if (region.shapeType == RGBRegion.SHAPE_POLYGON)
@@ -1499,7 +1489,7 @@ public class RGBRegion extends TTrack implements MarkingRequired {
 						step.setPolygonVertices(shapes[n]);
 					else
 						step.setShapeSize(shapes[n][0][0], shapes[n][0][1]);
-					region.shapeKeyFrames.add(n);
+					region.shapeKeyFrames.set(n);
 				}					
 			}
 			else {
@@ -1529,7 +1519,7 @@ public class RGBRegion extends TTrack implements MarkingRequired {
 						RGBStep step = (RGBStep) region.createStep(n, data[n].x, data[n].y);
 						if (data[n].r != Integer.MIN_VALUE) {
 							step.setShapeSize(2 * data[n].r, 2 * data[n].r);
-							region.shapeKeyFrames.add(n); // for legacy compatibility
+							region.shapeKeyFrames.set(n); // for legacy compatibility
 						}
 					}
 				}
@@ -1543,7 +1533,7 @@ public class RGBRegion extends TTrack implements MarkingRequired {
 					RGBStep step = (RGBStep) region.steps.getStep(n);
 					int side = 2 * radii[n];
 					step.setShapeSize(side, side);
-					region.shapeKeyFrames.add(n);
+					region.shapeKeyFrames.set(n);
 				}
 			}
 			// end pre-vers 6.0.4 code
