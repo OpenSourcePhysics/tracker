@@ -229,7 +229,7 @@ public class CircleFitter extends TTrack {
 		CircleFitterStep step = new CircleFitterStep(this, 0);
 		step.setFootprint(getFootprint());
 		steps = new StepArray(step); // autofills
-		keyFrames.add(0);
+		keyFrames.add(Integer.valueOf(0));
 		fixedItem = new JCheckBoxMenuItem(TrackerRes.getString("TapeMeasure.MenuItem.Fixed")); //$NON-NLS-1$
 		fixedItem.addItemListener(new ItemListener() {
 			@Override
@@ -515,7 +515,7 @@ public class CircleFitter extends TTrack {
 		fixedPosition = fixed;
 		if (fixed) { // refresh data and post undo only when fixing
 			keyFrames.clear();
-			keyFrames.add(0);
+			keyFrames.add(Integer.valueOf(0));
 			invalidateData(null);
 			Undo.postTrackEdit(this, control);
 		}
@@ -580,7 +580,7 @@ public class CircleFitter extends TTrack {
 			}
 			break;
 		case Trackable.PROPERTY_ADJUSTING: // VideoClip
-			refreshDataLater = (Boolean) e.getNewValue();
+			refreshDataLater = ((Boolean) e.getNewValue()).booleanValue();
 			if (!refreshDataLater) { // stopped adjusting
 				firePropertyChange(PROPERTY_TTRACK_DATA, null, null);
 			}
@@ -611,12 +611,12 @@ public class CircleFitter extends TTrack {
 	public Step createStep(int n, double x, double y) {
 		pointCountButton.popup = null;
 		if (!isFixed()) {
-			keyFrames.add(n);
+			keyFrames.add(Integer.valueOf(n));
 			CircleFitterStep step = (CircleFitterStep) steps.getStep(n);
 			step.addMarkedDataPoint(x, y);
 			return step;
 		}
-		keyFrames.add(0);
+		keyFrames.add(Integer.valueOf(0));
 		CircleFitterStep step = (CircleFitterStep) steps.getStep(0);
 		step.addMarkedDataPoint(x, y);
 		return getStep(n);
@@ -1100,7 +1100,7 @@ public class CircleFitter extends TTrack {
 			for (int n = clip.getStartFrameNumber(); n <= clip.getEndFrameNumber(); n++) {
 				CircleFitterStep step = (CircleFitterStep) cf.steps.getStep(n);
 				if (step.trimAttachedPointsToLength(cf.attachments.length - 1)) {
-					framesToRefresh.add(n);
+					framesToRefresh.add(Integer.valueOf(n));
 				}
 			}
 			// each CircleFitter step attaches to same-frame step in attachment tracks
@@ -1121,7 +1121,7 @@ public class CircleFitter extends TTrack {
 								p = null;
 								step.setAttachedDataPoint(i, null, false);
 								// element set to mull, not compacted
-								framesToRefresh.add(n);
+								framesToRefresh.add(Integer.valueOf(n));
 							}
 						} else {
 							// targetStep exists, so attach data point to target position and set
@@ -1132,7 +1132,7 @@ public class CircleFitter extends TTrack {
 							}
 							if (p.attachTo(target)) {
 								// returns true if a change has occurred
-								framesToRefresh.add(n);
+								framesToRefresh.add(Integer.valueOf(n));
 							}
 						}
 					}
@@ -1144,7 +1144,7 @@ public class CircleFitter extends TTrack {
 							p.detach();
 							// array is compacted (null element eliminated)
 							step.setAttachedDataPoint(i, null, true);
-							framesToRefresh.add(n);
+							framesToRefresh.add(Integer.valueOf(n));
 						}
 					}
 				}
@@ -1179,7 +1179,7 @@ public class CircleFitter extends TTrack {
 							if (p != null) {
 								p.detach();
 								p = null;
-								framesToRefresh.add(frameNum);
+								framesToRefresh.add(Integer.valueOf(frameNum));
 							}
 						} else {
 							// targetStep not null, so attach data point to target and set CircleFitterStep
@@ -1190,7 +1190,7 @@ public class CircleFitter extends TTrack {
 							}
 							if (p.attachTo(target) || stepNumber == 0) {
 								// returns true if changed or is step 0
-								framesToRefresh.add(frameNum);
+								framesToRefresh.add(Integer.valueOf(frameNum));
 							}
 						}
 						// set data point; keep null elements
@@ -1205,7 +1205,7 @@ public class CircleFitter extends TTrack {
 						circleStep.setAttachedDataPoints(newPts);
 						for (int k = newPts.length; k < existingPts.length; k++) {
 							if (existingPts[k] != null) {
-								framesToRefresh.add(n);
+								framesToRefresh.add(Integer.valueOf(n));
 							}
 						}
 					}
@@ -1219,7 +1219,7 @@ public class CircleFitter extends TTrack {
 						DataPoint p = step.getDataPoint(1, i); // may return null
 						if (p != null) {
 							p.detach();
-							framesToRefresh.add(n);
+							framesToRefresh.add(Integer.valueOf(n));
 						}
 					}
 					step.setAttachedDataPoints(new DataPoint[0]); // reset
@@ -1501,7 +1501,7 @@ public class CircleFitter extends TTrack {
 			validData[4][i] = i;
 			validData[5][i] = frame;
 			validData[6][i] = t;
-			dataFrames.add(frame);
+			dataFrames.add(Integer.valueOf(frame));
 		}
 		// don't mess with these assignments
 		clearColumns(data, count, null, "CircleFitter.Data.Description.", validData, len);
@@ -1645,8 +1645,10 @@ public class CircleFitter extends TTrack {
 			Step[] steps = getSteps();
 			for (int i = 0; i < steps.length; i++) {
 				step = (CircleFitterStep) steps[i];
+				Integer vi;
 				if (step != null && step.isValidCircle()
-						&& (keyFrames.contains(i) || tp.getCoords().getKeyFrames().contains(i))) {
+						&& (keyFrames.contains(vi = Integer.valueOf(i)) 
+								|| tp.getCoords().getKeyFrames().contains(vi))) {
 					pt = step.center;
 				}
 				tp.getCoords().setOriginXY(i, pt.x, pt.y);
@@ -1695,7 +1697,7 @@ public class CircleFitter extends TTrack {
 							s = s.substring(0, s.indexOf(" "));
 						}
 						try {
-							targetR[0] = Double.valueOf(s);
+							targetR[0] = Double.parseDouble(s);
 						} catch (NumberFormatException e1) {
 							setCoordsScaleFromRadius(all);
 						}
@@ -1713,8 +1715,9 @@ public class CircleFitter extends TTrack {
 			Step[] steps = getSteps();
 			for (int i = 0; i < steps.length; i++) {
 				step = (CircleFitterStep) steps[i];
+				Integer vi;
 				if (step != null && step.isValidCircle()
-						&& (keyFrames.contains(i) || tp.getCoords().getKeyFrames().contains(i))) {
+						&& (keyFrames.contains(vi = Integer.valueOf(i)) || tp.getCoords().getKeyFrames().contains(vi))) {
 					r = step.getWorldRadius();
 					scale = tp.getCoords().getScaleX(i) * r / targetR[0];
 				}
@@ -1762,7 +1765,7 @@ public class CircleFitter extends TTrack {
 			ArrayList<double[]> dataList = new ArrayList<double[]>();
 			for (int n = 0; n < steps.length; n++) {
 				// save only key frames
-				if (steps[n] == null || !circleFitter.keyFrames.contains(n))
+				if (steps[n] == null || !circleFitter.keyFrames.contains(Integer.valueOf(n)))
 					continue;
 				CircleFitterStep step = (CircleFitterStep) steps[n];
 				DataPoint[] pts = step.getMarkedDataPoints();
@@ -1856,7 +1859,7 @@ public class CircleFitter extends TTrack {
 
 			// load step data for key frames
 			circleFitter.keyFrames.clear();
-			circleFitter.keyFrames.add(0);
+			circleFitter.keyFrames.add(Integer.valueOf(0));
 			double[][] data = (double[][]) control.getObject("framedata"); //$NON-NLS-1$
 			for (int i = 0; i < data.length; i++) {
 				if (data[i] == null || data[i].length < 1)
@@ -1864,7 +1867,7 @@ public class CircleFitter extends TTrack {
 
 				// first element in the array is the frame number (as double)
 				int n = (int) data[i][0];
-				circleFitter.keyFrames.add(n);
+				circleFitter.keyFrames.add(Integer.valueOf(n));
 				if (n > 0) {
 					circleFitter.fixedPosition = false; // must be false
 				}
