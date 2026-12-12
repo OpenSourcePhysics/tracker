@@ -3547,22 +3547,20 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 	 */
 	@Override
 	public void paintComponent(Graphics g) {
-		System.err.println("TP paintComponent isPaintable=" + isPaintable());
-
 		if (!isPaintable()) {
 			return;
 		}
 		boolean justScroll = (zoomCenter != null && isShowing() && getTFrame() != null
 				&& (scrollPane.getVerticalScrollBar().isVisible() || scrollPane.getHorizontalScrollBar().isVisible()));
-		// BH moved this up, because why paint if you are going to paint again?
 		if (justScroll) {
-			System.err.println("TP paintComponent justScroll");
+			// first-time painting after loading
 			final Rectangle rect = scrollPane.getViewport().getViewRect();
 			int x = zoomCenter.x - rect.width / 2;
 			int y = zoomCenter.y - rect.height / 2;
 			rect.setLocation(x, y);
 			zoomCenter = null;
 			scrollRectToVisible(rect);
+			TFrame.repaintT(this);
 			return;
 		}
 
