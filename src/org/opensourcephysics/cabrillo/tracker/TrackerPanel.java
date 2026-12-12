@@ -3560,6 +3560,7 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 			rect.setLocation(x, y);
 			zoomCenter = null;
 			scrollRectToVisible(rect);
+			TFrame.repaintT(this);
 			return;
 		}
 
