@@ -4945,7 +4945,7 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 
 	@Override
 	public void finalize() {
-		System.out.println("-------HOORAY!!!!!!!----finalized!------------ " + this);
+		//System.out.println("-------HOORAY!!!!!!!----finalized!------------ " + this);
 		OSPLog.finalized(this);
 	}
 

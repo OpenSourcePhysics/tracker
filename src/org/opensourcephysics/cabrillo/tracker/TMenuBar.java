@@ -380,7 +380,6 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 	TMenuBar(TrackerPanel panel) {
 		frame = panel.getTFrame();
 		panelID = panel.getID();
-		System.out.println("creating TMenuBar for " + panel);
 		panel.addListeners(panelProps, this);
 		actions = panel.getActions();
 		createGUI();

@@ -332,7 +332,6 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 	TToolBar(TrackerPanel panel) {
 		this.frame = panel.getTFrame();
 		this.panelID = panel.getID();
-//		System.out.println("Creating toolbar for " + panel);
 		panel.addListeners(panelProps, this);
 		setFloatable(false);
 		addComponentListener(new ComponentAdapter() {

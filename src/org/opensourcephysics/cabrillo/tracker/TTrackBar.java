@@ -111,7 +111,6 @@ public class TTrackBar extends JToolBar implements Disposable, PropertyChangeLis
 	 * @param panel the tracker panel
 	 */
 	TTrackBar(TrackerPanel panel) {
-		System.out.println("Creating trackbar for " + panel);
 		this.frame = panel.getTFrame();
 		this.panelID = panel.getID();
 
