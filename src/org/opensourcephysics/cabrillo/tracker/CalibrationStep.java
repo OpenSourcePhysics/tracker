@@ -229,7 +229,7 @@ public Object clone() {
       worldY0 = y1;
       worldX1 = x2;
       worldY1 = y2;
-    	cal.keyFrames.add(n);
+    	cal.keyFrames.set(n);
   	}            
     
     if (points[1]!=null) {

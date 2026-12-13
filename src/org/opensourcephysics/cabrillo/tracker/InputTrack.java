@@ -21,6 +21,7 @@ import org.opensourcephysics.controls.XMLControl;
 import org.opensourcephysics.controls.XMLControlElement;
 import org.opensourcephysics.media.core.NumberField;
 import org.opensourcephysics.media.core.TPoint;
+import org.opensourcephysics.numerics.Util;
 import org.opensourcephysics.tools.FontSizer;
 
 /**
@@ -226,7 +227,7 @@ public abstract class InputTrack extends TTrack {
 		
 		// reset the single keyframe to frame 0
 		keyFrames.clear();
-		keyFrames.add(0);
+		keyFrames.set(0);
 		
 		Undo.postTrackEdit(this, control);
 		dataValid = false;
@@ -266,14 +267,7 @@ public abstract class InputTrack extends TTrack {
 	 * @return the key step
 	 */
 	protected Step getKeyStep(Step step) {
-		int key = 0;
-		if (!isFixedPosition()) {
-			for (int i : keyFrames) {
-				if (i <= step.n)
-					key = i;
-			}
-		}
-		// return key step directly--no refreshing
+		int key = (isFixedPosition() ? 0 : Util.getKeyFrame(keyFrames,  step.n));
 		return super.getStep(key);
 	}
 
@@ -303,7 +297,7 @@ public abstract class InputTrack extends TTrack {
 		if (checkKeyFrame()) {
 			// if not fixed, add target frame to key frames
 			if (!isFixedPosition())
-				keyFrames.add(target.n);
+				keyFrames.set(target.n);
 			// replace target with key frame step
 			target = getKeyStep(target);
 		}

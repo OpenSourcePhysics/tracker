@@ -60,8 +60,8 @@ import org.opensourcephysics.media.mov.MovieVideo;
 public class CVVideo extends MovieVideo {
 
 	static {
-			CVVideoType.register();
 			CVThumbnailTool.start();
+			CVVideoType.register();
 	}
 
 	// a cache of images for fast recall
@@ -154,8 +154,8 @@ public class CVVideo extends MovieVideo {
 								// must copy ImageConverter image as it is reused for every frame
 								imageList.add(copyImage(imageConverter2.convert(videoFrame2)));
 							}
-							Long t = grabber2.getTimestamp();
-							frameTimes.add(Double.valueOf(t / 1000000.0));
+							long t = grabber2.getTimestamp();
+							frameTimes.add(t / 1000000.0);
 //      				firePropertyChange(PROPERTY_VIDEO_PROGRESS, fileName, i);
 						}
 						finalizeLoading();

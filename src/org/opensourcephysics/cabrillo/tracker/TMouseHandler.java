@@ -509,7 +509,7 @@ public class TMouseHandler implements InteractiveMouseHandler {
 				step = selectedTrack.getStep(frameNumber);
 			} else {
 				if (selectedTrack.ttype == TTrack.TYPE_POINTMASS) {
-					selectedTrack.keyFrames.add(frameNumber);
+					selectedTrack.keyFrames.set(frameNumber);
 				}
 				step = selectedTrack.createStep(frameNumber, xx, yy);
 				if (selectedTrack.ttype == TTrack.TYPE_POINTMASS) {

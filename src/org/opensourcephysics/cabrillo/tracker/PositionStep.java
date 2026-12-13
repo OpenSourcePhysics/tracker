@@ -254,7 +254,7 @@ public class PositionStep extends Step {
 			}
 			// we have a mark at this point
 			// overlay autofill mark for autofilled steps (not keyframes)
-			if (!getTrack().keyFrames.contains(this.n)) {
+			if (!getTrack().keyFrames.get(this.n)) {
 				innerCircleFootprint.setColor(footprint.getColor());
 				final Mark autofillMark = innerCircleFootprint.getMark(screenPoints);
 				final Mark normalMark = mark;
@@ -363,7 +363,7 @@ public class PositionStep extends Step {
 			super.setXY(x, y);
 			repaint();
 			// position set by user so add to keyFrames
-			getTrack().keyFrames.add(n);
+			getTrack().keyFrames.set(n);
 			if (!isAdjusting()) {
 				if (track.isAutofill()) {
 					track.markInterpolatedSteps(PositionStep.this, true);

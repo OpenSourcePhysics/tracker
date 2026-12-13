@@ -588,7 +588,7 @@ public class TableTrackView extends TrackView {
 		if (track.ttype == TTrack.TYPE_POINTMASS) {
 			PointMass p = (PointMass) track;
 			boolean hasGaps = p.hasGaps();
-			boolean hasSkips = p.skippedSteps.size() > 0;
+			boolean hasSkips = !p.skippedSteps.isEmpty();
 			gapsButton.setIcon(!hasGaps ? null : gapsButton.isSelected() ? SKIPS_ON_ICON : SKIPS_OFF_ICON);
 			gapsButton.setEnabled(hasGaps || hasSkips);
 		}
@@ -2341,7 +2341,7 @@ public class TableTrackView extends TrackView {
 						VideoClip clip = p.tp.getPlayer().getVideoClip();
 						int frameNum = getFrameAtRow(row);
 						int stepNum = clip.frameToStep(frameNum);
-						for (int i : p.skippedSteps) {
+						for (int i = p.skippedSteps.nextSetBit(0); i >= 0; i = p.skippedSteps.nextSetBit(i + 1)) {
 							if (stepNum + 1 == i) {
 								((JLabel) c).setBorder(belowBorder);
 							} else if (stepNum - 1 == i) {
