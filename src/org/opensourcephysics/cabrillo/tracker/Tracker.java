@@ -254,7 +254,6 @@ public class Tracker {
 	
 	static Set<String> defaultConfig;
 	
-	private static boolean usesXuggleServer;
 	private static String[] mainArgs;
 	private static JFrame splash;
 	
@@ -2264,16 +2263,15 @@ public class Tracker {
 			isNewInstall = System.getenv(TrackerStarter.NEW_INSTALL) != null;
 			if (!isNewInstall && !isRelaunch(args)) {
 				boolean isJar = checkIsJAR(); // check jar to set usesXuggleServer BEFORE checking java VM
-				boolean needsJavaVM = checkNeedsJVM(currentMemory);
+				boolean needsJavaVM = OSPRuntime.getVMBitness() != 64;
 				// update video engine resources
-				boolean updated = updateResources();
+//				boolean updated = updateResources();
 
 				boolean needsMemory = checkNeedsMemory(memoryEnvironment, currentMemory);
 				boolean needsEnvironment = checkNeedsEnvironment();
 
 				// attempt to relaunch if needed
-
-				if (isJar && (needsJavaVM || needsMemory || needsEnvironment || updated)) {
+				if (isJar && (needsJavaVM || needsMemory || needsEnvironment)) {
 					doRelaunch(needsJavaVM, needsMemory, needsEnvironment, args);
 					return false;
 				}
@@ -2327,33 +2325,6 @@ public class Tracker {
 				&& (currentMemory < 9 * requestedMemorySize / 10 || currentMemory > 11 * requestedMemorySize / 10));
 	}
 
-	private static boolean checkNeedsJVM(long currentMemory) {
-		// should not run in 32-bit VM if using xuggle server
-		if (usesXuggleServer && JREFinder.getFinder().is32BitVM(preferredJRE))
-			preferredJRE = null;
-		boolean needs64BitVM = usesXuggleServer || !OSPRuntime.isWindows();
-		boolean needsJavaVM = OSPRuntime.getVMBitness() == (needs64BitVM ? 32 : 64);
-		if (!needsJavaVM) {
-			String javaCommand = System.getProperty("java.home"); //$NON-NLS-1$
-			javaCommand = XML.forwardSlash(javaCommand) + "/bin/java"; //$NON-NLS-1$
-			String javaPath = preferredJRE;
-			if (javaPath != null) {
-				if (JREFinder.getFinder().is32BitVM(javaPath))
-					javaPath = null;
-				else {
-					File javaFile = OSPRuntime.getJavaFile(javaPath);
-					if (javaFile != null) {
-						javaPath = XML.stripExtension(XML.forwardSlash(javaFile.getPath()));
-					} else
-						javaPath = null;
-				}
-			}
-			needsJavaVM = javaPath != null && !javaCommand.equals(javaPath);
-		}
-		return needsJavaVM;
-
-	}
-
 	private static boolean isRelaunch(String[] args) {
 		// determine if this is a relaunch or if relaunch is needed
 		boolean isRelaunch = (args != null && args.length > 0 && "relaunch".equals(args[args.length - 1])); //$NON-NLS-1$
@@ -2374,7 +2345,6 @@ public class Tracker {
 				java.util.jar.Attributes att = jarfile.getManifest().getMainAttributes();
 				Object mainclass = att.getValue("Main-Class"); //$NON-NLS-1$
 				Object classpath = att.getValue("Class-Path");
-				usesXuggleServer = classpath.toString().contains("-server-");
 				return mainclass.toString().endsWith("Tracker"); //$NON-NLS-1$
 			} catch (Exception ex) {
 			}
@@ -2535,35 +2505,16 @@ public class Tracker {
 	private static void warnNoVideo(TFrame frame, TrackerPanel trackerPanel) {
 
 		// warn user that there is no working video engine
-		boolean xuggleInstalled = !OSPRuntime.isJS && MovieFactory.hasVideoEngine();
+		boolean hasVideoEngine = !OSPRuntime.isJS && MovieFactory.hasVideoEngine();
 
 		ArrayList<String> message = new ArrayList<String>();
-		boolean showRelaunchDialog = false;
 
-		// no engine installed
-		if (!xuggleInstalled) {
+		// no video engine
+		if (!hasVideoEngine) {
 			message.add(TrackerRes.getString("Tracker.Dialog.NoVideoEngine.Message1")); //$NON-NLS-1$
 			message.add(TrackerRes.getString("Tracker.Dialog.NoVideoEngine.Message2")); //$NON-NLS-1$
 			message.add(" "); //$NON-NLS-1$
 			message.add(TrackerRes.getString("Tracker.Dialog.NoVideoEngine.Message3")); //$NON-NLS-1$
-		}
-
-//		// engines installed on Windows but no 32-bit VM
-//		else if (OSPRuntime.isWindows() && JREFinder.getFinder().getDefaultJRE(32, trackerHome, true) == null) {
-//			message.add(TrackerRes.getString("Tracker.Dialog.SwitchTo32BitVM.Message1")); //$NON-NLS-1$
-//			message.add(TrackerRes.getString("Tracker.Dialog.SwitchTo32BitVM.Message2")); //$NON-NLS-1$
-//			message.add(" "); //$NON-NLS-1$
-//			message.add(TrackerRes.getString("Tracker.Dialog.Install32BitVM.Message")); //$NON-NLS-1$
-//			message.add(TrackerRes.getString("PrefsDialog.Dialog.No32bitVM.Message")); //$NON-NLS-1$
-//		}
-
-		// engines installed on Windows but running in 32-bit VM
-		else if (OSPRuntime.isWindows() && OSPRuntime.getVMBitness() == 32) {
-			message.add(TrackerRes.getString("Tracker.Dialog.SwitchTo32BitVM.Message1")); //$NON-NLS-1$
-			message.add(TrackerRes.getString("Tracker.Dialog.SwitchTo32BitVM.Message2")); //$NON-NLS-1$
-			message.add(" "); //$NON-NLS-1$
-			message.add(TrackerRes.getString("Tracker.Dialog.SwitchTo32BitVM.Question")); //$NON-NLS-1$
-			showRelaunchDialog = true;
 		}
 
 		// engines installed but not working
@@ -2586,25 +2537,8 @@ public class Tracker {
 		box.add(checkbox);
 		box.setBorder(BorderFactory.createEmptyBorder(0, 0, 10, 0));
 
-		if (showRelaunchDialog) {
-			// provide immediate way to change to 64-bit VM and relaunch
-			Object[] options = new Object[] { TrackerRes.getString("Tracker.Dialog.Button.RelaunchNow"), //$NON-NLS-1$
-					TrackerRes.getString("Tracker.Dialog.Button.ContinueWithoutEngine") }; //$NON-NLS-1$
-			int response = JOptionPane.showOptionDialog(frame, box,
-					TrackerRes.getString("Tracker.Dialog.NoVideoEngine.Title"), //$NON-NLS-1$
-					JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE, null, options, options[0]);
-			if (response == 0) {
-				// use prefs dialog to switch to 32-bit VM/default engine and relaunch
-				SwingUtilities.invokeLater(() -> {
-					PrefsDialog prefs = frame.getPrefsDialog();
-					prefs.relaunch64Bit();
-				});
-			}
-		} else {
-			JOptionPane.showMessageDialog(frame, box, TrackerRes.getString("Tracker.Dialog.NoVideoEngine.Title"), //$NON-NLS-1$
+		JOptionPane.showMessageDialog(frame, box, TrackerRes.getString("Tracker.Dialog.NoVideoEngine.Title"), //$NON-NLS-1$
 					JOptionPane.INFORMATION_MESSAGE);
-		}
-
 	}
 
 
