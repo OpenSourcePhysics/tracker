@@ -26,7 +26,6 @@ package org.opensourcephysics.cabrillo.tracker.deploy;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.File;
-import java.io.FileFilter;
 import java.io.FileOutputStream;
 import java.io.FilenameFilter;
 import java.io.IOException;
@@ -63,9 +62,6 @@ public class TrackerStarter {
 
 	public static final String PREFERRED_TRACKER_JAR = "PREFERRED_TRACKER_JAR"; //$NON-NLS-1$
 	public static final String PREFERRED_MEMORY_SIZE = "PREFERRED_MEMORY_SIZE"; //$NON-NLS-1$
-//	public static final String PREFERRED_JAVA_VM = "PREFERRED_JAVA_VM"; //$NON-NLS-1$
-//	public static final String PREFERRED_VM_BITNESS = "PREFERRED_VM_BITNESS"; //$NON-NLS-1$
-//	public static final String PREFERRED_TRACKER_PREFS = "PREFERRED_TRACKER_PREFS"; //$NON-NLS-1$
 	public static final String TRACKER_RELAUNCH = "TRACKER_RELAUNCH"; //$NON-NLS-1$	
 	public static final String TRACKER_NEW_VERSION = "TRACKER_NEW_VERSION"; //$NON-NLS-1$	
 	public static final String NEW_INSTALL = "NEW_INSTALL"; //$NON-NLS-1$	
@@ -74,8 +70,7 @@ public class TrackerStarter {
   public static final int DEFAULT_MEMORY_SIZE = 1024;
 	public static final int MINIMUM_MEMORY_SIZE = 64;
 	public static final String PREFS_FILE_NAME = "tracker.prefs"; //$NON-NLS-1$
-	public static final int INDEX_XUGGLE_57 = 0;
-	public static final int INDEX_XUGGLE_34 = 1;
+	public static final String DEFAULT_JAVA_COMMAND = "java";
 	  
 	static String newline = "\n"; //$NON-NLS-1$
 	static String encoding = "UTF-8"; //$NON-NLS-1$
@@ -84,13 +79,13 @@ public class TrackerStarter {
 	static String trackerHome, userHome, javaHome, xuggleHome, userDocuments;
 	static String startLogPath;
 	static FilenameFilter trackerJarFilter = new TrackerJarFilter();
-	static File codeBaseDir, starterJarFile, xuggleServerJar, xuggleJar;
+	static File codeBaseDir, starterJarFile, xuggleJar;
 	static String preferredVersionString;
 	static String trackerJarPath;
 	static int memorySize, preferredMemorySize;
 	static String[] executables;
 	static String logText = ""; //$NON-NLS-1$
-	static String javaCommand = "java"; //$NON-NLS-1$
+	static String javaCommand = DEFAULT_JAVA_COMMAND; //$NON-NLS-1$
 	static String preferredVM;
 	static String[] bundledVMs;
 	static String snapshot = "-snapshot"; //$NON-NLS-1$
@@ -103,32 +98,7 @@ public class TrackerStarter {
 	static Thread launchThread, exitThread;
 	static boolean abortExit;
 	static int exitCounter = 0;
-	public static int xuggleVersionIndex;
-	public static final String[][] XUGGLE_JAR_NAMES = new String[][] {
-		new String[] { // for xuggle 5.7
-				"xuggle-xuggler-server-all", 
-				"slf4j-api" }, 
-//				"slf4j-api", 
-//				"logback-classic", 
-//				"logback-core", 
-//				"commons-cli" },
-		new String[] { // for xuggle 3.4
-				"xuggle-xuggler", 
-				"slf4j-api", 
-				"logback-classic", 
-				"logback-core"}};
 	
-	public static FileFilter xuggleFileFilter = new FileFilter() {
-		@Override
-		public boolean accept(File file) {
-			String[] xuggleNames = XUGGLE_JAR_NAMES[xuggleVersionIndex];
-			for (int i = 0; i < xuggleNames.length; i++) {
-				if (file.getName().startsWith(xuggleNames[i]))
-					return true;
-			}
-			return false;
-		}				
-	};
 	static HashMap<String, Boolean> usesXuggleServer = new HashMap<String, Boolean>();
 	
 	static {
@@ -274,18 +244,12 @@ public class TrackerStarter {
 		try {
 			xuggleHome = findXuggleHome(trackerHome, true);
 			if (xuggleHome != null) {
-				// check for xuggle-xuggler.jar (ver 3.4) and xuggle-xuggler-server-all.jar in xugglehome
-				xuggleJar = new File(trackerHome, XUGGLE_JAR_NAMES[1][0]+".jar");				
+				// check for xuggle-xuggler-server-all.jar in trackerHome
+				xuggleJar = new File(trackerHome, "xuggle-xuggler-server-all.jar");
 				if (xuggleJar.exists()) {
-					logMessage("xuggle 3.4 found: " + xuggleJar); //$NON-NLS-1$					
+					logMessage("xuggle found: " + xuggleJar); //$NON-NLS-1$					
 				}
-				xuggleServerJar = new File(trackerHome, XUGGLE_JAR_NAMES[0][0]+".jar");
-				if (xuggleServerJar.exists()) {
-					logMessage("xuggle 5.7 found: " + xuggleServerJar); //$NON-NLS-1$					
-				}
-
 			}
-
 		} catch (Exception ex) {
 			exceptions += ex.getClass().getSimpleName()
 					+ ": " + ex.getMessage() + newline; //$NON-NLS-1$
@@ -306,20 +270,6 @@ public class TrackerStarter {
 			exitGracefully(null);
 		}
 
-		// copy appropriate xuggle jars
-		boolean usesServer = TrackerStarter.usesXuggleServer(jarPath);
-		xuggleVersionIndex = usesServer? INDEX_XUGGLE_57: INDEX_XUGGLE_34;
-		String xuggleVers = usesServer? "5.7": "3.4";
-		String source = XML.forwardSlash(xuggleHome); //$NON-NLS-1$
-		if (xuggleVersionIndex == INDEX_XUGGLE_34)
-			source += "/share/java/jars";
-		if (copyXuggleJarsTo(trackerHome, source)) {
-			logMessage("xuggle "+xuggleVers+" files up to date "); //$NON-NLS-1$			
-		}
-		else {
-			logMessage("xuggle "+xuggleVers+" files missing or not up to date "); //$NON-NLS-1$			
-		}
-		
 		// launch Tracker
 		boolean launched = true;
 		try {
@@ -567,17 +517,7 @@ public class TrackerStarter {
 		if (writeToLog) logMessage("using xugglehome: " + xuggleHome); //$NON-NLS-1$
 		return xuggleHome;
 	}
-	
-	/**
-	 * Returns the Xuggle server jar (version 5.7+), if any
-	 * 
-	 * @return the xuggle server jar
-	 */
-	public static File getXuggleServerJar() {
-		return xuggleServerJar;
-	}
-
-	
+		
 	/**
 	 * Finds the bundled Java VMs. Always returns array but some strings may be null.
 	 */
@@ -796,31 +736,12 @@ public class TrackerStarter {
 					logMessage("using default tracker.jar (presumed "+OSPRuntime.VERSION+")"); //$NON-NLS-1$	
 			}
 			
-			// determine if preferred tracker will use Xuggle 3.4 or Xuggle server
-			String jarName = useDefaultTrackerJar? "tracker.jar": jar;
-			String jarHome = OSPRuntime.isMac ? codeBaseDir.getAbsolutePath() : trackerHome;
-			String jarPath = new File(jarHome, jarName).getAbsolutePath();			
-			boolean requestXuggleServer = usesXuggleServer(jarPath);
-			logMessage("preferred xuggle version: "+ (requestXuggleServer? "5.7 server": "3.4")); //$NON-NLS-1$				
-			
 			// preferred java vm
 			preferredVM = null;
 			if (prefsXMLControl.getPropertyNamesRaw().contains("java_vm")) { //$NON-NLS-1$
 				loaded = true;
 				preferredVM = prefsXMLControl.getString("java_vm"); //$NON-NLS-1$
 				logMessage("preferred java VM: "+preferredVM); //$NON-NLS-1$
-			}
-			// if requesting xuggle server and preferredVM is 32-bit, set preferredVM to null
-			if (requestXuggleServer && xuggleServerJar != null &&
-					preferredVM != null && JREFinder.getFinder().is32BitVM(preferredVM)) {
-				logMessage("preferred VM ignored since xuggle 5.7 requires a 64 bit java VM"); //$NON-NLS-1$
-				preferredVM = null;
-			}
-			// if Windows, using Xuggle 3.4 and preferredVM is 64-bit, set preferredVM to null
-			if (OSPRuntime.isWindows() && !requestXuggleServer && xuggleJar != null &&
-					preferredVM != null && !JREFinder.getFinder().is32BitVM(preferredVM)) {
-				logMessage("preferred VM ignored since xuggle 3.4 requires a 32 bit java VM"); //$NON-NLS-1$
-				preferredVM = null;
 			}
 			if (isNewInstall && preferredVM != null) {
 				logMessage("new installation--preferred VM ignored"); //$NON-NLS-1$
@@ -839,55 +760,29 @@ public class TrackerStarter {
 			if (preferredVM==null) {
 				// look for bundled VMs
 				bundledVMs = findBundledVMs();
-				// is xuggle server requested and available?
-				if (requestXuggleServer && xuggleServerJar != null) {
-					if (bundledVMs[0] == null) {
-						// if no bundled 64-bit use default 64-bit
-						File vm = JREFinder.getFinder().getDefaultJRE(64, trackerHome, true, null);
-						if (vm != null) {						
-							File javaFile = OSPRuntime.getJavaFile(vm.getPath());
-							if (javaFile!=null) {
-								logMessage("no bundled VM, using default VM: "+vm.getPath()); //$NON-NLS-1$
-								javaCommand = XML.stripExtension(javaFile.getPath());
-							}
-						}
-					}
-					else {
-						File javaFile = OSPRuntime.getJavaFile(bundledVMs[0]);
+				if (bundledVMs[0] == null) {
+					// if no bundled 64-bit use default 64-bit
+					File vm = JREFinder.getFinder().getDefaultJRE(64, trackerHome, true, null);
+					if (vm != null) {						
+						File javaFile = OSPRuntime.getJavaFile(vm.getPath());
 						if (javaFile!=null) {
-							logMessage("using bundled VM: "+bundledVMs[0]); //$NON-NLS-1$
+							logMessage("no bundled VM, using default VM: "+vm.getPath()); //$NON-NLS-1$
 							javaCommand = XML.stripExtension(javaFile.getPath());
 						}
-					}
-				}
-				// is xuggle 3.4 requested and available?
-				else if (!requestXuggleServer && xuggleJar != null) {
-					int index = OSPRuntime.isWindows()? 1: 0;
-					int bitness = OSPRuntime.isWindows()? 32: 64;
-					if (bundledVMs.length <= index || bundledVMs[index] == null) {
-						File vm = JREFinder.getFinder().getDefaultJRE(bitness, trackerHome, true, null);
-						if (vm != null) {						
-							File javaFile = OSPRuntime.getJavaFile(vm.getPath());
-							if (javaFile!=null) {
-								logMessage("no bundled VM, using default VM: "+vm.getPath()); //$NON-NLS-1$
-								javaCommand = XML.stripExtension(javaFile.getPath());
-							}
-						}
-					}
-					else {
-						File javaFile = OSPRuntime.getJavaFile(bundledVMs[index]);
-						if (javaFile!=null) {
-							logMessage("using bundled VM: "+bundledVMs[index]); //$NON-NLS-1$
-							javaCommand = XML.stripExtension(javaFile.getPath());
-						}						
 					}
 				}
 				else {
+					File javaFile = OSPRuntime.getJavaFile(bundledVMs[0]);
+					if (javaFile!=null) {
+						logMessage("using bundled VM: "+bundledVMs[0]); //$NON-NLS-1$
+						javaCommand = XML.stripExtension(javaFile.getPath());
+					}
+				}
+				if (javaCommand == DEFAULT_JAVA_COMMAND) {
 					logMessage("no bundled java VM, using current VM"); //$NON-NLS-1$
 				}
 			}
-
-
+			
 			// preferred executables to run prior to starting Tracker
 			if (prefsXMLControl.getPropertyNamesRaw().contains("run")) { //$NON-NLS-1$
 				loaded = true;
@@ -945,19 +840,6 @@ public class TrackerStarter {
 		}
 	}
 	
-	/**
-	 * Gets the xuggle jar names for a specified jarpath.
-	 * 
-	 * @return an array of jar names
-	 */
-	public static String[] getXuggleJarNames(String jarpath) {		
-		xuggleVersionIndex = jarpath == null? INDEX_XUGGLE_57: 
-			usesXuggleServer(jarpath)? INDEX_XUGGLE_57: INDEX_XUGGLE_34;
-		return XUGGLE_JAR_NAMES[xuggleVersionIndex];
-	}
-
-
-
 	/**
 	 * Gets the preferred tracker jar path.
 	 * 
@@ -1040,46 +922,44 @@ public class TrackerStarter {
 		}
 	}
 	
-	/**
-	 * Copies Xuggle jar files to a target directory. Does nothing and returns true 
-	 * if the target files exist and are the same size.
-	 *
-	 * @param targetDir the directory
-	 * @param xuggleDir the Xuggle directory containing source jar files
-	 * @return true if jars are copied
-	 */
-	public static boolean copyXuggleJarsTo(String targetDir, String xuggleDir) {
-		if (xuggleDir == null || targetDir == null) {
-			return false;
-		}
-		File xuggleJarDir = new File(xuggleDir); //$NON-NLS-1$
-		xuggleVersionIndex = xuggleDir.contains("share/java/jars")? INDEX_XUGGLE_34: INDEX_XUGGLE_57;
-		File[] xuggleJars = xuggleJarDir.listFiles(xuggleFileFilter);
-		boolean upToDate = true;
-		String[] xuggleNames = XUGGLE_JAR_NAMES[xuggleVersionIndex];
-		// if more than one with same (root) xuggleJarName, choose most recent
-		for (int i = 0; i < xuggleNames.length; i++) {
-			File xuggleFile = null;
-			long modified = 0;
-			for (int j = 0; j < xuggleJars.length; j++) {
-				if (!xuggleJars[j].getName().startsWith(xuggleNames[i]))
-					continue;
-				if (xuggleJars[j].lastModified() > modified) {
-					xuggleFile = xuggleJars[j];
-					modified = xuggleFile.lastModified();
-				}
-			}
-			if (xuggleFile != null) {
-				File target = new File(targetDir, xuggleNames[i] + ".jar");
-				// copy jar
-				if (!target.exists() || target.lastModified() < modified) {
-					upToDate = ResourceLoader.copyFile(xuggleFile, target, 100000) && upToDate;
-				}				
-			}
-			
-		}
-		return upToDate;
-	}
+//	/**
+//	 * Copies Xuggle jar files to a target directory. Does nothing and returns true 
+//	 * if the target files exist and are the same size.
+//	 *
+//	 * @param targetDir the directory
+//	 * @param xuggleDir the Xuggle directory containing source jar files
+//	 * @return true if jars are copied
+//	 */
+//	public static boolean copyXuggleJarsTo(String targetDir, String xuggleDir) {
+//		if (xuggleDir == null || targetDir == null) {
+//			return false;
+//		}
+//		File xuggleJarDir = new File(xuggleDir); //$NON-NLS-1$
+//		File[] xuggleJars = xuggleJarDir.listFiles(xuggleFileFilter);
+//		boolean upToDate = true;
+//		// if more than one with same (root) xuggleJarName, choose most recent
+//		for (int i = 0; i < XUGGLE_JAR_NAMES.length; i++) {
+//			File xuggleFile = null;
+//			long modified = 0;
+//			for (int j = 0; j < xuggleJars.length; j++) {
+//				if (!xuggleJars[j].getName().startsWith(XUGGLE_JAR_NAMES[i]))
+//					continue;
+//				if (xuggleJars[j].lastModified() > modified) {
+//					xuggleFile = xuggleJars[j];
+//					modified = xuggleFile.lastModified();
+//				}
+//			}
+//			if (xuggleFile != null) {
+//				File target = new File(targetDir, XUGGLE_JAR_NAMES[i] + ".jar");
+//				// copy jar
+//				if (!target.exists() || target.lastModified() < modified) {
+//					upToDate = ResourceLoader.copyFile(xuggleFile, target, 100000) && upToDate;
+//				}				
+//			}
+//			
+//		}
+//		return upToDate;
+//	}
 
 
 
@@ -1169,56 +1049,7 @@ public class TrackerStarter {
 			env.put("XUGGLE_HOME", xuggleHome); //$NON-NLS-1$ 
 			logMessage("setting XUGGLE_HOME = " + xuggleHome); //$NON-NLS-1$
 			
-//			// set XUGGLE_SERVER if exists
-//			if (xuggleServerJar.exists()) {
-//				env.put("XUGGLE_SERVER", "true"); //$NON-NLS-1$ 
-//				logMessage("setting XUGGLE_SERVER = true"); //$NON-NLS-1$
-//			} 
-			
-			// set path, etc, only if xuggle-xuggler.jar (ver 3.4) is present?
-//			if (xuggleJar.exists() && new File(xuggleHome).exists()) {
-//
-//				String pathEnvironment = OSPRuntime.isWindows()? "Path":  //$NON-NLS-1$
-//					OSPRuntime.isMac? "DYLD_LIBRARY_PATH": "LD_LIBRARY_PATH"; //$NON-NLS-1$ //$NON-NLS-2$
-//				
-//				// get current PATH
-//				String pathValue = env.get(pathEnvironment);
-//				if (pathValue==null) pathValue = ""; //$NON-NLS-1$
-//				
-//				// add xuggle path at beginning of current PATH
-//				if (!pathValue.startsWith(xuggleHome)) {
-//					pathValue = xuggleHome+File.pathSeparator+pathValue;
-//				}
-//				
-//				env.put(pathEnvironment, pathValue);
-//				logMessage("added to "+pathEnvironment+": " + xuggleHome); //$NON-NLS-1$ //$NON-NLS-2$
-//			}
-
-			String subdir = OSPRuntime.isWindows()? "bin": "lib"; //$NON-NLS-1$ //$NON-NLS-2$
-			if (xuggleJar.exists() && new File(xuggleHome, subdir).exists()) {
-	
-				String pathEnvironment = OSPRuntime.isWindows()? "Path":  //$NON-NLS-1$
-					OSPRuntime.isMac? "DYLD_LIBRARY_PATH": "LD_LIBRARY_PATH"; //$NON-NLS-1$ //$NON-NLS-2$
-				
-				String xugglePath = xuggleHome+File.separator+subdir;
-				// get current PATH
-				String pathValue = env.get(pathEnvironment);
-				if (pathValue==null) pathValue = ""; //$NON-NLS-1$
-				
-				// add xuggle path at beginning of current PATH
-				if (!pathValue.startsWith(xugglePath)) {
-					pathValue = xugglePath+File.pathSeparator+pathValue;
-				}
-				
-				env.put(pathEnvironment, pathValue);
-				logMessage("adding to "+pathEnvironment+": " + xugglePath); //$NON-NLS-1$ //$NON-NLS-2$		
-			}
 		}
-		
-//		if (ffmpegHome!=null && new File(ffmpegHome).exists()) {
-//			env.put("FFMPEG_HOME", ffmpegHome); //$NON-NLS-1$ 
-//			logMessage("setting FFMPEG_HOME = " + ffmpegHome); //$NON-NLS-1$
-//		}
 		
 		// add TRACKER_RELAUNCH to process environment if relaunching
 		if (relaunching) {
@@ -1422,8 +1253,6 @@ public class TrackerStarter {
 			usesServer = classpath.contains("-server-");
 			usesXuggleServer.put(jarpath, usesServer);
 		} catch (Exception ex) {
-			// ex.printStackTrace();
-//			OSPLog.warning(ex.getMessage());
 		}
 		return usesServer;
 	}
