@@ -2227,7 +2227,6 @@ public class Tracker {
 	}
 
 	private static void setInitialized(boolean TF) {
-		System.err.println("Tracker initialized " + TF);
 		trackerInitialized = TF;
 	}
 

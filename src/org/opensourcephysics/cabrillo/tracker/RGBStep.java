@@ -490,7 +490,7 @@ public Object clone() {
       }
       else {
       	setLocation(x, y);
-      	rgbRegion.keyFrames.add(n);
+      	rgbRegion.keyFrames.set(n);
         dataValid = false; // this step's data is invalid      
     	}      
       repaint();

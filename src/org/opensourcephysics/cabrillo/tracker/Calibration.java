@@ -35,6 +35,7 @@ import javax.swing.border.Border;
 
 import org.opensourcephysics.display.*;
 import org.opensourcephysics.media.core.*;
+import org.opensourcephysics.numerics.Util;
 import org.opensourcephysics.tools.FontSizer;
 import org.opensourcephysics.controls.*;
 
@@ -126,7 +127,7 @@ public class Calibration extends TTrack implements MarkingRequired {
 		// set initial hint
 		partName = TrackerRes.getString("TTrack.Selected.Hint"); //$NON-NLS-1$
 		hint = TrackerRes.getString("Calibration.Unmarked.Hint"); //$NON-NLS-1$
-		keyFrames.add(0);
+		keyFrames.set(0);
 		createGUI();
 	}
 
@@ -383,7 +384,7 @@ public class Calibration extends TTrack implements MarkingRequired {
 		}
 		if (fixed) {
 			keyFrames.clear();
-			keyFrames.add(0);
+			keyFrames.set(0);
 		}
 		fixedCoordinates = fixed;
 		Undo.postTrackEdit(this, control);
@@ -613,11 +614,7 @@ public class Calibration extends TTrack implements MarkingRequired {
 	protected void refreshStep(CalibrationStep step) {
 		if (step == null)
 			return;
-		int key = 0;
-		for (int i : keyFrames) {
-			if (i <= step.n)
-				key = i;
-		}
+		int key = Util.getKeyFrame(keyFrames, step.n);
 		// compare step with keyStep
 		CalibrationStep keyStep = (CalibrationStep) steps.getStep(key);
 		boolean different = keyStep.worldX0 != step.worldX0 || keyStep.worldY0 != step.worldY0
@@ -932,7 +929,7 @@ public class Calibration extends TTrack implements MarkingRequired {
 				double[][] stepData = new double[steps.length][];
 				for (int i = 0; i < steps.length; i++) {
 					// save only key frames
-					if (steps[i] == null || !cal.keyFrames.contains(i))
+					if (steps[i] == null || !cal.keyFrames.get(i))
 						continue;
 					CalibrationStep step = (CalibrationStep) steps[i];
 					stepData[i] = new double[] { step.worldX0, step.worldY0, step.worldX1, step.worldY1 };
@@ -1001,7 +998,7 @@ public class Calibration extends TTrack implements MarkingRequired {
 						step.worldY0 = stepData[i][1];
 						step.worldX1 = stepData[i][2];
 						step.worldY1 = stepData[i][3];
-						cal.keyFrames.add(i);
+						cal.keyFrames.set(i);
 					}
 				}
 			} else { // load legacy files
@@ -1010,7 +1007,7 @@ public class Calibration extends TTrack implements MarkingRequired {
 				step.worldY0 = control.getDouble("worldY0"); //$NON-NLS-1$
 				step.worldX1 = control.getDouble("worldX1"); //$NON-NLS-1$
 				step.worldY1 = control.getDouble("worldY1"); //$NON-NLS-1$
-				cal.keyFrames.add(0);
+				cal.keyFrames.set(0);
 			}
 			cal.setLocked(locked);
 			cal.displayWorldCoordinates();

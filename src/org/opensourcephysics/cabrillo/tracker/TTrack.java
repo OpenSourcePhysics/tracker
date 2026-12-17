@@ -49,6 +49,7 @@ import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -422,11 +423,12 @@ public abstract class TTrack extends OSPRuntime.Supported implements Interactive
 	protected boolean dataValid; // true if data is valid
 	protected boolean refreshDataLater;
 	protected int[] preferredColumnOrder;
-	// dataFrames lists frame numbers included in the current data
-	protected ArrayList<Integer> dataFrames = new ArrayList<Integer>();
+	// dataFrames indicates frame numbers included in the current data
+	// skipping data that are not part of the selected step
+	protected BitSet bsDataFrames = new BitSet();
 	protected String partName, hint;
 	protected int stepSizeWhenFirstMarked;
-	protected TreeSet<Integer> keyFrames = new TreeSet<Integer>();
+	protected BitSet keyFrames = new BitSet();
 	// for autotracking
 	protected boolean autoTrackerMarking;
 	protected int targetIndex;
@@ -1753,18 +1755,19 @@ public abstract class TTrack extends OSPRuntime.Supported implements Interactive
 	 * @return the frame number, or -1 if not found
 	 */
 	public int getFrameForData(String xVar, String yVar, double[] xyValues) {
-		if (dataFrames.isEmpty() || datasetManager.getDatasetsRaw().isEmpty())
+		if (bsDataFrames.isEmpty() || datasetManager.getDatasetsRaw().isEmpty())
 			return -1;
 		Dataset dataset = datasetManager.getDataset(0);
 		double x = xyValues[0];
 		if (xVar.equals(dataset.getXColumnName())) {
-			int nf = dataFrames.size();
 			// for independent variable, ignore yVar
 			double[] vals = dataset.getXPointsRaw();
-			for (int i = 0, n = dataset.getIndex(); i < n; i++) {
+			for (int i = 0, n = dataset.getIndex(), frame = bsDataFrames.nextSetBit(0); i < n && frame >= 0; i++, frame = bsDataFrames.nextSetBit(frame + 1)) {			
+				// going through dataFrames = {0,3,6,9,....} i < n
+				// i tracks the i-th set bit
+				// iframe tracks the actual frame number
 				if (x == vals[i]) {
-					return (i < nf ? dataFrames.get(i).intValue() : -1);
-				}
+					return frame;				}
 			}
 			return -1;
 		}
@@ -1777,10 +1780,9 @@ public abstract class TTrack extends OSPRuntime.Supported implements Interactive
 		double[] xVals = dataset.getYPointsRaw();
 		double[] yVals = null;
 		double y = (yVar == null ? Double.NaN : xyValues[1]);
-		for (int i = 0, n = dataset.getIndex(); i < n; i++) {
+		for (int i = 0, n = dataset.getIndex(), frame = bsDataFrames.nextSetBit(0); i < n && frame >= 0; i++, frame = bsDataFrames.nextSetBit(frame + 1)) {			
 			if (x == xVals[i]) {
 				// found matching value
-				int frame = (i < dataFrames.size() ? dataFrames.get(i).intValue() : -1);
 				// if yVar value is given, verify it matches as well
 				if (yVar != null) {
 					if (yVals == null) {

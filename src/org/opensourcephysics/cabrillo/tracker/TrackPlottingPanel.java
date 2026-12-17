@@ -719,7 +719,7 @@ public class TrackPlottingPanel extends PlottingPanel implements Tool {
 		double[] yPoints = dataset.getYPointsRaw();
 		int len = dataset.getIndex();
 		TTrack track = TTrack.getTrack(trackID);
-		TreeSet<Integer> frames = new TreeSet<Integer>();
+		BitSet frames = new BitSet();
 		for (int i = 0; i < len; i++) {
 			if (Double.isNaN(xPoints[i]) || Double.isNaN(yPoints[i]))
 				continue;
@@ -728,14 +728,14 @@ public class TrackPlottingPanel extends PlottingPanel implements Tool {
 				int frame = track.getFrameForData(getXLabel(), getYLabel(),
 						new double[] { xPoints[i], yPoints[i] });
 				if (frame >= 0) {
-					frames.add(frame);
+					frames.set(frame);
 				}
 			}
 		}
 		// add or remove steps from selectedSteps
 		TrackerPanel trackerPanel = frame.getTrackerPanelForID(panelID);
-		for (int frame : frames) {
-			Step step = track.getStep(frame);
+		for (int i = frames.nextSetBit(0); i >= 0; i = frames.nextSetBit(i + 1)) {
+			Step step = track.getStep(i);
 			if (source == selectPointsItem)
 				trackerPanel.selectedSteps.add(step);
 			else
@@ -956,29 +956,35 @@ public class TrackPlottingPanel extends PlottingPanel implements Tool {
 		if (lp != null)
 			return; // no highlights on line profile plots since not frame-based data
 
-		// refresh highlighted indices
-		BitSet bsSteps = bsFrameHighlights;
 		track = TTrack.getTrack(trackID);
-		if (track != null && !track.dataFrames.isEmpty()) {
-			int frameNum = bsSteps.nextSetBit(0);
-			if (bsSteps.cardinality() != 1 || track.dataFrames.size() <= frameNum
-					|| track.dataFrames.get(frameNum) != frameNum) {
-				bsSteps = new BitSet();
-				int dataIndex = 0;
-				int end = track.dataFrames.size();
-				outer: for (; frameNum >= 0; frameNum = bsFrameHighlights.nextSetBit(frameNum + 1)) {
-					for (; dataIndex < end; dataIndex++) {
-						int k = track.dataFrames.get(dataIndex);
-						if (k == frameNum) {
-							bsSteps.set(dataIndex);
-							continue outer;
-						}
-					}
-				}
-			}
-		}
-		dataset.setHighlights(bsSteps);
+// was:
+//		// refresh highlighted indices
+//		BitSet bsSteps = bsFrameHighlights;
+//		if (track != null && !track.dataFrames.isEmpty()) {
+//			int frameNum = bsSteps.nextSetBit(0);
+//			if (bsSteps.cardinality() != 1 || track.dataFrames.size() <= frameNum
+//					|| track.dataFrames.get(frameNum) != frameNum) {
+//				bsSteps = new BitSet();
+//				int dataIndex = 0;
+//				int end = track.dataFrames.size();
+//				outer: for (; frameNum >= 0; frameNum = bsFrameHighlights.nextSetBit(frameNum + 1)) {
+//					for (; dataIndex < end; dataIndex++) {
+//						int k = track.dataFrames.get(dataIndex);
+//						if (k == frameNum) {
+//							bsSteps.set(dataIndex);
+//							continue outer;
+//						}
+//					}
+//				}
+//			}
+//		}
+//		dataset.setHighlights(bsSteps);
 
+		// Set the dataset highlight to bsFrameHighlights 
+		// AND track.bsDataFrames (when there are data).
+		
+		BitSet bsSteps = dataset.setHighlights(bsFrameHighlights, 
+				(track != null && !track.bsDataFrames.isEmpty() ? track.bsDataFrames : null));
 		// refresh plot coordinates
 		int plotIndex = -1;
 		if (bsSteps.cardinality() == 1) {

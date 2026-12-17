@@ -3004,7 +3004,11 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 
 						@Override
 						public Object stringToValue(String text) throws ParseException {
-							return Integer.parseInt(text.substring(0, text.length() - 1));
+							try {
+								return Integer.valueOf(text.substring(0, text.length() - 1));
+							} catch (NumberFormatException e) {
+								throw new ParseException(text, 0);
+							}
 						}
 					};
 					return formatter;

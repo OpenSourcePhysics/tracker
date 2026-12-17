@@ -382,7 +382,7 @@ public class Vector extends TTrack {
 	protected void refreshData(DatasetManager data, TrackerPanel trackerPanel) {
 		if (refreshDataLater || trackerPanel == null || data == null)
 			return;
-		dataFrames.clear();
+		bsDataFrames.clear();
 		VideoPlayer player = trackerPanel.getPlayer();
 		VideoClip clip = player.getVideoClip();
 		ImageCoordSystem coords = trackerPanel.getCoords();
@@ -431,7 +431,7 @@ public class Vector extends TTrack {
 			validData[6][pt] = stepNumber; // step
 			validData[7][pt] = frame; // frame
 			validData[8][pt] = t;
-			dataFrames.add(frame);
+			bsDataFrames.set(frame);
 			pt++;
 		}
 		clearColumns(data, count, dataVariables, "Vector.Data.Description.", validData, pt);

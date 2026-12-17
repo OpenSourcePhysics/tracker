@@ -34,6 +34,7 @@ import javax.swing.border.Border;
 
 import org.opensourcephysics.display.*;
 import org.opensourcephysics.media.core.*;
+import org.opensourcephysics.numerics.Util;
 import org.opensourcephysics.tools.FontSizer;
 import javajs.async.AsyncDialog;
 import org.opensourcephysics.controls.*;
@@ -285,7 +286,7 @@ public class LineProfile extends TTrack implements MarkingRequired {
 			}
 			if (fixed) {
 				keyFrames.clear();
-				keyFrames.add(0);
+				keyFrames.set(0);
 			}
 			if (!loading)
 				Undo.postTrackEdit(this, control);
@@ -399,7 +400,7 @@ public class LineProfile extends TTrack implements MarkingRequired {
 		int frame = isFixed() ? 0 : n;
 		LineProfileStep step = (LineProfileStep) steps.getStep(frame);
 		if (step == null) {
-			keyFrames.add(0);
+			keyFrames.set(0);
 			// create new step 0 and autofill array
 			double xx = x2, yy = y2;
 			if (x1 == x2 && y1 == y2) { // occurs when initially mouse-marked
@@ -427,7 +428,7 @@ public class LineProfile extends TTrack implements MarkingRequired {
 				}
 			}
 		} else {
-			keyFrames.add(frame);
+			keyFrames.set(frame);
 			step.getLineEnd0().setLocation(x1, y1);
 			step.getLineEnd1().setLocation(x2, y2);
 		}
@@ -883,11 +884,7 @@ public class LineProfile extends TTrack implements MarkingRequired {
 	protected void refreshStep(LineProfileStep step) {
 		if (step == null)
 			return;
-		int key = 0;
-		for (int i : keyFrames) {
-			if (i <= step.n)
-				key = i;
-		}
+		int key = Util.getKeyFrame(keyFrames, step.n);
 		// compare step with keyStep
 		LineProfileStep keyStep = (LineProfileStep) steps.getStep(key);
 		boolean different = keyStep.getLineEnd0().getX() != step.getLineEnd0().getX()
@@ -945,7 +942,7 @@ public class LineProfile extends TTrack implements MarkingRequired {
 			FrameData[] data = new FrameData[count];
 			for (int n = 0; n < count; n++) {
 				// save only key frames
-				if (steps[n] == null || !profile.keyFrames.contains(n))
+				if (steps[n] == null || !profile.keyFrames.get(n))
 					continue;
 				data[n] = new FrameData((LineProfileStep) steps[n]);
 			}

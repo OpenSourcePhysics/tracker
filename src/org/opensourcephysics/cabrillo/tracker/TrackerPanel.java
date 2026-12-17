@@ -444,7 +444,7 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 						if (selectedTrack.getClass() == PointMass.class) {
 							TPoint p = ((PositionStep) step).getPosition();
 							clone = selectedTrack.createStep(n, p.x, p.y);
-							((PointMass) selectedTrack).keyFrames.add(n);
+							((PointMass) selectedTrack).keyFrames.set(n);
 						} else if (selectedTrack.getClass() == Vector.class) {
 							VectorStep s = (VectorStep) step;
 							TPoint tail = s.getTail();
@@ -3552,14 +3552,15 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 		}
 		boolean justScroll = (zoomCenter != null && isShowing() && getTFrame() != null
 				&& (scrollPane.getVerticalScrollBar().isVisible() || scrollPane.getHorizontalScrollBar().isVisible()));
-		// BH moved this up, because why paint if you are going to paint again?
 		if (justScroll) {
+			// first-time painting after loading
 			final Rectangle rect = scrollPane.getViewport().getViewRect();
 			int x = zoomCenter.x - rect.width / 2;
 			int y = zoomCenter.y - rect.height / 2;
 			rect.setLocation(x, y);
 			zoomCenter = null;
 			scrollRectToVisible(rect);
+			TFrame.repaintT(this);
 			return;
 		}
 
@@ -4918,7 +4919,7 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 
 	@Override
 	public void finalize() {
-		System.out.println("-------HOORAY!!!!!!!----finalized!------------ " + this);
+		//System.out.println("-------HOORAY!!!!!!!----finalized!------------ " + this);
 		OSPLog.finalized(this);
 	}
 

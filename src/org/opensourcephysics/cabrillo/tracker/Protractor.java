@@ -180,7 +180,7 @@ public class Protractor extends InputTrack {
 		// assign default table variables
 		setProperty("tableVar0", "0"); //$NON-NLS-1$ //$NON-NLS-2$
 
-		keyFrames.add(0);
+		keyFrames.set(0);
 		// set initial hint
 		partName = TrackerRes.getString("TTrack.Selected.Hint"); //$NON-NLS-1$
 		hint = TrackerRes.getString("Protractor.Hint"); //$NON-NLS-1$
@@ -210,7 +210,7 @@ public class Protractor extends InputTrack {
 					int n = tp.getFrameNumber();
 					ProtractorStep step = (ProtractorStep) getStep(n);
 					if (!isFixedPosition()) {
-						keyFrames.add(n);
+						keyFrames.set(n);
 					}
 					step = (ProtractorStep) getKeyStep(step);
 					double theta = angleField.getValue();
@@ -242,7 +242,7 @@ public class Protractor extends InputTrack {
 				int n = tp.getFrameNumber();
 				ProtractorStep step = (ProtractorStep) getStep(n);
 				if (!isFixedPosition()) {
-					keyFrames.add(n);
+					keyFrames.set(n);
 				}
 				step = (ProtractorStep) getKeyStep(step);
 				double length = field.getValue();
@@ -353,7 +353,7 @@ public class Protractor extends InputTrack {
 		ProtractorStep step = (ProtractorStep) steps.getStep(n);
 		step.end1.setLocation(x1, y1);
 		step.end2.setLocation(x2, y2);
-		keyFrames.add(n);
+		keyFrames.set(n);
 		return step;
 	}
 
@@ -377,7 +377,7 @@ public class Protractor extends InputTrack {
 		} else {
 			step.end2.setLocation(x, y);
 		}
-		keyFrames.add(n);
+		keyFrames.set(n);
 		step.repaint();
 		return getMarkedPoint(n, i);
 	}
@@ -507,7 +507,7 @@ public class Protractor extends InputTrack {
 
 		// assign column names to the datasets
 		int count = dataVariables.length - 1;
-		dataFrames.clear();
+		bsDataFrames.clear();
 		VideoPlayer player = trackerPanel.getPlayer();
 		VideoClip clip = player.getVideoClip();
 		int len = clip.getStepCount();
@@ -528,7 +528,7 @@ public class Protractor extends InputTrack {
 			validData[3][i] = i;
 			validData[4][i] = frame;
 			validData[8][i] = t;
-			dataFrames.add(frame);
+			bsDataFrames.set(frame);
 		}
 		if (needsRotationData) {
 			// get the rotational data
@@ -947,7 +947,7 @@ public class Protractor extends InputTrack {
 			double[][] data = new double[count][];
 			for (int n = 0; n < count; n++) {
 				// save only key frames
-				if (steps[n] == null || !protractor.keyFrames.contains(n))
+				if (steps[n] == null || !protractor.keyFrames.get(n))
 					continue;
 				ProtractorStep pStep = (ProtractorStep) steps[n];
 				double[] stepData = new double[6];

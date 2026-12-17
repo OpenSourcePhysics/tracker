@@ -660,7 +660,7 @@ public String toString() {
         vertex.setLocation(vertex.getX() + dx, vertex.getY() + dy);
         end2.setLocation(end2.getX() + dx, end2.getY() + dy);
         end1.setLocation(end1.getX() + dx, end1.getY() + dy);
-      	protractor.keyFrames.add(n);
+      	protractor.keyFrames.set(n);
     	}      
      repaint();
     }
@@ -741,7 +741,7 @@ public String toString() {
       }
       else {
       	setLocation(x, y);
-      	protractor.keyFrames.add(n);
+      	protractor.keyFrames.set(n);
     	}      
       repaint();
       protractor.invalidateData(protractor);
@@ -825,7 +825,7 @@ public String toString() {
       else {
         transform.transform(end1, end1);
         transform.transform(end2, end2);
-      	protractor.keyFrames.add(n);
+      	protractor.keyFrames.set(n);
     	}      
       
 //      // show arc highlight shape
