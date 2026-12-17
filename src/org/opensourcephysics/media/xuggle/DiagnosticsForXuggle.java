@@ -7,7 +7,6 @@ import java.net.URL;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Date;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -19,8 +18,6 @@ import org.opensourcephysics.controls.OSPLog;
 import org.opensourcephysics.controls.XML;
 import org.opensourcephysics.display.OSPRuntime;
 import org.opensourcephysics.tools.Diagnostics;
-import org.opensourcephysics.tools.JREFinder;
-
 import com.xuggle.xuggler.IContainer;
 
 /**
@@ -34,6 +31,19 @@ public class DiagnosticsForXuggle extends Diagnostics {
 
 	@SuppressWarnings("javadoc")
 	public static final String REQUEST_TRACKER = "Tracker"; //$NON-NLS-1$
+	public static FileFilter xuggleFileFilter = new FileFilter() {
+		@Override
+		public boolean accept(File file) {
+			for (int i = 0; i < XUGGLE_JAR_NAMES.length; i++) {
+				if (file.getName().startsWith(XUGGLE_JAR_NAMES[i]))
+					return true;
+			}
+			return false;
+		}				
+	};
+	static final String[] XUGGLE_JAR_NAMES = new String[] {
+			"xuggle-xuggler-server-all", 
+			"slf4j-api" };
 
 	static String newline = System.getProperty("line.separator", "\n"); //$NON-NLS-1$ //$NON-NLS-2$
 //	static String[] xuggleJarNames = new String[] { 
@@ -91,9 +101,8 @@ public class DiagnosticsForXuggle extends Diagnostics {
 			if (xuggleHome == null) {
 				xuggleHome = (String) OSPRuntime.getPreference("XUGGLE_HOME"); //$NON-NLS-1$
 			}
-			String[] xuggleNames = TrackerStarter.getXuggleJarNames(OSPRuntime.getLaunchJarPath());
-			xuggleHomeJars = new File[xuggleNames.length];
-			codeBaseJars = new File[xuggleNames.length];
+			xuggleHomeJars = new File[XUGGLE_JAR_NAMES.length];
+			codeBaseJars = new File[XUGGLE_JAR_NAMES.length];
 		}
 	}
 
@@ -119,67 +128,15 @@ public class DiagnosticsForXuggle extends Diagnostics {
 		
 
 //		if (true || OSPLog.getLevelValue() <= Level.CONFIG.intValue()) {
-			OSPLog.config("status code = " + status); //$NON-NLS-1$
-			// log XUGGLE_HOME and PATH environment variables
-			OSPLog.config("XUGGLE_HOME = " + xuggleHome); //$NON-NLS-1$
-			OSPLog.config("Code base = " + codeBase); //$NON-NLS-1$
+		OSPLog.config("status code = " + status); //$NON-NLS-1$
+		// log XUGGLE_HOME and PATH environment variables
+		OSPLog.config("XUGGLE_HOME = " + xuggleHome); //$NON-NLS-1$
+		OSPLog.config("Code base = " + codeBase); //$NON-NLS-1$
 
-			// log current java VM
-			String javaHome = System.getProperty("java.home"); //$NON-NLS-1$
-			String bitness = "(" + vmBitness + "-bit): "; //$NON-NLS-1$ //$NON-NLS-2$
-			OSPLog.config("Java VM " + bitness + javaHome); //$NON-NLS-1$
-
-		if (xuggleHome != null) {
-			
-			boolean usesServer = TrackerStarter.usesXuggleServer(OSPRuntime.getLaunchJarPath());
-			File xuggleSrc = usesServer? new File(xuggleHome): new File(xuggleHome, "share/java/jars");
-			// log xuggle home jars
-			File[] xuggleJars = xuggleSrc.listFiles(TrackerStarter.xuggleFileFilter);
-			SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
-//			int len = Math.max(xuggleJars.length, TrackerStarter.XUGGLE_JAR_NAMES.length);
-			String[] jarDates = new String[xuggleJars.length];
-			String[] jarSizes = new String[xuggleJars.length];
-			String fileData = "Xuggle home files: "; //$NON-NLS-1$
-			for (int i = xuggleJars.length-1; i >= 0; i--) {
-				jarDates[i] = " (modified " + sdf.format(xuggleJars[i].lastModified()); //$NON-NLS-1$ //$NON-NLS-2$
-				jarSizes[i] = ", size " + (xuggleJars[i].length() / 1024) + "kB) "; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-				if (i < xuggleJars.length-1)
-					fileData += ", "; //$NON-NLS-1$
-				fileData += xuggleJars[i].getName() + jarDates[i] + jarSizes[i]; //$NON-NLS-1$
-			}
-			// identify missing xuggle jars in xuggle home
-			String[] xuggleNames = TrackerStarter.getXuggleJarNames(OSPRuntime.getLaunchJarPath());
-			outer: for (int i = 0; i < xuggleNames.length; i++) {
-				for (int j = 0; j < xuggleJars.length; j++) {
-					if (xuggleJars[j].getName().startsWith(xuggleNames[i]))
-						continue outer;
-				}
-				fileData += ", "+xuggleNames[i] + " NOT FOUND";
-			}
-			OSPLog.config(fileData);
-
-			// log codeBase jars
-//			xuggleJars = getXuggleJarFiles(codeBase);
-			xuggleJars = new File(codeBase).listFiles(TrackerStarter.xuggleFileFilter);
-			jarDates = new String[xuggleJars.length];
-			jarSizes = new String[xuggleJars.length];
-			fileData = "Code base files: "; //$NON-NLS-1$
-			for (int i = xuggleJars.length-1; i >= 0; i--) {
-				jarDates[i] = " (modified " + sdf.format(xuggleJars[i].lastModified()); //$NON-NLS-1$ //$NON-NLS-2$
-				jarSizes[i] = ", size " + (xuggleJars[i].length() / 1024) + "kB) "; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-				if (i < xuggleJars.length-1)
-					fileData += ", "; //$NON-NLS-1$
-				fileData += xuggleJars[i].getName() + jarDates[i] + jarSizes[i]; //$NON-NLS-1$
-			}
-			// identify missing xuggle jars in codebase
-			outer: for (int i = 0; i < xuggleNames.length; i++) {
-				for (int j = 0; j < xuggleJars.length; j++) {
-					if (xuggleJars[j].getName().startsWith(xuggleNames[i]))
-						continue outer;
-				}
-				fileData += ", "+xuggleNames[i] + " NOT FOUND";
-			}
-			OSPLog.config(fileData);
+		// log current java VM
+		String javaHome = System.getProperty("java.home"); //$NON-NLS-1$
+		String bitness = "(" + vmBitness + "-bit): "; //$NON-NLS-1$ //$NON-NLS-2$
+		OSPLog.config("Java VM " + bitness + javaHome); //$NON-NLS-1$
 
 		// display appropriate dialog
 		if (status == 0) { // xuggle working correctly
@@ -190,15 +147,13 @@ public class DiagnosticsForXuggle extends Diagnostics {
 			try {
 				Class<?> xuggleClass = Class.forName(className);
 				URL url = xuggleClass.getProtectionDomain().getCodeSource().getLocation();
-//				File codeFile = new File(url.getPath());
 				File codeFile = new File(url.toURI());
 				path = " " + codeFile.getAbsolutePath(); //$NON-NLS-1$
 				DateFormat format = DateFormat.getDateInstance(DateFormat.SHORT);
 				Date date = new Date(codeFile.lastModified());
 				long size = codeFile.length();
 				fileInfo = " (" + format.format(date) + ", " + size + " bytes)"; //$NON-NLS-1$ //$NON-NLS-2$
-			} catch (Exception ex) {
-			}
+			} catch (Exception ex) {}
 
 			String version = getXuggleVersion();
 			String message = XuggleRes.getString("Xuggle.Dialog.AboutXuggle.Message.Version") //$NON-NLS-1$
@@ -210,73 +165,66 @@ public class DiagnosticsForXuggle extends Diagnostics {
 			JOptionPane.showMessageDialog(dialogOwner, message, XuggleRes.getString("Xuggle.Dialog.AboutXuggle.Title"), //$NON-NLS-1$
 					JOptionPane.INFORMATION_MESSAGE);
 		}
+		else {
+			if (xuggleHome != null) {
+				
+				boolean usesServer = TrackerStarter.usesXuggleServer(OSPRuntime.getLaunchJarPath());
+				File xuggleSrc = usesServer? new File(xuggleHome): new File(xuggleHome, "share/java/jars");
+				// log xuggle home jars
+				File[] xuggleJars = xuggleSrc.listFiles(xuggleFileFilter);
+				SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
+				String[] jarDates = new String[xuggleJars.length];
+				String[] jarSizes = new String[xuggleJars.length];
+				String fileData = "Xuggle home files: "; //$NON-NLS-1$
+				for (int i = xuggleJars.length-1; i >= 0; i--) {
+					jarDates[i] = " (modified " + sdf.format(xuggleJars[i].lastModified()); //$NON-NLS-1$ //$NON-NLS-2$
+					jarSizes[i] = ", size " + (xuggleJars[i].length() / 1024) + "kB) "; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+					if (i < xuggleJars.length-1)
+						fileData += ", "; //$NON-NLS-1$
+					fileData += xuggleJars[i].getName() + jarDates[i] + jarSizes[i]; //$NON-NLS-1$
+				}
+				// identify missing xuggle jars in xuggle home
+				outer: for (int i = 0; i < XUGGLE_JAR_NAMES.length; i++) {
+					for (int j = 0; j < xuggleJars.length; j++) {
+						if (xuggleJars[j].getName().startsWith(XUGGLE_JAR_NAMES[i]))
+							continue outer;
+					}
+					fileData += ", "+XUGGLE_JAR_NAMES[i] + " NOT FOUND";
+				}
+				OSPLog.config(fileData);
+	
+				// log codeBase jars
+				xuggleJars = new File(codeBase).listFiles(xuggleFileFilter);
+				jarDates = new String[xuggleJars.length];
+				jarSizes = new String[xuggleJars.length];
+				fileData = "Code base files: "; //$NON-NLS-1$
+				for (int i = xuggleJars.length-1; i >= 0; i--) {
+					jarDates[i] = " (modified " + sdf.format(xuggleJars[i].lastModified()); //$NON-NLS-1$ //$NON-NLS-2$
+					jarSizes[i] = ", size " + (xuggleJars[i].length() / 1024) + "kB) "; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+					if (i < xuggleJars.length-1)
+						fileData += ", "; //$NON-NLS-1$
+					fileData += xuggleJars[i].getName() + jarDates[i] + jarSizes[i]; //$NON-NLS-1$
+				}
+				// identify missing xuggle jars in codebase
+				outer: for (int i = 0; i < XUGGLE_JAR_NAMES.length; i++) {
+					for (int j = 0; j < xuggleJars.length; j++) {
+						if (xuggleJars[j].getName().startsWith(XUGGLE_JAR_NAMES[i]))
+							continue outer;
+					}
+					fileData += ", "+XUGGLE_JAR_NAMES[i] + " NOT FOUND";
+				}
+				OSPLog.config(fileData);
+			}
 
-		else { // xuggle not working
 			String[] diagnostic = getDiagnosticMessage(status, requester);
 			Box box = Box.createVerticalBox();
 			box.setBorder(BorderFactory.createEmptyBorder(0, 0, 10, 0));
 			for (String line : diagnostic) {
 				box.add(new JLabel(line));
 			}
-			boolean showPrefsQuestionForTracker = false;
-			if (status == 7 && "Tracker".equals(requester) && dialogOwner != null) { //$NON-NLS-1$
-				// wrong VM bitness: show Preferences dialog for Tracker if appropriate
-				if (OSPRuntime.isWindows()) {
-					Collection<File> jreDirs = JREFinder.getFinder().getJREs(32);
-					showPrefsQuestionForTracker = !jreDirs.isEmpty();
-				} else if (OSPRuntime.isMac) {
-					showPrefsQuestionForTracker = true;
-				}
-			}
-			boolean showCopyJarsQuestionForTracker = false;
-			if (status == 5 && REQUEST_TRACKER.equals(requester) && dialogOwner != null) { //$NON-NLS-1$
-				showCopyJarsQuestionForTracker = true;
-			}
-			if (showPrefsQuestionForTracker) {
-				box.add(new JLabel("  ")); //$NON-NLS-1$
-				String question = XuggleRes.getString("Xuggle.Dialog.AboutXuggle.ShowPrefs.Question"); //$NON-NLS-1$
-				box.add(new JLabel(question));
-
-				int response = JOptionPane.showConfirmDialog(dialogOwner, box,
-						XuggleRes.getString("Xuggle.Dialog.BadXuggle.Title"), //$NON-NLS-1$
-						JOptionPane.YES_NO_OPTION, JOptionPane.INFORMATION_MESSAGE);
-				if (response == JOptionPane.YES_OPTION) {
-					// call Tracker method by reflection
-					try {
-						Class<?> trackerClass = Class.forName("org.opensourcephysics.cabrillo.tracker.TFrame"); //$NON-NLS-1$
-						if (dialogOwner.getClass().equals(trackerClass)) {
-							Method m = trackerClass.getMethod("showPrefsDialog", String.class); //$NON-NLS-1$
-							m.invoke(dialogOwner, "runtime"); //$NON-NLS-1$
-						}
-					} catch (Exception e) {
-					}
-				}
-			} else if (showCopyJarsQuestionForTracker) {
-				box.add(new JLabel("  ")); //$NON-NLS-1$
-				String question = XuggleRes.getString("Xuggle.Dialog.AboutXuggle.CopyJars.Question"); //$NON-NLS-1$
-				box.add(new JLabel(question));
-
-				int response = JOptionPane.showConfirmDialog(dialogOwner, box,
-						XuggleRes.getString("Xuggle.Dialog.BadXuggle.Title"), //$NON-NLS-1$
-						JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
-				if (response == JOptionPane.YES_OPTION) {
-					String source = XML.forwardSlash(xuggleHome); //$NON-NLS-1$
-					if (!xuggleNames[0].contains("-server-"))
-						source += "/share/java/jars";
-					// copy jars to codebase directory
-					if (!TrackerStarter.copyXuggleJarsTo(codeBase, source)) {
-						JOptionPane.showMessageDialog(dialogOwner, "Unable to copy xuggle jars", "Copy Failure", //$NON-NLS-1$
-								JOptionPane.ERROR_MESSAGE);
-					}
-				}
-			} else {
-				JOptionPane.showMessageDialog(dialogOwner, box, XuggleRes.getString("Xuggle.Dialog.BadXuggle.Title"), //$NON-NLS-1$
+			JOptionPane.showMessageDialog(dialogOwner, box, XuggleRes.getString("Xuggle.Dialog.BadXuggle.Title"), //$NON-NLS-1$
 						JOptionPane.WARNING_MESSAGE);
-			}
 		}
-		}
-//		}
-
 	}
 
 	/**
@@ -297,10 +245,9 @@ public class DiagnosticsForXuggle extends Diagnostics {
 	 * @return the array of jar files found
 	 */
 	public static File[] getXuggleJarFiles(String dir) {
-		String[] xuggleNames = TrackerStarter.getXuggleJarNames(OSPRuntime.getLaunchJarPath());
-		File[] jarFiles = new File[xuggleNames.length];
+		File[] jarFiles = new File[XUGGLE_JAR_NAMES.length];
 		for (int i = 0; i < jarFiles.length; i++) {
-			String next = xuggleNames[i]+".jar";
+			String next = XUGGLE_JAR_NAMES[i]+".jar";
 			File file = new File(dir, next);
 			jarFiles[i] = file.exists() ? file : null;
 		}
@@ -351,10 +298,9 @@ public class DiagnosticsForXuggle extends Diagnostics {
 		// get xuggle home jars
 		boolean usesServer = TrackerStarter.usesXuggleServer(OSPRuntime.getLaunchJarPath());
 		File xuggleSrc = usesServer? new File(xuggleHome): new File(xuggleHome, "share/java/jars");
-		TrackerStarter.xuggleVersionIndex = usesServer? TrackerStarter.INDEX_XUGGLE_57: TrackerStarter.INDEX_XUGGLE_34;
 		boolean completeHome = false;
 		if (xuggleSrc.exists()) {
-			xuggleHomeJars = xuggleSrc.listFiles(TrackerStarter.xuggleFileFilter);
+			xuggleHomeJars = xuggleSrc.listFiles(xuggleFileFilter);
 			completeHome = xuggleHomeJars.length > 0 && xuggleHomeJars[0] != null;			
 		}
 //		for (int i = 1; i < xuggleHomeJars.length; i++) {
@@ -393,7 +339,6 @@ public class DiagnosticsForXuggle extends Diagnostics {
 			return new String[] { "OK" }; //$NON-NLS-1$
 
 		ArrayList<String> message = new ArrayList<String>();
-		String[] xuggleNames = TrackerStarter.getXuggleJarNames(OSPRuntime.getLaunchJarPath());
 		switch (status) {
 
 		case 1: // not installed (XUGGLE_HOME==null, missing xuggle jars in code base)
@@ -435,16 +380,14 @@ public class DiagnosticsForXuggle extends Diagnostics {
 
 		case 5: // XUGGLE_HOME OK, but xuggle jars missing from code base
 			String missingJars = ""; //$NON-NLS-1$
-			for (int i = 0; i < xuggleNames.length; i++) {
+			for (int i = 0; i < XUGGLE_JAR_NAMES.length; i++) {
 				if (codeBaseJars[i] == null) {
 					if (missingJars.length() > 1)
 						missingJars += ", "; //$NON-NLS-1$
-					missingJars += xuggleNames[i] + ".jar";
+					missingJars += XUGGLE_JAR_NAMES[i] + ".jar";
 				}
 			}
 			String source = XML.forwardSlash(xuggleHome); //$NON-NLS-1$
-			if (!xuggleNames[0].contains("-server-"))
-				source += "/share/java/jars";
 			message.add(XuggleRes.getString("Xuggle.Dialog.NeedJars.NotWorking.Message")); //$NON-NLS-1$
 			message.add(XuggleRes.getString("Xuggle.Dialog.NeedJars.Missing.Message")); //$NON-NLS-1$
 			message.add(" "); //$NON-NLS-1$
@@ -459,11 +402,11 @@ public class DiagnosticsForXuggle extends Diagnostics {
 
 		case 6: // XUGGLE_HOME OK, but mismatched xuggle versions in code base
 			missingJars = ""; //$NON-NLS-1$
-			for (int i = 0; i < xuggleNames.length; i++) {
+			for (int i = 0; i < XUGGLE_JAR_NAMES.length; i++) {
 				if (codeBaseJars[i] == null) {
 					if (missingJars.length() > 1)
 						missingJars += ", "; //$NON-NLS-1$
-					missingJars += xuggleNames[i];
+					missingJars += XUGGLE_JAR_NAMES[i];
 				}
 			}
 			source = XML.forwardSlash(xuggleHome); //$NON-NLS-1$
@@ -562,11 +505,9 @@ public class DiagnosticsForXuggle extends Diagnostics {
 		}
 
 		File[] jars = new File(xuggleHome).listFiles(new FileFilter() {
-
 			@Override
 			public boolean accept(File file) {
-				String[] xuggleNames = TrackerStarter.getXuggleJarNames(OSPRuntime.getLaunchJarPath());
-				return file.getName().startsWith(xuggleNames[0]);
+				return file.getName().equals(XUGGLE_JAR_NAMES[0]);
 			}				
 		});
 		if (jars.length > 0) {
