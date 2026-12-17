@@ -143,9 +143,7 @@ public class PrefsDialog extends JDialog {
 	protected JSpinner recentSizeSpinner, runSpinner;
 	protected JComboBox<String> lookFeelDropdown, languageDropdown, jreDropdown, trailLengthDropdown,
 			checkForUpgradeDropdown, versionDropdown, logLevelDropdown, fontSizeDropdown;
-//  protected JLabel xuggleVersionLabel;
 	protected JComboBox<Footprint> footprintDropdown;
-	protected JRadioButton vm32Button, vm64Button;
 	protected JRadioButton movieEngineButton, noEngineButton;
 	protected JRadioButton radiansButton, degreesButton;
 	protected JRadioButton scrubButton, zoomButton;
@@ -627,70 +625,19 @@ public class PrefsDialog extends JDialog {
 					} else if (jar != null && !jar.equals(Tracker.preferredTrackerJar)) {
 						Tracker.preferredTrackerJar = jar;
 					}
-					// determine if preferred tracker will use Xuggle 3.4 or Xuggle server
-					String jarName = jar == null ? "tracker.jar" : jar;
-					String jarHome = OSPRuntime.isMac ? codeBaseDir.getAbsolutePath() : Tracker.trackerHome;
-					String jarPath = XML.forwardSlash(new File(jarHome, jarName).getPath());
-					boolean usesServer = TrackerStarter.usesXuggleServer(jarPath);
-					int bitness = usesServer ? 64 : OSPRuntime.isWindows() ? 32 : 64;
-//					xuggleVersionLabel.setText(usesServer? "(uses Xuggle 5.7)": "(uses Xuggle 3.4)");
-					refreshJREDropdown(bitness);
 				}
 			});
 			versionSubPanel.add(versionDropdown);
-//			xuggleVersionLabel = new JLabel();	
-//			xuggleVersionLabel.setBorder(BorderFactory.createEmptyBorder(2, 10, 2, 2));
-//			versionSubPanel.add(xuggleVersionLabel);
+			
 			// jre subpanel
-//			JPanel jreSubPanel = new JPanel(new BorderLayout());
 			JPanel jreSubPanel = new JPanel();
 			box.add(jreSubPanel);
 			jreSubPanel.setBackground(color);
 			jreSubPanelBorder = BorderFactory.createTitledBorder(TrackerRes.getString("PrefsDialog.JRE.BorderTitle")); //$NON-NLS-1$
 			jreSubPanel.setBorder(BorderFactory.createCompoundBorder(etched, jreSubPanelBorder));
-
-			JPanel jreNorthPanel = new JPanel();
-			jreNorthPanel.setBackground(color);
-//			jreSubPanel.add(jreNorthPanel, BorderLayout.NORTH);
-			JPanel jreSouthPanel = new JPanel();
-			jreSouthPanel.setBackground(color);
-//			jreSubPanel.add(jreSouthPanel, BorderLayout.SOUTH);
-
-			int vmBitness = OSPRuntime.getVMBitness();
-			vm32Button = new JRadioButton();
-			vm32Button.setOpaque(false);
-			vm32Button.setBorder(BorderFactory.createEmptyBorder(2, 0, 2, 10));
-			vm32Button.setSelected(vmBitness == 32);
-			vm32Button.addItemListener(new ItemListener() {
-				@Override
-				public void itemStateChanged(ItemEvent e) {
-					if (!vm32Button.isSelected())
-						return;
-					if (OSPRuntime.isWindows()) {
-						refreshJREDropdown(32);
-					}
-				}
-			});
-			jreNorthPanel.add(vm32Button);
-
-			vm64Button = new JRadioButton();
-			vm64Button.setOpaque(false);
-			vm64Button.setBorder(BorderFactory.createEmptyBorder(2, 10, 2, 0));
-			vm64Button.setSelected(vmBitness == 64);
-			vm64Button.addItemListener(new ItemListener() {
-				@Override
-				public void itemStateChanged(ItemEvent e) {
-					if (!vm64Button.isSelected())
-						return;
-					refreshJREDropdown(64);
-				}
-			});
-//			jreNorthPanel.add(vm64Button);
-
 			jreDropdown = new JComboBox<String>();
-//			jreSouthPanel.add(jreDropdown);
 			jreSubPanel.add(jreDropdown);
-			refreshJREDropdown(vmBitness);
+			refreshJREDropdown(64);
 
 			// memory subpanel
 			JPanel memorySubPanel = new JPanel();
@@ -1471,11 +1418,6 @@ public class PrefsDialog extends JDialog {
 			}
 		});
 
-		// add VM buttons to buttongroups
-		buttonGroup = new ButtonGroup();
-		buttonGroup.add(vm32Button);
-		buttonGroup.add(vm64Button);
-
 		/** @j2sIgnore */ {
 			// add engine buttons to buttongroups
 			buttonGroup = new ButtonGroup();
@@ -1486,23 +1428,6 @@ public class PrefsDialog extends JDialog {
 			xuggleFastButton.setEnabled(movieEngineButton.isSelected());
 			xuggleSlowButton.setEnabled(movieEngineButton.isSelected());
 			xuggleErrorCheckbox.setEnabled(movieEngineButton.isSelected());
-			if (OSPRuntime.isWindows()) {
-				Runnable runner = new Runnable() {
-					@Override
-					public void run() {
-						vm32Button.setEnabled(!JREFinder.getFinder().getJREs(32).isEmpty());
-						vm64Button.setEnabled(!JREFinder.getFinder().getJREs(64).isEmpty());
-					}
-				};
-				new Thread(runner).start();
-			} else if (OSPRuntime.isLinux()) {
-				int bitness = OSPRuntime.getVMBitness();
-				vm32Button.setEnabled(bitness == 32);
-				vm64Button.setEnabled(bitness == 64);
-			} else if (OSPRuntime.isMac) {
-				vm32Button.setEnabled(false);
-				vm64Button.setEnabled(true);
-			}
 		}
 		refreshGUI();
 	}
@@ -1582,15 +1507,6 @@ public class PrefsDialog extends JDialog {
 		Tracker.preferredTrailLengthIndex = prevTrailLengthIndex;
 		ResourceLoader.setOSPCache(prevCache);
 		Tracker.checkForUpgradeInterval = prevUpgradeInterval;
-		/** @j2sIgnore */ {
-			// reset JRE dropdown to initial state
-			int vmBitness = OSPRuntime.getVMBitness();
-			if (vmBitness == 32) {
-				vm32Button.setSelected(true);
-			} else {
-				vm64Button.setSelected(true);
-			}
-		}
 	}
 
 	/**
@@ -1669,8 +1585,6 @@ public class PrefsDialog extends JDialog {
 			setCacheButton.setText(TrackerRes.getString("PrefsDialog.Button.SetCache")); //$NON-NLS-1$
 			saveButton.setText(TrackerRes.getString("ConfigInspector.Button.SaveAsDefault")); //$NON-NLS-1$
 			checkForUpgradeButton.setText(TrackerRes.getString("PrefsDialog.Button.CheckForUpgrade")); //$NON-NLS-1$
-			vm32Button.setText(TrackerRes.getString("PrefsDialog.Checkbox.32BitVM")); //$NON-NLS-1$
-			vm64Button.setText(TrackerRes.getString("PrefsDialog.Checkbox.64BitVM")); //$NON-NLS-1$
 			movieEngineButton.setText(TrackerRes.getString("PrefsDialog.Button.Xuggle")); //$NON-NLS-1$
 			noEngineButton.setText(TrackerRes.getString("PrefsDialog.Button.NoEngine")); //$NON-NLS-1$
 			xuggleFastButton.setText(TrackerRes.getString("PrefsDialog.Xuggle.Fast")); //$NON-NLS-1$
@@ -1764,13 +1678,6 @@ public class PrefsDialog extends JDialog {
 						}
 						jreDropdown.setSelectedItem(selectedItem);
 
-						if (vmBitness == 32 && relaunching) {
-							// check that not canceled by user
-							if (!"cancel".equals(vm32Button.getName())) { //$NON-NLS-1$
-								relaunching = false;
-								relaunchButton.doClick(0);
-							}
-						}
 					}
 				};
 				SwingUtilities.invokeLater(refresher);
@@ -2072,14 +1979,6 @@ public class PrefsDialog extends JDialog {
 			if (tabbedPane.getComponentAt(i) == tab)
 				tabbedPane.setTitleAt(i, title);
 		}
-	}
-
-	/**
-	 * Relaunches after changing preferred VM to 64-bit
-	 */
-	public void relaunch64Bit() {
-		relaunching = true;
-		vm64Button.setSelected(true); // also sets default video engine??
 	}
 
 	/**
