@@ -1032,17 +1032,19 @@ public class LineProfileStep extends Step {
 				// fill pixels array with pixel data
 				image.getRGB(0, 0);
 				image.getRaster().getDataElements(x0, y0, length, width, pixels);
-				boolean isOK = false;
-				for (int i = 0; i < npix; i++) {
-					if (pixels[i] != 0) {
-						isOK = true;
-						break;
+				if (OSPRuntime.isJS) {
+					boolean isOK = false;
+					for (int i = 0; i < npix; i++) {
+						if (pixels[i] != 0) {
+							isOK = true;
+							break;
+						}
 					}
-				}
-				if (!isOK) {
-					System.err.println("LineProfileStep image failed");
-					image.getRaster().getDataElements(x0, y0, length, width, pixels);
-					return null;
+					if (!isOK) {
+						System.err.println("LineProfileStep image failed");
+						image.getRaster().getDataElements(x0, y0, length, width, pixels);
+						return null;
+					}
 				}
 			// step along length of the line
 				for (int i = 0; i < length; i++) {
