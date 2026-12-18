@@ -1903,7 +1903,7 @@ public class TrackerIO extends VideoIO {
 				});
 	}
 
-	static class AsyncLoader extends OSPAsyncWorker implements TrackerMonitor, XMLControlElement.FrameDataAdjusterI {
+	static class AsyncLoader extends OSPAsyncWorker implements TrackerMonitor {
 
 		private final List<String> paths;
 		private final Integer existingPanelID;
@@ -2735,17 +2735,6 @@ public class TrackerIO extends VideoIO {
 
 		public void setLoader(Loader loader) {
 			this.loader = loader;
-		}
-
-		@Override
-		public Object[] adjustFrameData(Object[] data) {
-			int arrayOffset = panel().getPlayer().getVideoClip().frameShift;
-			if (arrayOffset > 0) {
-				if (arrayOffset >= data.length)
-					return null;
-				data = Arrays.copyOfRange(data, arrayOffset, data.length);
-			}
-			return data;
 		}
 
 	}
