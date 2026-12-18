@@ -198,13 +198,40 @@
 
 	<!--tracker_jar_javacv: copy bin and create tracker jar from temp directory-->
     <target name="tracker_jar_javacv" depends="copy_bin_for_tracker">
-		<manifest file="${temp}/meta-inf/TRACKER.mf">
-			<attribute name="Built-By" value="${author}"/>
-			<attribute name="Build-Date" value="${buildtime.isoformat}"/>
-			<attribute name="Main-Class" value="org.opensourcephysics.cabrillo.tracker.Tracker"/>
-			<attribute name="Class-Path" value=". JavaCV/javacv.jar JavaCV/javacpp.jar JavaCV/opencv-windows-x86_64.jar JavaCV/ffmpeg-windows-x86_64.jar JavaCV/javacpp-windows-x86_64.jar JavaCV/ffmpeg.jar JavaCV/opencv.jar xuggle-xuggler-server-all.jar"/>
-			<attribute name="permissions" value="all-permissions"/>
-		</manifest >
+    	<filelist id="tracker.classpath.files" dir=".">
+    	    <file name="."/>
+    	    <file name="JavaCV/javacv.jar"/>
+    	    <file name="JavaCV/javacpp.jar"/>
+    	    <file name="JavaCV/ffmpeg.jar"/>
+    	    <file name="JavaCV/opencv.jar"/>
+    	    <file name="JavaCV/openblas.jar"/>
+    	    <file name="JavaCV/opencv-windows-x86_64.jar"/>
+    	    <file name="JavaCV/ffmpeg-windows-x86_64.jar"/>
+    	    <file name="JavaCV/javacpp-windows-x86_64.jar"/>
+    	    <file name="JavaCV/opencv-macosx-x86_64.jar"/>
+    	    <file name="JavaCV/ffmpeg-macosx-x86_64.jar"/>
+    	    <file name="JavaCV/javacpp-macosx-x86_64.jar"/>
+    	    <file name="JavaCV/openblas-macosx-x86_64.jar"/>
+    	    <file name="JavaCV/opencv-macosx-arm64.jar"/>
+    	    <file name="JavaCV/ffmpeg-macosx-arm64.jar"/>
+    	    <file name="JavaCV/javacpp-macosx-arm64.jar"/>
+    	    <file name="JavaCV/openblas-macosx-arm64.jar"/>
+    	    <file name="xuggle-xuggler-server-all.jar"/>
+    	</filelist>
+
+    	<pathconvert property="tracker.manifest.classpath" pathsep=" ">
+    	    <filelist refid="tracker.classpath.files"/>
+    	    <globmapper from="${basedir}/*" to="*" handledirsep="true"/>
+    	</pathconvert>
+
+    	<manifest file="${temp}/meta-inf/TRACKER.mf">
+    	    <attribute name="Built-By" value="${author}"/>
+    	    <attribute name="Build-Date" value="${buildtime.isoformat}"/>
+    	    <attribute name="Main-Class" value="org.opensourcephysics.cabrillo.tracker.Tracker"/>
+    	    <attribute name="Class-Path" value="${tracker.manifest.classpath}"/>
+    	    <attribute name="permissions" value="all-permissions"/>
+    	</manifest>
+    	
 		<jar jarfile="${output}/tracker.jar" basedir="${temp}" manifest="${temp}/meta-inf/TRACKER.mf" 
 			includes="
 			**/epsgraphics/,
