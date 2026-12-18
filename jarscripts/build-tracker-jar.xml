@@ -202,7 +202,25 @@
 			<attribute name="Built-By" value="${author}"/>
 			<attribute name="Build-Date" value="${buildtime.isoformat}"/>
 			<attribute name="Main-Class" value="org.opensourcephysics.cabrillo.tracker.Tracker"/>
-			<attribute name="Class-Path" value=". JavaCV/javacv.jar JavaCV/javacpp.jar JavaCV/opencv-windows-x86_64.jar JavaCV/ffmpeg-windows-x86_64.jar JavaCV/javacpp-windows-x86_64.jar JavaCV/ffmpeg.jar JavaCV/opencv.jar xuggle-xuggler-server-all.jar"/>
+	        <attribute name="Class-Path" value="
+	            .
+	            JavaCV/javacv.jar
+	            JavaCV/javacpp.jar
+	            JavaCV/ffmpeg.jar
+	            JavaCV/opencv.jar
+	            JavaCV/openblas.jar
+	            JavaCV/opencv-windows-x86_64.jar
+	            JavaCV/ffmpeg-windows-x86_64.jar
+	            JavaCV/javacpp-windows-x86_64.jar
+	            JavaCV/opencv-macosx-x86_64.jar
+	            JavaCV/ffmpeg-macosx-x86_64.jar
+	            JavaCV/javacpp-macosx-x86_64.jar
+	            JavaCV/openblas-macosx-x86_64.jar
+	            JavaCV/opencv-macosx-arm64.jar
+	            JavaCV/ffmpeg-macosx-arm64.jar
+	            JavaCV/javacpp-macosx-arm64.jar
+	            JavaCV/openblas-macosx-arm64.jar
+	            xuggle-xuggler-server-all.jar"/>
 			<attribute name="permissions" value="all-permissions"/>
 		</manifest >
 		<jar jarfile="${output}/tracker.jar" basedir="${temp}" manifest="${temp}/meta-inf/TRACKER.mf" 
