@@ -988,7 +988,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 			popup.add(fileMenu);
 			for (String next : panel.supplementalFilePaths) {
 				String title = XML.getName(next);
-				String path = ResourceLoader.getNonURIPath(next);
+				String path = ResourceLoader.getNonURIPath(next, null);
 				JMenuItem item = new JMenuItem(title);
 				fileMenu.add(item);
 				item.setActionCommand(path);
