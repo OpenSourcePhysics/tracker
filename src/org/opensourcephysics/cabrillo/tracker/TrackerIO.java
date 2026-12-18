@@ -1101,7 +1101,7 @@ public class TrackerIO extends VideoIO {
 
 		} else {
 			// JavaScript needs this to be a local path, probably /TEMP/
-			success = ResourceLoader.copyAllFiles(new File(ResourceLoader.getNonURIPath(source)), file);
+			success = ResourceLoader.copyAllFiles(new File(ResourceLoader.getNonURIPath(source, null)), file);
 		}
 		if (!success)
 			return null;
@@ -1771,7 +1771,7 @@ public class TrackerIO extends VideoIO {
 					// found an HTML file, so add it to the map
 					String urlPath = res.getURL().toExternalForm();
 					if (OSPRuntime.unzipFiles) {
-						String zipPath = ResourceLoader.getNonURIPath(res.getAbsolutePath());
+						String zipPath = ResourceLoader.getNonURIPath(res.getAbsolutePath(), null);
 						int n = zipPath.indexOf("!/"); //$NON-NLS-1$
 						// extract files from jar, zip or trz files into temp directory
 						if (n > 0) {
@@ -1999,7 +1999,7 @@ public class TrackerIO extends VideoIO {
 			isffmpegError = false;
 			theFrame = frame;
 			// prevent circular references when loading tabsets
-			nonURIPath = ResourceLoader.getNonURIPath(path);
+			nonURIPath = ResourceLoader.getNonURIPath(path, null);
 			if (rawPath.startsWith("//") && nonURIPath.startsWith("/") && !nonURIPath.startsWith("//")) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 				nonURIPath = "/" + nonURIPath; //$NON-NLS-1$
 			if (frame != null && frame.loadedFiles.contains(nonURIPath)) {
@@ -2111,7 +2111,7 @@ public class TrackerIO extends VideoIO {
 				return !control.failedToRead();
 			if (control.failedToRead()) {
 				JOptionPane.showMessageDialog(frame, MediaRes.getString("VideoIO.Dialog.BadFile.Message") + //$NON-NLS-1$
-						(OSPRuntime.isJS ? path : ResourceLoader.getNonURIPath(path)));
+						(OSPRuntime.isJS ? path : ResourceLoader.getNonURIPath(path, null)));
 			} else {
 				JOptionPane.showMessageDialog(frame, "\"" + XML.getName(path) + "\" " + //$NON-NLS-1$ //$NON-NLS-2$
 						MediaRes.getString("VideoIO.Dialog.XMLMismatch.Message"), //$NON-NLS-1$
@@ -2242,7 +2242,7 @@ public class TrackerIO extends VideoIO {
 		private int loadTRZ(int progress) {
 			Map<String, String> pageViewTabs = new HashMap<String, String>();
 			// pageView tabs that display html files
-			String name = XML.getName(ResourceLoader.getNonURIPath(path));
+			String name = XML.getName(ResourceLoader.getNonURIPath(path, null));
 			// download web files to OSP cache
 			boolean isWebPath = ResourceLoader.isHTTP(path);
 			if (isWebPath) {
@@ -2430,7 +2430,7 @@ public class TrackerIO extends VideoIO {
 			}
 			if (ResourceLoader.isJarZipTrz(xmlPath, true)) {
 				String parent = xmlPath.substring(0, xmlPath.indexOf("!")); //$NON-NLS-1$
-				parent = ResourceLoader.getNonURIPath(parent); // strip protocol
+				parent = ResourceLoader.getNonURIPath(parent, null); // strip protocol
 				String parentName = XML.stripExtension(XML.getName(parent));
 				String fileName = XML.getName(xmlPath);
 				String tabName = XML.stripExtension(fileName);
@@ -2459,7 +2459,7 @@ public class TrackerIO extends VideoIO {
 			} else {
 				trackerPanel.defaultFileName = XML.getName(path);
 				trackerPanel.openedFromPath = path;
-				trackerPanel.setDataFile(new File(ResourceLoader.getNonURIPath(path)));
+				trackerPanel.setDataFile(new File(ResourceLoader.getNonURIPath(path, null)));
 			}
 
 			if (isCanceled()) {
@@ -2517,7 +2517,7 @@ public class TrackerIO extends VideoIO {
 					return PROGRESS_COMPLETE;
 				// download web videos to the OSP cache
 				if (ResourceLoader.isHTTP(path)) {
-					String name = ResourceLoader.getNonURIPath(XML.getName(path));
+					String name = ResourceLoader.getNonURIPath(XML.getName(path), null);
 					File localFile = ResourceLoader.downloadToOSPCache(path, name, false);
 					if (localFile != null) {
 						// this retains spaces in local file path
@@ -2580,7 +2580,7 @@ public class TrackerIO extends VideoIO {
 			int n = thePath.indexOf("!/");
 			if (n > 0)
 				thePath = thePath.substring(0, n);
-			Tracker.addRecent(ResourceLoader.getNonURIPath(thePath), false); // add at beginning
+			Tracker.addRecent(ResourceLoader.getNonURIPath(thePath, null), false); // add at beginning
 			return PROGRESS_COMPLETE;
 		}
 
@@ -2649,7 +2649,7 @@ public class TrackerIO extends VideoIO {
 				TrackerPanel trackerPanel = panel();
 				frame.setFrameBlocker(false, trackerPanel);
 				if (xmlPath0 != null && !ResourceLoader.isJarZipTrz(xmlPath0, true)) { // $NON-NLS-1$
-					Tracker.addRecent(ResourceLoader.getNonURIPath(XML.forwardSlash(xmlPath0)), false); // add at
+					Tracker.addRecent(ResourceLoader.getNonURIPath(XML.forwardSlash(xmlPath0), null), false); // add at
 																										// beginning
 				}
 

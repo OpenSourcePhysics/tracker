@@ -163,7 +163,7 @@ public class PropertiesDialog extends JDialog {
 			tabbedPane.addTab(TrackerRes.getString("PropertiesDialog.Tab.TrackerFile"), trkPanel); //$NON-NLS-1$
 			trkProps.add(TrackerRes.getString("TActions.Dialog.AboutVideo.Name")); //$NON-NLS-1$
 			trkProps.add(TrackerRes.getString("TActions.Dialog.AboutVideo.Path")); //$NON-NLS-1$
-			path = ResourceLoader.getNonURIPath(path);
+			path = ResourceLoader.getNonURIPath(path, null);
 			trkValues.add(name);
 			trkValues.add(path);
 			trkTable = new JTable(model);
@@ -210,7 +210,7 @@ public class PropertiesDialog extends JDialog {
 			name = (video == null ? null : XML.getName((String) video.getProperty("name"))); //$NON-NLS-1$
 			path = clip.getVideoPath();
 			path = XML.forwardSlash(path);
-			path = ResourceLoader.getNonURIPath(path);
+			path = ResourceLoader.getNonURIPath(path, null);
 			String type = null;
 			String size = null;
 			String length = null;
