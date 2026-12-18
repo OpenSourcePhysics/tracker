@@ -159,16 +159,6 @@ public class TrackerIO extends VideoIO {
 	protected static PropertyChangeListener ffmpegListener;
 	private static boolean loadInSeparateThread = true;
 
-//	public static boolean isLoadInSeparateThread() {
-//		return loadInSeparateThread;
-//	}
-//
-// BH 2020.11.21 was from TFrame.Loader, but it is better to always use a separate thread.
-//	public static void setLoadInSeparateThread(String why, boolean b) {
-//	  loadInSeparateThread = b;
-//	  OSPLog.debug("TrackerIO set loading " + loadInSeparateThread + " for " + why);
-//	}
-
 	private static Set<TrackerMonitor> monitors = new HashSet<>();
 	protected static double defaultBadFrameTolerance = 0.2;
 	protected static boolean dataCopiedToClipboard;
@@ -279,10 +269,6 @@ public class TrackerIO extends VideoIO {
 			}
 
 		};
-//		delimiters.put(TrackerRes.getString("TrackerIO.Delimiter.Tab"), TAB); //$NON-NLS-1$
-//		delimiters.put(TrackerRes.getString("TrackerIO.Delimiter.Space"), SPACE); //$NON-NLS-1$
-//		delimiters.put(TrackerRes.getString("TrackerIO.Delimiter.Comma"), COMMA); //$NON-NLS-1$
-//		delimiters.put(TrackerRes.getString("TrackerIO.Delimiter.Semicolon"), SEMICOLON); //$NON-NLS-1$
 	}
 
 	protected static TreeSet<String> videoFormatDescriptions // alphabetical
@@ -302,9 +288,6 @@ public class TrackerIO extends VideoIO {
 	public static final int PROGRESS_TOOLBAR_AND_COORD_READY = PROGRESS_VIDEO_READY + 10; // 90
 	public static final int PROGRESS_TRACKS_ADDED = PROGRESS_VIDEO_READY + 12; // 92
 	public static final int PROGRESS_TRACKS_INITIALIZED = PROGRESS_VIDEO_READY + 15; // 95
-	// BH unnec. public static final int PROGRESS_PENCIL_DRAWINGS_READY =
-	// PROGRESS_VIDEO_READY + 19; // 99
-	// public static final int PROGRESS_COMPLETE = 100; See VideoIO
 
 	/**
 	 * private constructor to prevent instantiation
@@ -734,7 +717,6 @@ public class TrackerIO extends VideoIO {
 			for (int j = 0; j < nf; j++) {
 				final File file = fileList.get(j);
 				OSPRuntime.cacheJSFile(file, true);
-				// OSPLog.debug("file to load: " + file.getAbsolutePath()); //$NON-NLS-1$
 				// load a new tab unless file is video or delimited text
 				// and there is a trackerPanel to import it
 				if (!haveOneVideo && !haveOneData) {
@@ -777,13 +759,6 @@ public class TrackerIO extends VideoIO {
 						run("TFrame.loadFiles", runner);
 					}
 				}
-//				else {
-//					// else inform user that file is not acceptable
-//					JOptionPane.showMessageDialog(this, "\"" + file.getName() + "\" " //$NON-NLS-1$ //$NON-NLS-2$
-//							+ TrackerRes.getString("FileDropHandler.Dialog.BadFile.Message"), //$NON-NLS-1$
-//							TrackerRes.getString("FileDropHandler.Dialog.BadFile.Title"), //$NON-NLS-1$
-//							JOptionPane.WARNING_MESSAGE);
-//				}
 			}
 		} catch (Exception e) {
 			return false;
@@ -808,10 +783,6 @@ public class TrackerIO extends VideoIO {
 	 * @param whenDone to do when completed, or null
 	 */
 	public static void openFileFromDialog(File file, TFrame frame, Runnable whenDone) {
-		// TFrame.doOpenFileFromDialog()
-		// TFrame.doOpenExportedAndUpdateLibrary (Java only)
-		// ExportVideoDialog (Java only)
-		// OSPLog.debug("TrackerIO openTabFileAsync " + file); //$NON-NLS-1$
 		if (file == null) {
 			getChooserFilesAsync(frame, "open", (files) -> {
 				File f = null;
@@ -822,9 +793,6 @@ public class TrackerIO extends VideoIO {
 					frame.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
 					OSPLog.finer("no file to open"); //$NON-NLS-1$
 				} else {
-//						if (!frame.haveContent()) {
-//							frame.removeTabNow(0);
-//						}
 					openFiles(frame, listOf(f), whenDone);
 				}
 				return null;
@@ -852,16 +820,10 @@ public class TrackerIO extends VideoIO {
 			if (next != null && !next.contains("/OSP/Cache/") && trzFileFilter.accept(new File(next), false))
 				paths.add(next);
 		}
-//		String path = (files.size() == 1 ? files.get(0) : null);
-//		if (path != null && (path.contains("/OSP/Cache/") || !trzFileFilter.accept(new File(path), false)))
-//			path = null;
-//		String path0 = path;
 		startLoading(files, null, frame, false, () -> {
 			for (int i = 0; i < paths.size(); i++) {
 				addToLibrary(frame, paths.get(i));
 			}
-//			if (path0 != null)
-//				addToLibrary(frame, path0);
 		});
 	}
 
@@ -903,21 +865,6 @@ public class TrackerIO extends VideoIO {
 		return loader;
 	}
 
-//
-//	/**
-//	 * Loads data or a video from a specified url into a new TrackerPanel.
-//	 *
-//	 * @param url   the url to be loaded
-//	 * @param frame the frame for the TrackerPanel
-//	 */
-//	public static void open(URL url, TFrame frame) {
-//		if (url != null) {
-//			String path = url.toExternalForm();
-//			OSPLog.debug("TrackerIO opening URL"); //$NON-NLS-1$
-//			openAsync(path, frame, null);
-//		}
-//	}
-
 	/**
 	 * Called by open-addToLibrary, importVideo, openAllCollection,
 	 * openTabFileAsyncFinally
@@ -939,22 +886,9 @@ public class TrackerIO extends VideoIO {
 		}
 	}
 
-//	/**
-//	 * Loads data or a video from a specified path into a new TrackerPanel.
-//	 *
-//	 * @param path  the path
-//	 * @param frame the frame for the TrackerPanel
-//	 */
-//	public static void open(String path, TFrame frame) {
-//		openAsync(path, frame, null);
-//	}
-
 	public static AsyncLoader openURL(String path, TFrame frame, Runnable whenDone) {
-		// TFrame.doOpenURL
-//		OSPRuntime.beep("TrackerIO loading " + path);
 		if (frame != null)
 			frame.loadedFiles.clear();
-		// OSPLog.debug("TrackerIO open " + path); //$NON-NLS-1$
 		return startLoading(listOf(path), null, frame, false, () -> {
 			if (frame != null && trzFileFilter.accept(new File(path), false) && !ResourceLoader.isHTTP(path)
 					&& !path.contains("/OSP/Cache/")) {
@@ -978,15 +912,6 @@ public class TrackerIO extends VideoIO {
 			return null;
 		}
 		frame.loadedFiles.clear();
-// BH I may have disabled this for testing only.
-//		Runnable whenDone = (trzPath != null ? () -> {
-//				TFrame.repaintT(frame);
-//				if (!trzPath.contains("/OSP/Cache/") && !ResourceLoader.isHTTP(trzPath)) {
-//					OSPLog.debug("TrackerIO adding to library " + trzPath); //$NON-NLS-1$
-//					addToLibrary(frame, trzPath);
-//				}
-//			} : null); // BH Q: Could be null_runable ? better: add whenDone to this method?
-
 		// open in separate background thread if flagged
 		// from TFrame.openLibaryResource
 		return startLoading(uriPaths, null, frame, true, whenDone, true);
@@ -997,7 +922,6 @@ public class TrackerIO extends VideoIO {
 		// BH! Q: this was effectively TRUE -- "any directory is OK" why?
 
 		if (!OSPRuntime.autoAddLibrary) {
-			// OSPLog.debug("skipping TrackerIO addToLibrary " + path); //$NON-NLS-1$
 			return;
 		}
 
@@ -1117,11 +1041,6 @@ public class TrackerIO extends VideoIO {
 			String targetDir = XML.forwardSlash(file.getParent());
 			String[] paths = (isImageVideo ? ((ImageVideo) video).getValidPaths() : new String[video.getFrameCount()]);
 			// check for zipped image video
-			// BH -- I don't think we do this anymore; these are saved as resources instead
-//			if (paths.length > 0 && paths[0] != null && paths[0].contains("!")) {
-//				String zipPath = paths[0].substring(0, paths[0].indexOf("!"));
-//				paths = new String[] { zipPath };
-//			}
 			name = file.getName();
 			String[] targets = ImageVideoRecorder.getFileNames(name, paths.length,
 					isImageVideo ? XML.getExtension(name) : "png");
@@ -1221,39 +1140,7 @@ public class TrackerIO extends VideoIO {
 			}
 
 		});
-//    File[] files = getChooserFiles("open video"); //$NON-NLS-1$
-//    if (files==null || files.length==0) {
-//      return;
-//    }
-//    // open in separate background thread if flagged
-//    File theFile = files[0];
-//    Runnable importVideoRunner = new Runnable() {
-//			public void run() {
-//				TrackerIO.importVideo(theFile, trackerPanel, null);
-//				OSPLog.debug("TrackerIO completed importing file " + theFile); //$NON-NLS-1$
-//			}
-//	    };
-//    if (loadInSeparateThread) {
-//      Thread importVideoOpener = new Thread(importVideoRunner);
-//      importVideoOpener.setName("importVideo");
-//      
-//      importVideoOpener.setPriority(Thread.NORM_PRIORITY);
-//      importVideoOpener.setDaemon(true);
-//      importVideoOpener.start(); 
-//    }
-//    else importVideoRunner.run();
 	}
-
-//	/**
-//	 * Imports a video file to the specified tracker panel.
-//	 *
-//	 * @param file         the video file
-//	 * @param trackerPanel the tracker panel
-//	 * @param vidType      the preferred video type (may be null)
-//	 */
-//	public static void importVideo(File file, TrackerPanel trackerPanel, VideoType vidType, Runnable whenDone) {
-//		importVideo(XML.getAbsolutePath(file), trackerPanel, vidType, whenDone);
-//	}
 
 	public static void importVideo(String path, TrackerPanel trackerPanel, Runnable whenDone) {
 		// OSPLog.debug("TrackerIO importing file: " + path); //$NON-NLS-1$
@@ -1815,10 +1702,6 @@ public class TrackerIO extends VideoIO {
 
 	private static FileFilter videoFilter;
 
-//	public static boolean haveVideo(List<File> files) {
-//		return (files != null && files.size() == 1 && isVideo(files.get(0)));
-//	}
-
 	/**
 	 * Returns true if the specified file is an image.
 	 * 
@@ -2047,7 +1930,6 @@ public class TrackerIO extends VideoIO {
 		private int type = TYPE_UNK;
 		private int frameCount;
 		private String name;
-//		private String title; // BH TODO
 		private String xmlPath, xmlPath0;
 		private Runnable whenDone;
 		private boolean fromLibrary;
@@ -2055,7 +1937,6 @@ public class TrackerIO extends VideoIO {
 		private Set<Integer> panelList = new HashSet<>();
 
 		private boolean hasLibrary;
-//		private MonitorDialog monitorDialog;
 		private Loader loader;
 		private int videoCount;
 		private boolean ignoreLowMemory;
@@ -2085,8 +1966,6 @@ public class TrackerIO extends VideoIO {
 				Runnable whenDone) {
 			super(frame, "Loading " + XML.getName(paths.get(0)), (frame == null || whenDone == null ? 0 : 10),
 					PROGRESS_LOAD_INIT, PROGRESS_COMPLETE);
-//			progressMonitor.setMillisToDecideToPopup(OSPRuntime.isJS? 1000: 1000);
-//			progressMonitor.setMillisToPopup(0);
 			if (whenDone != null && frame != null) {
 				frame.setFrameBlocker(true, null);
 			}
@@ -2099,9 +1978,6 @@ public class TrackerIO extends VideoIO {
 			this.hasLibrary = hasLibrary;
 			this.whenDone = whenDone;
 			monitors.add(this);
-			// OSPLog.debug(Performance.timeCheckStr("TrackerIO.asyncLoad start " + paths,
-			// Performance.TIME_MARK));
-//			t0 = Performance.now(0);
 		}
 
 		@Override
@@ -2119,7 +1995,6 @@ public class TrackerIO extends VideoIO {
 			frameCount = 0;
 			control = null;
 			rawPath = path;
-//			OSPLog.debug("TrackerIO.AsyncLoader: " + path);			
 			path = ResourceLoader.getURIPath(path);
 			isffmpegError = false;
 			theFrame = frame;
@@ -2128,15 +2003,16 @@ public class TrackerIO extends VideoIO {
 			if (rawPath.startsWith("//") && nonURIPath.startsWith("/") && !nonURIPath.startsWith("//")) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 				nonURIPath = "/" + nonURIPath; //$NON-NLS-1$
 			if (frame != null && frame.loadedFiles.contains(nonURIPath)) {
-//				OSPLog.debug("TrackerIO path already loaded " + nonURIPath); //$NON-NLS-1$
 				return false;
 			}
 			if (frame != null)
 				frame.loadedFiles.add(nonURIPath);
 			if (!ResourceLoader.isHTTP(path)) {
+				// Cannot load local path containing "&"
 				if (path.contains("&")) {
-					new AsyncDialog().showMessageDialog(null, 
-							TrackerRes.getString("ZipResourceDialog.Dialog.BadFileName.Message") + " \n\"&\"" , //$NON-NLS-1$ //$NON-NLS-2$
+					new AsyncDialog().showMessageDialog(frame, 
+							TrackerRes.getString("ZipResourceDialog.Dialog.BadFileName.Message") + " \n"
+									+ path, //$NON-NLS-1$ //$NON-NLS-2$
 							TrackerRes.getString("ZipResourceDialog.Dialog.BadFileName.Title"), //$NON-NLS-1$
 							JOptionPane.WARNING_MESSAGE, (ev) -> {
 							});
@@ -2235,7 +2111,7 @@ public class TrackerIO extends VideoIO {
 				return !control.failedToRead();
 			if (control.failedToRead()) {
 				JOptionPane.showMessageDialog(frame, MediaRes.getString("VideoIO.Dialog.BadFile.Message") + //$NON-NLS-1$
-						ResourceLoader.getNonURIPath(path));
+						(OSPRuntime.isJS ? path : ResourceLoader.getNonURIPath(path)));
 			} else {
 				JOptionPane.showMessageDialog(frame, "\"" + XML.getName(path) + "\" " + //$NON-NLS-1$ //$NON-NLS-2$
 						MediaRes.getString("VideoIO.Dialog.XMLMismatch.Message"), //$NON-NLS-1$
@@ -2261,14 +2137,6 @@ public class TrackerIO extends VideoIO {
 				cancelAsync();
 				return PROGRESS_COMPLETE;
 			}
-//			try {
-//				Thread.sleep(100);
-//			} catch (InterruptedException e) {
-//				// TODO Auto-generated catch block
-//				e.printStackTrace();
-//			}
-//			OSPLog.debug(Performance.timeCheckStr("TrackerIO.asyncLoad " + type + " start " + progress + " " + paths,
-//					Performance.TIME_MARK));
 			// type is set in setupLoader, from initAsync()
 			switch (type) {
 			case TYPE_FRAME:
@@ -2296,8 +2164,6 @@ public class TrackerIO extends VideoIO {
 			default:
 				return PROGRESS_COMPLETE;
 			}
-//			OSPLog.debug(Performance.timeCheckStr("TrackerIO.asyncLoad " + type + " end " + progress + " " + path,
-//					Performance.TIME_MARK));
 			if (progress == PROGRESS_COMPLETE) {
 				if (paths.size() > 0) {
 					path = paths.remove(0);
@@ -2345,8 +2211,6 @@ public class TrackerIO extends VideoIO {
 
 		private int loadFrame(int progress) {
 			// loadObject will initiate its own loader.
-
-//			Tracker.addRecent(ResourceLoader.getNonURIPath(XML.forwardSlash(rawPath)), false); // add at beginning
 			if (frame != null)
 				frame.whenObjectLoadingComplete = new Function<List<String>, Void>() {
 
@@ -2367,7 +2231,6 @@ public class TrackerIO extends VideoIO {
 
 							};
 						}
-//					TMenuBar.refreshMenus(frame.getSelectedPanel(), TMenuBar.REFRESH_TRACKERIO_OPENFRAME);
 						return null;
 					}
 
@@ -2435,7 +2298,6 @@ public class TrackerIO extends VideoIO {
 				// collect other files in top directory except thumbnails and videos
 				else if (next.indexOf("thumbnail") == -1 && next.indexOf("/") == -1 && !isKnownVideoExtension(next)) { // $NON-NLS-1$
 																														// //$NON-NLS-2$
-					// String s = ResourceLoader.getURIPath(path + "!/" + next); //$NON-NLS-1$
 					otherFiles.add(next);
 				}
 			}
@@ -2447,14 +2309,6 @@ public class TrackerIO extends VideoIO {
 						JOptionPane.WARNING_MESSAGE);
 				return PROGRESS_COMPLETE;
 			}
-//			if (trkFiles.isEmpty() && pdfFiles.isEmpty() && htmlFiles.isEmpty() && otherFiles.isEmpty()) {
-//				String s = TrackerRes.getString("TFrame.Dialog.LibraryError.Message"); //$NON-NLS-1$
-//				JOptionPane.showMessageDialog(frame, s + " \"" + name + "\".", //$NON-NLS-1$ //$NON-NLS-2$
-//						TrackerRes.getString("TFrame.Dialog.LibraryError.Title"), //$NON-NLS-1$
-//						JOptionPane.WARNING_MESSAGE);
-//				return PROGRESS_COMPLETE;
-//			}
-
 			// find page view filenames in TrackerPanel xmlControls
 			// also look for trk for TFrame
 			boolean haveHTML = !htmlFiles.isEmpty();
@@ -2535,7 +2389,6 @@ public class TrackerIO extends VideoIO {
 			// load trk files into Tracker
 			if (!isCanceled()) {
 				// add path to recent files
-//				if (path0.equals(nonURIPath))
 				if (path.equals(nonURIPath))
 					Tracker.addRecent(nonURIPath, false); // add at beginning
 				paths.addAll(trkFiles);
@@ -2552,7 +2405,6 @@ public class TrackerIO extends VideoIO {
 		}
 
 		private int loadTRK(int progress) {
-			//System.out.println("TrackerIO progress " + progress + " " + panelID);
 			panelList.add(panelID);
 			TrackerPanel trackerPanel = panel();
 			if (loader != null && loader.control == control) {
@@ -2644,10 +2496,8 @@ public class TrackerIO extends VideoIO {
 		}
 		
 		void checkDone(boolean b) {
-//			if (b == (panel().getVideo() instanceof AsyncVideoI)) {
 			if (panelList.size() == 0 && paths.size() == 0)
 				doneLoading();
-//			}
 		}
 
 		private int loadData(int progress) {
@@ -2665,8 +2515,6 @@ public class TrackerIO extends VideoIO {
 				// check for unsupported MP4 videos
 				if (!checkMP4(path, panel()))
 					return PROGRESS_COMPLETE;
-				// trackerPanel.setTFrame(frame);
-				// OSPLog.debug("TrackerIO opening video path " + path); //$NON-NLS-1$
 				// download web videos to the OSP cache
 				if (ResourceLoader.isHTTP(path)) {
 					String name = ResourceLoader.getNonURIPath(XML.getName(path));
@@ -2744,7 +2592,6 @@ public class TrackerIO extends VideoIO {
 				if (tab < 0)
 					frame.addTabFromLoader(trackerPanel);
 			}
-			// BH ?? TMenuBar.refreshMenus(trackerPanel, TMenuBar.REFRESH_BEFORESETVIDEO);
 			trackerPanel.setVideo(video);
 			// panel is changed if video imported into existing trackerPanel
 			panelChanged = (trackerPanel.getID() == existingPanelID);
@@ -2791,9 +2638,6 @@ public class TrackerIO extends VideoIO {
 		 */
 		public void finalized(TrackerPanel trackerPanel) {
 			panelList.remove(trackerPanel.getID());
-//			if (panelList.size() == 0 && paths.size() == 0 && trackerPanel.getVideo() instanceof AsyncVideoI) {
-//				();
-//			}
 		}
 
 		private void doneLoading() {
@@ -2814,18 +2658,14 @@ public class TrackerIO extends VideoIO {
 				switch (type) {
 				case TYPE_VIDEO:
 					trackerPanel.changed = panelChanged;
-					// fall through
+					//$FALL-THROUGH$
 				case TYPE_TRK:
 					frame.clearHoldPainting();
 					trackerPanel.notifyLoadingComplete();
 					frame.refresh();
-//				TFrame.repaintT(trackerPanel);
-
+					break;
 				}
 			}
-//			OSPLog.debug(Performance.timeCheckStr("TrackerIO.asyncLoad done " + path, Performance.TIME_MARK));
-//			OSPLog.debug("!!! " + Performance.now(t0) + " AyncLoad " + path);
-
 			if (whenDone == null) {
 			} else {
 				SwingUtilities.invokeLater(() -> {
@@ -2874,7 +2714,6 @@ public class TrackerIO extends VideoIO {
 		@Override
 		public void setTitle(String title) {
 			// unused
-//			this.title = title;
 		}
 
 		public TFrame getFrame() {
