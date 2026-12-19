@@ -83,9 +83,6 @@ import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.filechooser.FileFilter;
 
-import swingjs.api.js.DOMNode;
-import swingjs.api.js.DOMNode.JQuery.JQueryObject;
-
 import org.opensourcephysics.cabrillo.tracker.TrackerPanel.Loader;
 import org.opensourcephysics.controls.ListChooser;
 import org.opensourcephysics.controls.OSPLog;
@@ -113,7 +110,7 @@ import org.opensourcephysics.media.core.VideoIO;
 import org.opensourcephysics.media.core.VideoRecorder;
 import org.opensourcephysics.media.core.VideoType;
 import org.opensourcephysics.tools.FontSizer;
-import org.opensourcephysics.tools.JarTool;
+import org.opensourcephysics.tools.JarTool.ExportJob;
 import org.opensourcephysics.tools.LibraryBrowser;
 import org.opensourcephysics.tools.LibraryCollection;
 import org.opensourcephysics.tools.LibraryResource;
@@ -122,6 +119,8 @@ import org.opensourcephysics.tools.ResourceLoader;
 
 import javajs.async.AsyncDialog;
 import javajs.async.AsyncFileChooser;
+import swingjs.api.js.DOMNode;
+import swingjs.api.js.DOMNode.JQuery.JQueryObject;
 
 /**
  * This provides static methods for managing video and text input/output.
@@ -2773,14 +2772,14 @@ public class TrackerIO extends VideoIO {
 	 **/
 	public static class BrowserZipExport {
 
-		public static Object compress(ArrayList<File> files, File target) {
-			String path = target.getPath();
+		public static Object compress(ExportJob job) {
+			String path = job.getZIPTarget().getAbsolutePath();
 			return OSPRuntime.saveFileSafely(path, "application/zip", new Supplier<Object>() {
 
 				@Override
 				public Object get() {
 					try {
-					return (JarTool.compress(files, target, null) ? path : null);
+					return (job.compress() ? path : null);
 					} catch (Exception e) {
 						return e;
 					}
