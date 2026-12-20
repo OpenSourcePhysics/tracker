@@ -68,6 +68,9 @@ public class LineProfileStep extends Step {
 	private Point polyLoc = new Point();
 	private double[] quadAreas = new double[4]; // used for GridVertex quadrant areas
 	private double[][] profileData;
+	private double[] probeX = new double[4], probeY = new double[4]; // current probe quad
+	private double[] clipX0 = new double[12], clipY0 = new double[12]; // clipping buffers
+	private double[] clipX1 = new double[12], clipY1 = new double[12];
 
 	/**
 	 * Constructs a LineProfileStep with specified end point coordinates in image
@@ -436,20 +439,7 @@ public class LineProfileStep extends Step {
 		int w = pixXMax - pixXMin;
 		int h = pixYMax - pixYMin;
 		int[] pixels = new int[w * h];
-		// prepare GridIntersection arrays if needed
-		if (sweepX == null || sweepX[0].length < width) {
-			sweepX = new GridIntersection[2][width];
-			sweepY = new GridIntersection[2][width];
-			for (int i = 0; i < width; i++) {
-				sweepX[0][i] = new GridIntersection(0, 0, true);
-				sweepX[1][i] = new GridIntersection(0, 0, true);
-				sweepY[0][i] = new GridIntersection(0, 0, false);
-				sweepY[1][i] = new GridIntersection(0, 0, false);
-			}
-		}
-		// find initial "leading edge" intersections
 		leadingIndex = 0;
-		findLeadingIntersections();
 		Point2D imagePixel = new Point2D.Double();
 		Point2D worldPixel = new Point2D.Double();
 		try {
@@ -486,84 +476,39 @@ public class LineProfileStep extends Step {
 				at.transform(imagePixel, worldPixel);
 				values[0][i] = worldPixel.getX();
 				values[1][i] = worldPixel.getY();
-				// make areas array
+				// pixel range overlapped by the probe
 				int minCol = (int) Math.floor(xMin);
 				int minRow = (int) Math.floor(yMin);
 				int colCount = (int) Math.ceil(xMax) - minCol;
 				int rowCount = (int) Math.ceil(yMax) - minRow;
-				double[][] areas = new double[colCount][rowCount];
-				// find and link leading intersections to corners
-				findLeadingIntersections();
-				// find and link end intersections to corners
-				findEndIntersections();
-				// find grid segments and vertices
-				findGridSegments();
-				findGridVertices();
+				// probe rectangle (convex quad): trailing corners then leading corners
+				int trailingIndex = leadingIndex == 0 ? 1 : 0;
+				probeX[0] = corners[trailingIndex][0].x;
+				probeY[0] = corners[trailingIndex][0].y;
+				probeX[1] = corners[trailingIndex][1].x;
+				probeY[1] = corners[trailingIndex][1].y;
+				probeX[2] = corners[leadingIndex][1].x;
+				probeY[2] = corners[leadingIndex][1].y;
+				probeX[3] = corners[leadingIndex][0].x;
+				probeY[3] = corners[leadingIndex][0].y;
 				// define local rgb and area accumulators
 				double area = 0, red = 0, green = 0, blue = 0;
-				double a;
-				int column, row;
-				// step through vertices, if any
-				if (!vertices.isEmpty()) {
-					Iterator<GridVertex> it = vertices.iterator();
-					while (it.hasNext()) {
-						// fill areas array from quadrant areas
-						GridVertex next = it.next();
-						column = (int) next.x - minCol;
-						row = (int) next.y - minRow;
-						// set initial quadrant areas
-						quadAreas[0] = areas[column][row];
-						quadAreas[1] = column > 0 ? areas[column - 1][row] : 1;
-						quadAreas[2] = row > 0 && column > 0 ? areas[column - 1][row - 1] : 1;
-						quadAreas[3] = row > 0 ? areas[column][row - 1] : 1;
-						getAreas(next, quadAreas);
-						areas[column][row] = quadAreas[0];
-						if (column > 0)
-							areas[column - 1][row] = quadAreas[1];
-						if (row > 0) {
-							areas[column][row - 1] = quadAreas[3];
-							if (column > 0)
-								areas[column - 1][row - 1] = quadAreas[2];
-						}
-					}
-				} else { // no vertices found: single pixel case
-					// pick any grid segment and find areas on both sides
-					GridSegment seg = xSegments.iterator().next();
-					a = getArea(seg.lower, seg.higher);
-					column = polyLoc.x - minCol;
-					row = polyLoc.y - minRow;
-					if (a > 0)
-						areas[column][row] = a;
-					a = getArea(seg.higher, seg.lower);
-					column = polyLoc.x - minCol;
-					row = polyLoc.y - minRow;
-					if (a > 0)
-						areas[column][row] = a;
-				}
-				// in all cases find corner areas
-				for (int j = 0; j < 2; j++) {
-					for (int k = 0; k < 2; k++) {
-						a = getArea(corners[j][k]);
-						column = polyLoc.x - minCol;
-						row = polyLoc.y - minRow;
-						if (a > 0)
-							areas[column][row] = a;
-					}
-				}
-				// find total area and area-weighted RGB values
-				for (int ro = 0; ro < areas[0].length; ro++) {
-					for (int col = 0; col < areas.length; col++) {
+				// area-weighted sum over every pixel square the probe overlaps
+				for (int ro = 0; ro < rowCount; ro++) {
+					int pixRow = ro + minRow - pixYMin;
+					if (pixRow < 0 || pixRow >= h)
+						continue;
+					for (int col = 0; col < colCount; col++) {
 						int pixCol = col + minCol - pixXMin;
-						int pixRow = ro + minRow - pixYMin;
-						int pixIndex = pixCol + pixRow * w;
-						int pixel = pixels[pixIndex];
-						int r = (pixel >> 16) & 0xff; // red
-						int g = (pixel >> 8) & 0xff; // green
-						int b = (pixel) & 0xff; // blue
-						a = areas[col][ro];
-						red += a * r;
-						green += a * g;
-						blue += a * b;
+						if (pixCol < 0 || pixCol >= w)
+							continue;
+						double a = getPixelOverlap(col + minCol, ro + minRow);
+						if (a <= 0)
+							continue;
+						int pixel = pixels[pixCol + pixRow * w];
+						red += a * ((pixel >> 16) & 0xff);
+						green += a * ((pixel >> 8) & 0xff);
+						blue += a * (pixel & 0xff);
 						area += a;
 					}
 				}
@@ -580,6 +525,72 @@ public class LineProfileStep extends Step {
 		} catch (ArrayIndexOutOfBoundsException ex) {
 			ex.printStackTrace();
 			return null;
+		}
+	}
+
+	/**
+	 * Gets the area of overlap between the current probe quadrilateral (probeX,
+	 * probeY) and the unit pixel square [col, col+1] x [row, row+1]. Uses
+	 * Sutherland-Hodgman clipping, which is exact even when probe corners, edges
+	 * or sweep lines lie exactly on pixel grid lines.
+	 *
+	 * @param col the pixel column
+	 * @param row the pixel row
+	 * @return the overlap area, 0 to 1
+	 */
+	private double getPixelOverlap(int col, int row) {
+		double[] inX = clipX0, inY = clipY0, outX = clipX1, outY = clipY1;
+		System.arraycopy(probeX, 0, inX, 0, 4);
+		System.arraycopy(probeY, 0, inY, 0, 4);
+		int n = 4;
+		for (int edge = 0; edge < 4 && n > 2; edge++) {
+			int m = 0;
+			for (int i = 0; i < n; i++) {
+				int j = (i + 1) % n;
+				double d1 = clipDistance(edge, inX[i], inY[i], col, row);
+				double d2 = clipDistance(edge, inX[j], inY[j], col, row);
+				if (d1 >= 0) {
+					outX[m] = inX[i];
+					outY[m++] = inY[i];
+				}
+				if ((d1 >= 0) != (d2 >= 0)) {
+					double t = d1 / (d1 - d2);
+					outX[m] = inX[i] + t * (inX[j] - inX[i]);
+					outY[m++] = inY[i] + t * (inY[j] - inY[i]);
+				}
+			}
+			double[] temp = inX;
+			inX = outX;
+			outX = temp;
+			temp = inY;
+			inY = outY;
+			outY = temp;
+			n = m;
+		}
+		if (n < 3)
+			return 0;
+		double sum = 0;
+		for (int i = 0; i < n; i++) {
+			int j = (i + 1) % n;
+			sum += inX[i] * inY[j] - inX[j] * inY[i];
+		}
+		return Math.abs(sum) / 2;
+	}
+
+	/**
+	 * Gets the signed distance of a point inside (>= 0) or outside (< 0) one edge
+	 * of a pixel square. Edges: 0=left, 1=right, 2=top, 3=bottom.
+	 */
+	private static double clipDistance(int edge, double x, double y, int col, int row) {
+		switch (edge) {
+		case 0:
+			return x - col;
+		case 1:
+			return col + 1 - x;
+		case 2:
+			return y - row;
+		default:
+			return row + 1 - y;
 		}
 	}
 
