@@ -153,10 +153,10 @@
         }
         var buffer = new Uint8Array(totalSize);
         var view = new DataView(buffer.buffer);
-        view.setUint32(0, frames.length, false);
+        view.setInt32(0, frames.length, false);
         var offset = 4;
         for (var i = 0; i < frames.length; i++) {
-          view.setUint32(offset, frames[i].length, false);
+          view.setInt32(offset, frames[i].length, false);
           offset += 4;
           buffer.set(frames[i], offset);
           offset += frames[i].length;

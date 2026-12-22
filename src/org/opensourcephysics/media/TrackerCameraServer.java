@@ -466,10 +466,10 @@ public class TrackerCameraServer {
 			"        for (var i = 0; i < frames.length; i++) total += 4 + frames[i].length;\n" +
 			"        var buf = new Uint8Array(total);\n" +
 			"        var view = new DataView(buf.buffer);\n" +
-			"        view.setUint32(0, frames.length, false);\n" +
+			"        view.setInt32(0, frames.length, false);\n" +
 			"        var off = 4;\n" +
 			"        for (var i = 0; i < frames.length; i++) {\n" +
-			"          view.setUint32(off, frames[i].length, false);\n" +
+			"          view.setInt32(off, frames[i].length, false);\n" +
 			"          off += 4;\n" +
 			"          buf.set(frames[i], off);\n" +
 			"          off += frames[i].length;\n" +
