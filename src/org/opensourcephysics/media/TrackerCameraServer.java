@@ -193,16 +193,13 @@ public class TrackerCameraServer {
 	private static class UploadHandler implements HttpHandler {
 		@Override
 		public void handle(HttpExchange exchange) throws IOException {
-			if ("OPTIONS".equalsIgnoreCase(exchange.getRequestMethod())) {
-				exchange.getResponseHeaders().set("Access-Control-Allow-Origin", "*");
-				exchange.getResponseHeaders().set("Access-Control-Allow-Methods", "POST, OPTIONS");
-				exchange.getResponseHeaders().set("Access-Control-Allow-Headers", "Content-Type");
-				exchange.sendResponseHeaders(204, -1);
-				exchange.close();
-				return;
-			}
 			if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
 				sendResponse(exchange, 405, "text/plain", "Method Not Allowed".getBytes(StandardCharsets.UTF_8));
+				return;
+			}
+			String secFetchSite = exchange.getRequestHeaders().getFirst("Sec-Fetch-Site");
+			if (secFetchSite == null || !secFetchSite.equals("same-origin")) {
+				sendResponse(exchange, 403, "text/plain", "Forbidden".getBytes(StandardCharsets.UTF_8));
 				return;
 			}
 
@@ -339,7 +336,6 @@ public class TrackerCameraServer {
 
 	private static void sendResponse(HttpExchange exchange, int statusCode, String contentType, byte[] data) throws IOException {
 		exchange.getResponseHeaders().set("Content-Type", contentType);
-		exchange.getResponseHeaders().set("Access-Control-Allow-Origin", "*");
 		exchange.sendResponseHeaders(statusCode, data.length);
 		try (OutputStream os = exchange.getResponseBody()) {
 			os.write(data);
