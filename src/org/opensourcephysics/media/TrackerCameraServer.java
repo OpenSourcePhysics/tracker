@@ -156,7 +156,7 @@ public class TrackerCameraServer {
 				new CapturePageHandler().handle(exchange);
 				return;
 			}
-			sendResponse(exchange, 404, "text/plain", "Not Found".getBytes(StandardCharsets.UTF_8));
+			sendPlainTextResponse(exchange, 404, "Not Found");
 		}
 	}
 
@@ -176,7 +176,7 @@ public class TrackerCameraServer {
 		public void handle(HttpExchange exchange) throws IOException {
 			byte[] content = loadResourceBytes("ES6/tracker-mp4-import.js");
 			if (content == null || content.length == 0) {
-				sendResponse(exchange, 404, "text/plain", "Script not found".getBytes(StandardCharsets.UTF_8));
+				sendPlainTextResponse(exchange, 404, "Script not found");
 				return;
 			}
 			sendResponse(exchange, 200, "application/javascript; charset=utf-8", content);
@@ -195,12 +195,12 @@ public class TrackerCameraServer {
 		@Override
 		public void handle(HttpExchange exchange) throws IOException {
 			if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
-				sendResponse(exchange, 405, "text/plain", "Method Not Allowed".getBytes(StandardCharsets.UTF_8));
+				sendPlainTextResponse(exchange, 405, "Method Not Allowed");
 				return;
 			}
 			String secFetchSite = exchange.getRequestHeaders().getFirst("Sec-Fetch-Site");
 			if (secFetchSite == null || !secFetchSite.equals("same-origin")) {
-				sendResponse(exchange, 403, "text/plain", "Forbidden".getBytes(StandardCharsets.UTF_8));
+				sendPlainTextResponse(exchange, 403, "Forbidden");
 				return;
 			}
 
@@ -212,11 +212,11 @@ public class TrackerCameraServer {
 				if ("mp4".equalsIgnoreCase(format)) {
 					byte[] data = readAllBytes(exchange.getRequestBody());
 					if (data == null || data.length == 0) {
-						sendResponse(exchange, 400, "text/plain", "Empty video data".getBytes(StandardCharsets.UTF_8));
+						sendPlainTextResponse(exchange, 400, "Empty video data");
 						return;
 					}
 					dispatchImportMP4(id, data);
-					sendResponse(exchange, 200, "text/plain; charset=utf-8", "Video imported".getBytes(StandardCharsets.UTF_8));
+					sendPlainTextResponse(exchange, 200, "Video imported");
 				} else if ("images".equalsIgnoreCase(format)) {
 					double fps = Double.parseDouble(query.getOrDefault("fps", "10"));
 					DataInputStream dis = new DataInputStream(exchange.getRequestBody());
@@ -228,14 +228,13 @@ public class TrackerCameraServer {
 						dis.readFully(frames[i]);
 					}
 					dispatchImportImages(id, frames, fps);
-					sendResponse(exchange, 200, "text/plain; charset=utf-8", "Image stack imported".getBytes(StandardCharsets.UTF_8));
+					sendPlainTextResponse(exchange, 200, "Image stack imported");
 				} else {
-					sendResponse(exchange, 400, "text/plain", ("Unsupported format: " + format).getBytes(StandardCharsets.UTF_8));
+					sendPlainTextResponse(exchange, 400, "Unsupported format: " + format);
 				}
 			} catch (Exception e) {
 				e.printStackTrace();
-				byte[] err = ("Import error: " + e.getMessage()).getBytes(StandardCharsets.UTF_8);
-				sendResponse(exchange, 500, "text/plain; charset=utf-8", err);
+				sendPlainTextResponse(exchange, 500, "Import error: " + e.getMessage());
 			}
 		}
 	}
@@ -333,6 +332,10 @@ public class TrackerCameraServer {
 			window.toFront();
 			window.requestFocus();
 		}
+	}
+
+	private static void sendPlainTextResponse(HttpExchange exchange, int statusCode, String text) throws IOException {
+		sendResponse(exchange, statusCode, "text/plain; charset=utf-8", text.getBytes(StandardCharsets.UTF_8));
 	}
 
 	private static void sendResponse(HttpExchange exchange, int statusCode, String contentType, byte[] data) throws IOException {
