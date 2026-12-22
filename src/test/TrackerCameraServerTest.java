@@ -153,7 +153,21 @@ public class TrackerCameraServerTest {
 			throw new AssertionError("Images import mismatch: id=" + imgId.get() + ", fps=" + imgFps.get());
 		}
 
-		// 6. Test stop
+		// 6. Test enforcing same-origin uploads only
+		conn = (HttpURLConnection) new URL(base + "/upload?format=images&fps=15.0").openConnection();
+		conn.setRequestMethod("POST");
+		conn.setDoOutput(true);
+		conn.setRequestProperty("Sec-Fetch-Site", "cross-site");
+		conn.setRequestProperty("Content-Type", "application/octet-stream");
+		try (OutputStream os = conn.getOutputStream()) {
+			os.write(stackBytes.toByteArray());
+		}
+		status = conn.getResponseCode();
+		if (status != 403) {
+			throw new AssertionError("/upload fails when cross-origin");
+		}
+
+		// 7. Test stop
 		TrackerCameraServer.stop();
 		if (TrackerCameraServer.isRunning()) {
 			throw new AssertionError("Server is still running after stop()");
