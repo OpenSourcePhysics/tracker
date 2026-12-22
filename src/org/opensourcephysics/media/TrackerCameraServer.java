@@ -16,6 +16,7 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.Executors;
 
 import javax.swing.SwingUtilities;
@@ -205,7 +206,7 @@ public class TrackerCameraServer {
 
 			Map<String, String> query = parseQuery(exchange.getRequestURI().getQuery());
 			String format = query.getOrDefault("format", "mp4");
-			String id = query.getOrDefault("id", Long.toString(System.currentTimeMillis(), 36));
+			String id = UUID.randomUUID().toString().substring(0, 8);
 
 			try {
 				if ("mp4".equalsIgnoreCase(format)) {
@@ -443,9 +444,9 @@ public class TrackerCameraServer {
 			"      if (el) el.textContent = msg;\n" +
 			"    }\n" +
 			"    var trackerBridge = {\n" +
-			"      importMP4Capture: function(id, bytes) {\n" +
+			"      importMP4Capture: function(bytes) {\n" +
 			"        updateStatus('Uploading MP4 video to Tracker...');\n" +
-			"        fetch('/upload?format=mp4&id=' + encodeURIComponent(id), {\n" +
+			"        fetch('/upload?format=mp4', {\n" +
 			"          method: 'POST',\n" +
 			"          headers: { 'Content-Type': 'video/mp4' },\n" +
 			"          body: bytes\n" +
@@ -456,7 +457,7 @@ public class TrackerCameraServer {
 			"          } else updateStatus('Import error: ' + r.statusText);\n" +
 			"        }).catch(function(e) { updateStatus('Upload error: ' + e); });\n" +
 			"      },\n" +
-			"      importVideoCapture: function(id, frames, fps) {\n" +
+			"      importVideoCapture: function(frames, fps) {\n" +
 			"        updateStatus('Uploading ' + frames.length + ' frames to Tracker...');\n" +
 			"        var total = 4;\n" +
 			"        for (var i = 0; i < frames.length; i++) total += 4 + frames[i].length;\n" +
@@ -470,7 +471,7 @@ public class TrackerCameraServer {
 			"          buf.set(frames[i], off);\n" +
 			"          off += frames[i].length;\n" +
 			"        }\n" +
-			"        fetch('/upload?format=images&id=' + encodeURIComponent(id) + '&fps=' + encodeURIComponent(fps), {\n" +
+			"        fetch('/upload?format=images&fps=' + encodeURIComponent(fps), {\n" +
 			"          method: 'POST',\n" +
 			"          headers: { 'Content-Type': 'application/octet-stream' },\n" +
 			"          body: buf\n" +

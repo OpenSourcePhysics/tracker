@@ -620,7 +620,7 @@
 				if (!result.blob.size) throw new CaptureError("No MP4 video was captured.");
 				var bytes = J2S._toBytes(await result.blob.arrayBuffer());
 				if (session !== state.session) return;
-				trackerApp.importMP4Capture(Date.now().toString(36), bytes);
+				trackerApp.importMP4Capture(bytes);
 				setStatus("MP4 sent to Tracker for import.");
 			} else {
 				if (!state.frames.length) throw new CaptureError("No video frames were captured.");
@@ -631,7 +631,7 @@
 					: requestedFps;
 				var data = await getImageStack(state.frames, fps);
 				if (session !== state.session) return;
-				trackerApp.importVideoCapture(Date.now().toString(36), data, fps);
+				trackerApp.importVideoCapture(data, fps);
 				setStatus("Sent " + state.frames.length + " captured frames to Tracker for import.");
 			}
 			stopTracks();
