@@ -81,6 +81,7 @@ public class TapeStep extends Step {
 	protected Map<Integer, Rectangle> panelLayoutBounds = new HashMap<Integer, Rectangle>();
   protected MultiShape[] rotatorDrawShapes = new MultiShape[2];
   protected Shape selectedShape;
+  private Interactive previousHit;
 
 	/**
 	 * Constructs a TapeStep with specified end point coordinates in image space.
@@ -182,6 +183,7 @@ public class TapeStep extends Step {
 
 		Shape hitShape;
 		Interactive hit = null;
+		
 		// look for ends
 		if (endsEnabled) {
 			hitShape = panelEnd1Shapes.get(trackerPanel.getID());
@@ -197,6 +199,7 @@ public class TapeStep extends Step {
 			hit = handle;
 			drawLayout = true;
 		}
+		
 		// look for rotator hit
 		Shape[] rotatorHitShapes = panelRotatorShapes.get(trackerPanel.getID());
 		if (hit == null && rotatorHitShapes != null) {
@@ -212,8 +215,17 @@ public class TapeStep extends Step {
 			else if (trackerPanel.getSelectedPoint() == rotator2 && !end2.isAttached())
 				hit = rotator2;
 		}
+		
 		// create rotatorShape if hit is rotator
-		if (hit == null) {
+		if ((hit == rotator1 || hit == rotator2)
+				&& trackerPanel.getSelectedPoint() != hit 
+				&& footprint != null) {
+			((Rotator) hit).setScreenCoords(xpix, ypix);
+			int index = (hit == rotator1 ? 0 : 1);
+			rotatorDrawShapes[index] = ((LineFootprint) footprint).getRotatorShape(
+					middle.getScreenPosition(trackerPanel), getRotatorLocation(index, trackerPanel), null);
+		}
+		else if (hit != rotator1 && hit != rotator2) {
 			// clear rotatorShape shape when no longer needed
 			if (rotatorDrawShapes[0] != null && trackerPanel.getSelectedPoint() != rotator1) {
 				rotatorDrawShapes[0] = null;
@@ -230,13 +242,8 @@ public class TapeStep extends Step {
 			if (hit == null && tape.ruler != null && tape.ruler.isVisible()) {
 				hit = tape.ruler.findInteractive(trackerPanel, hitRect);
 			}
-		} else if ((hit == rotator1 || hit == rotator2) && trackerPanel.getSelectedPoint() != hit
-				&& footprint != null) {
-			((Rotator) hit).setScreenCoords(xpix, ypix);
-			int index = (hit == rotator1 ? 0 : 1);
-			rotatorDrawShapes[index] = ((LineFootprint) footprint).getRotatorShape(
-					middle.getScreenPosition(trackerPanel), getRotatorLocation(index, trackerPanel), null);
-		}
+		} 
+		
 		if (drawOutline != drawLayoutBounds) {
 			drawLayoutBounds = drawOutline;
 		}
@@ -246,6 +253,10 @@ public class TapeStep extends Step {
 				|| end2.isAttached() && (hit == end2 || hit == rotator2)) // BH!! 2021.09.11 was rotator1
 			return null;
 
+		if (hit != previousHit) {
+			repaint();
+		}
+		previousHit = hit;
 		return hit;
 	}
 
@@ -952,7 +963,6 @@ public class TapeStep extends Step {
 				prevX = x;
 				prevY = y;
 			}
-
 			if (tape.isFixedPosition()) {
 				// first set properties of step 0
 				TapeStep step = (TapeStep) tape.steps.getStep(0);
