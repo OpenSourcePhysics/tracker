@@ -798,6 +798,7 @@ org/opensourcephysics/cabrillo/tracker/MovingAverageFilter.js
 org/opensourcephysics/cabrillo/tracker/MultiLineFootprint.js
 org/opensourcephysics/cabrillo/tracker/MultiPositionStep.js
 org/opensourcephysics/cabrillo/tracker/MultiShape.js
+org/opensourcephysics/cabrillo/tracker/Nudger.js
 org/opensourcephysics/cabrillo/tracker/NumberFieldPanel.js
 org/opensourcephysics/cabrillo/tracker/NumberFormatDialog.js
 org/opensourcephysics/cabrillo/tracker/OffsetOrigin.js
