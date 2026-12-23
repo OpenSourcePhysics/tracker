@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <!DOCTYPE project>
-<project name="build-tracker-jar" default="tracker_jar_windows" basedir=".\">
+<project name="build-tracker-jar" default="select-jar" basedir=".\">
 	<property name="workspace" value="../../" />
 	<property name="trackerdir" value="${workspace}/tracker" />
 	<property name="src_osp" value="${workspace}/osp/src" />
@@ -15,6 +15,24 @@
 		<format property="buildtime.isoformat" pattern="MMM dd yyyy"/>
 		<format property="date" pattern="yyyyMMdd"/>
 	</tstamp>
+
+	<target name="select-jar">
+		<!-- Let Eclipse or the command-line launcher supply its own input handler. -->
+		<input addproperty="jar.choice" validargs="1,2,3,4,5" defaultvalue="5">Choose a build target
+1. tracker_jar_macOS
+2. tracker_jar_windows
+3. tracker_jar_xuggle
+4. tracker_jar_xuggle3.4
+5. Exit without building (default)
+Enter a number</input>
+		<antcall target="-jar-${jar.choice}" />
+	</target>
+
+	<target name="-jar-1" depends="tracker_jar_macOS" />
+	<target name="-jar-2" depends="tracker_jar_windows" />
+	<target name="-jar-3" depends="tracker_jar_xuggle" />
+	<target name="-jar-4" depends="tracker_jar_xuggle3.4" />
+	<target name="-jar-5" />
 
 	<!--clean: clean the temp directory-->
 	<target name="clean">
@@ -179,39 +197,15 @@
 		<delete dir="${temp}"/>
 	</target>
 
-    <target name="tracker_jar_macOS" depends="copy_bin_for_tracker">
-    	<filelist id="tracker.classpath.files" dir=".">
-    	    <file name="."/>
-    	    <file name="JavaCV/javacv.jar"/>
-    	    <file name="JavaCV/javacpp.jar"/>
-    	    <file name="JavaCV/ffmpeg.jar"/>
-    	    <file name="JavaCV/opencv.jar"/>
-    	    <file name="JavaCV/openblas.jar"/>
-    	    <file name="JavaCV/opencv-macosx-x86_64.jar"/>
-    	    <file name="JavaCV/ffmpeg-macosx-x86_64.jar"/>
-    	    <file name="JavaCV/javacpp-macosx-x86_64.jar"/>
-    	    <file name="JavaCV/openblas-macosx-x86_64.jar"/>
-    	    <file name="JavaCV/opencv-macosx-arm64.jar"/>
-    	    <file name="JavaCV/ffmpeg-macosx-arm64.jar"/>
-    	    <file name="JavaCV/javacpp-macosx-arm64.jar"/>
-    	    <file name="JavaCV/openblas-macosx-arm64.jar"/>
-    	    <file name="xuggle-xuggler-server-all.jar"/>
-    	</filelist>
-
-    	<pathconvert property="tracker.manifest.classpath" pathsep=" ">
-    	    <filelist refid="tracker.classpath.files"/>
-    	    <globmapper from="${basedir}/*" to="*" handledirsep="true"/>
-    	</pathconvert>
-
-    	<manifest file="${temp}/meta-inf/TRACKER.mf">
-    	    <attribute name="Built-By" value="${author}"/>
-    	    <attribute name="Build-Date" value="${buildtime.isoformat}"/>
-    	    <attribute name="Main-Class" value="org.opensourcephysics.cabrillo.tracker.Tracker"/>
-    	    <attribute name="Class-Path" value="${tracker.manifest.classpath}"/>
-    	    <attribute name="permissions" value="all-permissions"/>
-    	</manifest>
-    	
-		<jar jarfile="${output}/tracker.jar" basedir="${temp}" manifest="${temp}/meta-inf/TRACKER.mf" 
+	<target name="tracker_jar_macOS" depends="copy_bin_for_tracker">
+		<manifest file="${temp}/meta-inf/TRACKER.mf">
+			<attribute name="Built-By" value="${author}"/>
+			<attribute name="Build-Date" value="${buildtime.isoformat}"/>
+			<attribute name="Main-Class" value="org.opensourcephysics.cabrillo.tracker.Tracker"/>
+			<attribute name="Class-Path" value=". javacv.jar javacpp.jar javacpp-macosx-arm64.jar javacpp-macosx-x86_64.jar ffmpeg.jar ffmpeg-macosx-arm64.jar ffmpeg-macosx-x86_64.jar opencv.jar opencv-macosx-arm64.jar opencv-macosx-x86_64.jar openblas.jar openblas-macosx-arm64.jar openblas-macosx-x86_64.jar xuggle-xuggler-server-all.jar"/>
+			<attribute name="permissions" value="all-permissions"/>
+		</manifest>
+		<jar jarfile="${output}/tracker.jar" basedir="${temp}" manifest="${temp}/meta-inf/TRACKER.mf"
 			includes="
 			**/epsgraphics/,
             **/controls/,
@@ -227,7 +221,7 @@
 			**/media/,
 			**/tracker/,
 			**/ES6/,
-            **/opensourcephysics/resources/" 
+            **/opensourcephysics/resources/"
         	excludes="**/html/, **/*.zip, **/*.mp4">
 		</jar>
 		<delete dir="${temp}"/>
