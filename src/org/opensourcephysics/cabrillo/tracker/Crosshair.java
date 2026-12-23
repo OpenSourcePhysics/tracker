@@ -25,6 +25,7 @@ import javax.swing.Timer;
 
 import org.opensourcephysics.display.DrawingPanel;
 import org.opensourcephysics.display.Interactive;
+import org.opensourcephysics.display.OSPRuntime;
 import org.opensourcephysics.media.core.TPoint;
 
 /**
@@ -35,40 +36,36 @@ import org.opensourcephysics.media.core.TPoint;
  */
 public class Crosshair extends TPoint implements PropertyChangeListener {
 	
-	private static final Color paleBody, body, paleWhite, moreWhite, paleBlue, blue, dark;
-	private static int outerR = 110, innerR = 40;
+	private static Color paleBody, body, paleWhite, moreWhite, paleGray, darkGray;
+	private static int outerR = 90, innerR = 30;
 	private static int dialRadialWidth = 20, dialDegreeWidth = 90;
-	private static int nudgeR = 15, nudgeOffset = 5, centerR = 4, markerR = 20;
-	private static Path2D nudgeV, markerX;
+	private static int nudgeW = 25, nudgeR = 18, nudgeOffset = 1, centerR = 4, markerR = 12;
+	private static Path2D nudgeTriangle;
+//	private static Ellipse2D markerTarget;
 	static {
-    paleBody = new Color(200, 200, 255, 40);
-    body = new Color(200, 200, 255, 80);
+    paleBody = new Color(200, 200, 200, 40);
+    body = new Color(200, 200, 200, 80);
     paleWhite = new Color(255, 255, 255, 100);
     moreWhite = new Color(255, 255, 255, 150);
-    paleBlue = new Color(150, 150, 255, 90);
-    blue = new Color(150, 150, 255, 150);		
-    dark = new Color(50, 50, 50, 200);	
-    nudgeV = new Path2D.Double();
-    // nudgeV is at origin, points up
-    nudgeV.moveTo(0,  0);
-    nudgeV.lineTo(-nudgeR/2, nudgeR/2);
-    nudgeV.moveTo(0,  0);
-    nudgeV.lineTo(nudgeR/2, nudgeR/2);
-    markerX = new Path2D.Double();
-    // markerX is at origin
-    markerX.moveTo(-nudgeR/2, nudgeR/2);
-    markerX.lineTo(nudgeR/2, -nudgeR/2);
-    markerX.moveTo(-nudgeR/2, -nudgeR/2);
-    markerX.lineTo(nudgeR/2, nudgeR/2);
+    paleGray = new Color(180, 180, 180, 100);
+    darkGray = new Color(50, 50, 50, 200);	
+    nudgeTriangle = new Path2D.Double();
+    // nudgeTriangle is at origin, points up
+    nudgeTriangle.moveTo(0,  0);
+    nudgeTriangle.lineTo(-nudgeW/2, nudgeW/2);
+    nudgeTriangle.lineTo(nudgeW/2, nudgeW/2);
+    nudgeTriangle.closePath();
+//    // markerTarget is at origin
+//    markerTarget = new Ellipse2D.Double(-3, -3, 6, 6);
 	}
 	private static final double TO_RADIANS = Math.PI/180;
-	private static final int UP=0, RIGHT=1, DOWN=2, LEFT=3, MARK=4, ZOOM=5, NONE=-1;
+	private static final int UP=0, RIGHT=1, DOWN=2, LEFT=3;
 		
 	private Ellipse2D.Double outerCircle, innerCircle, markerCircle;
 	private Arc2D.Double innerArc, outerArc;
 	private Ellipse2D.Double upCircle, rightCircle, downCircle, leftCircle;
 	private int panelID;
-	private int highlighted = NONE;
+	protected boolean nudging;
 	private TFrame frame;
 	private Handle handle;
 	private ZoomControl zoomControl;
@@ -129,6 +126,7 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 	@Override
 	public void propertyChange(PropertyChangeEvent e) {
 		if (!isVisible()) return;
+		TrackerPanel tp = panel();
 		// typical sequence of selected points when marking:
 		// handle-marker-markedPoint-null
 		if (e.getPropertyName().equals(TrackerPanel.PROPERTY_TRACKERPANEL_SELECTEDPOINT)) {
@@ -147,15 +145,15 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 			isOn = (wasOn || isSelected) && !isUnselected;
 						
 			if (nu != zoomControl) {
-				TFrame.repaintT(panel());
+				TFrame.repaintT(tp);
 			}
 			if (wasOn && !isOn) {
 	    	// see if selected track is polygon RGBRegion
-				TTrack track = panel().getSelectedTrack();
+				TTrack track = tp.getSelectedTrack();
 				if (track != null && track.ttype == TTrack.TYPE_RGBREGION) {
 					RGBRegion reg = (RGBRegion)track;
 					if (reg.shapeType == RGBRegion.SHAPE_POLYGON) {
-						RGBStep step = (RGBStep)reg.getStep(panel().getFrameNumber());
+						RGBStep step = (RGBStep)reg.getStep(tp.getFrameNumber());
 						if (step != null && !step.isPolygonClosed()) {
 							reg.checkPolygonEditing();
 						}
@@ -166,13 +164,13 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 		else if (e.getPropertyName().equals(TrackerPanel.PROPERTY_TRACKERPANEL_STEPNUMBER)) {
 			// reselect the handle if this was on previously (a short time ago)
 			if (wasOn) {
-				panel().setSelectedPoint(handle);
+				tp.setSelectedPoint(handle);
 			}
 		}
 		else if (e.getPropertyName().equals(TrackerPanel.PROPERTY_TRACKERPANEL_SELECTEDTRACK)) {
 			setMarkedPoint(null);
 			// if newly selected track is markable, turn on
-			TTrack track = panel().getSelectedTrack();
+			TTrack track = tp.getSelectedTrack();
 			if (track!= null) {
 				isOn = true;
 			}
@@ -222,6 +220,7 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 	public void draw(DrawingPanel panel, Graphics g) {
 		if (!isVisible()) return;
 		if (panel instanceof WorldTView.WorldPanel) return;
+		TrackerPanel tp = (TrackerPanel)panel;
 		
     Graphics2D g2d = (Graphics2D) g;
     g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -229,7 +228,9 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
     Color mycolor = g2d.getColor();
     Stroke mystroke = g2d.getStroke();
 		
-    Point p = getScreenPosition(panel());
+    TTrack track = tp.getSelectedTrack();
+    Color strokeColor = track==null? Color.WHITE: track.getColor();
+    Point p = getScreenPosition(tp);
 		
 		// refresh ring path and fill it
 		outerCircle.setFrameFromCenter(p.x, p.y, p.x-outerR, p.y-outerR);
@@ -242,29 +243,32 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
     g2d.fill(ringPath);
     
     if (isOn) {
-      // draw marker circle if track is selected
-    	if (panel().getSelectedTrack() != null) {
-	  		markerCircle.setFrameFromCenter(p.x, p.y+innerR+5, p.x-markerR, p.y+innerR+5-markerR);
-	  		g2d.setClip(ringPath);
-	  		g2d.setColor(paleBlue);
+      // draw marker circle and target if track is selected
+    	if (track != null && !track.isDependent() && !track.isLocked()) {
+	  		markerCircle.setFrameFromCenter(p.x, p.y+innerR+markerR+6, p.x-markerR, p.y+innerR+2*markerR+6);
+//	  		g2d.setColor(paleGray);
+	  		g2d.setColor(Nudger.fillColor);
 	      g2d.fill(markerCircle);
-	    	g2d.setColor(highlighted==MARK? Color.WHITE: paleWhite);
+	    	g2d.setColor(strokeColor);
+	    	g2d.setStroke(width1);
+				g2d.setStroke(Nudger.stroke);
 	      g2d.draw(markerCircle);
-	  		g2d.setClip(null);
-	    	g2d.setColor(highlighted==MARK? Color.WHITE: paleWhite);
-	    	g2d.translate(markerCircle.getCenterX(), markerCircle.getCenterY()+markerR/3);
-		    g2d.draw(markerX);	    	
-	    	g2d.setTransform(transform);
-	  		g2d.setClip(null);
+//	      
+//	    	g2d.translate(markerCircle.getCenterX(), markerCircle.getCenterY());
+//	    	
+//	    	g2d.setColor(track.getColor());
+//		    g2d.fill(markerTarget);	    	
+//	    	g2d.setTransform(transform);
     	}
 
-    	// draw dial and video if video is not null
-			if (panel().getVideo() != null) {
+    	// draw dial and video if video is not null and visible
+			if (tp.getVideo() != null && tp.getVideo().isVisible()) {
 	    	int ang = (180-dialDegreeWidth)/2;
 	    	refreshSector(dialSector, p, ang, dialDegreeWidth, dialRadialWidth); 
-	      g2d.setColor(paleBody);
+	      g2d.setColor(paleGray);
 	      g2d.fill(dialSector);
-	    	g2d.setColor(highlighted==ZOOM? Color.WHITE: paleWhite);
+	    	g2d.setColor(Color.WHITE);
+	    	g2d.setStroke(width1);
 	      g2d.draw(dialSector);
 	      
 	      // draw dial indicator
@@ -272,7 +276,7 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 	      int y1 = (int)(p.getY()-(innerR+3)*Math.sin(currentDialAngle));
 	      int x2 = (int)(p.getX()+(innerR+dialRadialWidth-3)*Math.cos(currentDialAngle));
 	      int y2 = (int)(p.getY()-(innerR+dialRadialWidth-3)*Math.sin(currentDialAngle));
-	      g2d.setColor(blue);
+	      g2d.setColor(darkGray);
 	      g2d.setStroke(width3);
 	      g2d.drawLine(x1, y1, x2, y2);
 	      g2d.setColor(Color.WHITE);
@@ -280,7 +284,7 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 	      g2d.drawLine(x1, y1, x2, y2);
 	 
 	      // draw the magnified video image
-				BufferedImage image = panel().getVideo().getImage();
+				BufferedImage image = tp.getVideo().getImage();
 	      // get a new Graphics2D for the lens
 	      Graphics2D lensG2d = (Graphics2D) g2d.create();
 	      
@@ -290,7 +294,7 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 	      // set up the transformation matrix
 	  		toScreen.transform(this, screenPt2D);
 	      lensG2d.translate(screenPt2D.getX(), screenPt2D.getY());
-	      double scale = getZoomFactor() * panel().getMagnification();
+	      double scale = getZoomFactor() * tp.getMagnification();
 	      lensG2d.scale(scale, scale);
 	      lensG2d.translate(-this.x, -this.y);
 	
@@ -306,54 +310,50 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 	    g2d.drawLine(p.x+centerR+2, p.y, p.x+innerR-2, p.y);
 	    g2d.drawLine(p.x, p.y+innerR-2, p.x, p.y+centerR+2);
 	    g2d.drawLine(p.x, p.y-centerR-2, p.x, p.y-innerR+2);
-	    g2d.setColor(dark);
+	    g2d.setColor(darkGray);
 	    g2d.setStroke(width1);
 	    g2d.drawLine(p.x-innerR, p.y, p.x-centerR, p.y);
 	    g2d.drawLine(p.x+centerR, p.y, p.x+innerR, p.y);
 	    g2d.drawLine(p.x, p.y+innerR, p.x, p.y+centerR);
 	    g2d.drawLine(p.x, p.y-centerR, p.x, p.y-innerR);
 
-	    // set and draw nudging circles
-      g2d.setClip(outerCircle);
-			upCircle.setFrameFromCenter(p.x, p.y-outerR+nudgeOffset, p.x-nudgeR, p.y-outerR-nudgeR+nudgeOffset);
-			rightCircle.setFrameFromCenter(p.x+outerR-nudgeOffset, p.y, p.x+outerR-nudgeOffset-nudgeR, p.y-nudgeR);
-			downCircle.setFrameFromCenter(p.x, p.y+outerR-nudgeOffset, p.x-nudgeR, p.y+outerR-nudgeOffset-nudgeR);
-			leftCircle.setFrameFromCenter(p.x-outerR+nudgeOffset, p.y, p.x-outerR+nudgeOffset-nudgeR, p.y-nudgeR);
-	    g2d.setColor(paleBlue);
-	    g2d.fill(upCircle);
-	    g2d.fill(rightCircle);
-	    g2d.fill(downCircle);
-	    g2d.fill(leftCircle);
-    	g2d.setColor(highlighted==UP? Color.WHITE: paleWhite);
-	    g2d.draw(upCircle);
-    	g2d.setColor(highlighted==RIGHT? Color.WHITE: paleWhite);
-	    g2d.draw(rightCircle);
-    	g2d.setColor(highlighted==DOWN? Color.WHITE: paleWhite);
-	    g2d.draw(downCircle);
-    	g2d.setColor(highlighted==LEFT? Color.WHITE: paleWhite);
-	    g2d.draw(leftCircle);
+	    // set up nudging circles
+			upCircle.setFrameFromCenter(p.x, p.y-outerR+nudgeOffset+4, p.x-nudgeR, p.y-outerR-nudgeR+nudgeOffset+4);
+			rightCircle.setFrameFromCenter(p.x+outerR-nudgeOffset-4, p.y, p.x+outerR-nudgeOffset-nudgeR-4, p.y-nudgeR);
+			downCircle.setFrameFromCenter(p.x, p.y+outerR-nudgeOffset-4, p.x-nudgeR, p.y+outerR-nudgeOffset-nudgeR-4);
+			leftCircle.setFrameFromCenter(p.x-outerR+nudgeOffset+4, p.y, p.x-outerR+nudgeOffset-nudgeR+4, p.y-nudgeR);
+
+			g2d.setStroke(Nudger.stroke);
+			
+    	g2d.translate(upCircle.getCenterX(), upCircle.getCenterY()-4);
+    	g2d.setColor(Nudger.fillColor);
+	    g2d.fill(nudgeTriangle);    
+    	g2d.setColor(strokeColor);	
+	    g2d.draw(nudgeTriangle);	    		 	    
 	    
-    	g2d.setColor(highlighted==UP? Color.WHITE: paleWhite);
-    	g2d.translate(upCircle.getCenterX(), upCircle.getCenterY());
-	    g2d.draw(nudgeV);	 
-	    
-    	g2d.setColor(highlighted==RIGHT? Color.WHITE: paleWhite);
     	g2d.setTransform(transform);
-    	g2d.translate(rightCircle.getCenterX(), rightCircle.getCenterY());
+    	g2d.translate(rightCircle.getCenterX()+4, rightCircle.getCenterY());
     	g2d.rotate(Math.PI/2);
-	    g2d.draw(nudgeV);	    	
+    	g2d.setColor(Nudger.fillColor);
+	    g2d.fill(nudgeTriangle);    
+    	g2d.setColor(strokeColor);	
+	    g2d.draw(nudgeTriangle);	    		 	    
 	    
-    	g2d.setColor(highlighted==DOWN? Color.WHITE: paleWhite);
     	g2d.setTransform(transform);
-    	g2d.translate(downCircle.getCenterX(), downCircle.getCenterY());
+    	g2d.translate(downCircle.getCenterX(), downCircle.getCenterY()+4);
     	g2d.rotate(Math.PI);
-	    g2d.draw(nudgeV);	    	
+    	g2d.setColor(Nudger.fillColor);
+	    g2d.fill(nudgeTriangle);    
+    	g2d.setColor(strokeColor);	
+	    g2d.draw(nudgeTriangle);	    		 	    
 	    
-    	g2d.setColor(highlighted==LEFT? Color.WHITE: paleWhite);
     	g2d.setTransform(transform);
-    	g2d.translate(leftCircle.getCenterX(), leftCircle.getCenterY());
+    	g2d.translate(leftCircle.getCenterX()-4, leftCircle.getCenterY());
     	g2d.rotate(1.5*Math.PI);
-	    g2d.draw(nudgeV);	    		    
+    	g2d.setColor(Nudger.fillColor);
+	    g2d.fill(nudgeTriangle);    
+    	g2d.setColor(strokeColor);	
+	    g2d.draw(nudgeTriangle);	    		 	    
     }
     
     // restore transform, clip
@@ -372,8 +372,7 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
     // draw marked step last
     if (markedStep != null) {
     	markedStep.draw(panel, g2d);
-    }
-    
+    }   
 	}
 
 	@Override
@@ -399,31 +398,32 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 	@Override
 	public Interactive findInteractive(DrawingPanel panel, int xpix, int ypix) {
 		if (!isVisible()) return null;
-
-		if (isOn && markerCircle.contains(xpix, ypix)
-				&& panel().getSelectedTrack() != null) {
+		setNudging(false);
+		TrackerPanel tp = (TrackerPanel)panel;
+		if (isOn 
+				&& markerCircle.contains(xpix, ypix)
+				&& tp.getSelectedTrack() != null
+				&& !tp.getSelectedTrack().isDependent()) {
 			refreshing = false;
 			hint = TrackerRes.getString("Crosshair.Marker.Hint");
 			selectedName = " "+TrackerRes.getString("Crosshair.Marker.Name");
-			setHighlighted(MARK);
 			return marker;			
 		}
 		
 		if (dialSector.contains(xpix, ypix)) {
 			refreshing = true;
-			zoomControl.setScreenPosition(xpix, ypix, panel());
+			zoomControl.setScreenPosition(xpix, ypix, tp);
 			refreshing = false;
 			hint = isOn? TrackerRes.getString("Crosshair.Zoom.Hint"):
 				TrackerRes.getString("Crosshair.Handle.Hint");
 			selectedName = isOn? " "+TrackerRes.getString("Crosshair.Zoom.Name"): "";
-			setHighlighted(ZOOM);
 			return zoomControl;			
 		}
 
-		boolean isIncompleteTape = panel().getSelectedTrack() != null
-				&& panel().getSelectedTrack().ttype == TTrack.TYPE_TAPEMEASURE;
+		boolean isIncompleteTape = tp.getSelectedTrack() != null
+				&& tp.getSelectedTrack().ttype == TTrack.TYPE_TAPEMEASURE;
 		if (isIncompleteTape) {
-			TapeMeasure tape = (TapeMeasure)panel().getSelectedTrack();
+			TapeMeasure tape = (TapeMeasure)tp.getSelectedTrack();
 			isIncompleteTape = tape.isIncomplete;
 		}
 		
@@ -432,25 +432,20 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 				|| downCircle.contains(xpix, ypix)
 				|| leftCircle.contains(xpix, ypix)) {
 			refreshing = true;
-			handle.setScreenPosition(xpix, ypix, panel());
+			handle.setScreenPosition(xpix, ypix, tp);
 			refreshing = false;
-			setHighlighted(upCircle.contains(xpix, ypix)? UP:
-				rightCircle.contains(xpix, ypix)? RIGHT:
-				downCircle.contains(xpix, ypix)? DOWN:
-				LEFT);
+			setNudging(true);
 			hint = isOn? TrackerRes.getString("Crosshair.Nudge.Hint"):
 				TrackerRes.getString("Crosshair.Handle.Hint");
 			selectedName = isOn? " "+TrackerRes.getString("Crosshair.Nudge.Name"): "";
 			return handle;
 		}
 		
-		setHighlighted(NONE);
-
 		if (outerCircle.contains(xpix, ypix) && !isIncompleteTape) {
 			refreshing = true;
-			handle.setScreenPosition(xpix, ypix, panel());
+			handle.setScreenPosition(xpix, ypix, tp);
 			refreshing = false;
-			hint = panel().getSelectedTrack() != null?
+			hint = tp.getSelectedTrack() != null?
 					TrackerRes.getString("Crosshair.Handle.Hint"):
 				TrackerRes.getString("Crosshair.NoSelectedTrack.Hint");
 			selectedName = "";
@@ -463,33 +458,34 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 		return outerCircle.contains(e.getX(), e.getY());
 	}
 	
-	private void setHighlighted(int which) {
-		if (which != highlighted) {
-			highlighted = which;
+	private void setNudging(boolean isNudging) {
+		if (isNudging != nudging) {
+			nudging = isNudging;
 			TFrame.repaintT(panel());
 		}
 	}
 
 	public void setVisible(boolean vis) {
 		visible = vis;
+		TrackerPanel tp = panel();
 		if (vis) {
-			panel().addMouseListener(myMouseListener);
-			panel().addMouseMotionListener(myMouseListener);
-			panel().addDrawable(this);
+			tp.addMouseListener(myMouseListener);
+			tp.addMouseMotionListener(myMouseListener);
+			tp.addDrawable(this);
 			isOn = true;
-			panel().setSelectedPoint(handle);
+			tp.setSelectedPoint(handle);
 		}
 		else {
-			panel().removeMouseListener(myMouseListener);
-			panel().removeMouseMotionListener(myMouseListener);
-			panel().removeDrawable(this);
-			panel().setMessage("");
+			tp.removeMouseListener(myMouseListener);
+			tp.removeMouseMotionListener(myMouseListener);
+			tp.removeDrawable(this);
+			tp.setMessage("");
 			isOn = false;
-			TPoint p = panel().getSelectedPoint();
+			TPoint p = tp.getSelectedPoint();
 			if (p==handle || p==marker)
-				panel().setSelectedPoint(null);
+				tp.setSelectedPoint(null);
 		}
-		TFrame.repaintT(panel());
+		TFrame.repaintT(tp);
 	}
 	
 	public boolean isVisible() {
@@ -500,19 +496,14 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 		return isMarking;
 	}
 	
-	public boolean isNudging() {
-		return highlighted==UP
-				|| highlighted==RIGHT
-				|| highlighted==DOWN
-				|| highlighted==LEFT;
-	}
-	
 	public boolean isOn() {
 		return isOn;
 	}
 	
 	public void nudge(TPoint pt, int direction) {
-		double z = getZoomFactor()*panel().getMagnification();	
+		TrackerPanel tp = panel();
+		double z = tp.getMagnification();	
+		z *= tp.getVideo() != null && tp.getVideo().isVisible()? getZoomFactor(): 1;	
 		switch(direction) {
 		case UP:
 			pt.setXY(pt.getX(), pt.getY() - 1/z);
@@ -527,23 +518,24 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 			pt.setXY(pt.getX() - 1/z, pt.getY());			
 		}
 		setMarkedPoint(null);
-		TFrame.repaintT(panel());
+		TFrame.repaintT(tp);
 	}
 	
 	protected void setMarkedPoint(TPoint p) {
 		if (p == markedPoint)
 			return;
+		TrackerPanel tp = panel();
 		markedPoint = p;
 		markedStep = null;
     if (markedPoint != null) {
-    	panel().setSelectedPoint(markedPoint);
-			TTrack track = panel().getSelectedTrack();
+    	tp.setSelectedPoint(markedPoint);
+			TTrack track = tp.getSelectedTrack();
 			if (track != null) {
-				markedStep = track.getStep(markedPoint, panel());
+				markedStep = track.getStep(markedPoint, tp);
 			}
     }
 		frame.getTrackBar(panelID, true).refresh();
-    TFrame.repaintT(panel());
+    TFrame.repaintT(tp);
 	}
 	
 	protected double getZoomFactor() {
@@ -594,14 +586,15 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 			setLocation(x, y);
 			// move the target and markedPoint unless refreshing
 			Crosshair target = getTarget(); 
-			if (!refreshing && !isNudging()) {
+			if (!refreshing && !nudging) {
+				TrackerPanel tp = panel();
 				target.setXY(target.getX()+dx, target.getY()+dy);
 				// move the markedPoint if marking
 				if (isMarking && markedPoint != null) {
-		      if (panel().getSelectedTrack()!= null
-		      		&& panel().getSelectedTrack().ttype == TTrack.TYPE_TAPEMEASURE) {
-		      	TapeMeasure tape = (TapeMeasure)panel().getSelectedTrack();
-		      	TapeStep step = (TapeStep)tape.getStep(panel().getFrameNumber());
+		      if (tp.getSelectedTrack()!= null
+		      		&& tp.getSelectedTrack().ttype == TTrack.TYPE_TAPEMEASURE) {
+		      	TapeMeasure tape = (TapeMeasure)tp.getSelectedTrack();
+		      	TapeStep step = (TapeStep)tape.getStep(tp.getFrameNumber());
 		      	if (step != null) {
 		      		markedPoint = step.getEnd2();
 		      	}
@@ -651,17 +644,18 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 				
 		@Override
 		public void mousePressed(MouseEvent e) {
+			TrackerPanel tp = panel();
       if (isMarking) {
       	// this is AFTER TMouseHandler has marked a point
   			if (markedPoint != null) {
-		      if (panel().getSelectedTrack()!= null
-		      		&& panel().getSelectedTrack().ttype == TTrack.TYPE_TAPEMEASURE) {
+		      if (tp.getSelectedTrack()!= null
+		      		&& tp.getSelectedTrack().ttype == TTrack.TYPE_TAPEMEASURE) {
 			      if (markedStep != null) {
 		      		markedPoint = ((TapeStep)markedStep).getEnd2();
 		      	}
 		      }
   				markedPoint.setXY(getX(), getY());
-  				markedPoint.showCoordinates(panel());
+  				markedPoint.showCoordinates(tp);
   			}
         return; 
       }	
@@ -672,18 +666,18 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 			if (dialSector.contains(e.getX(), e.getY())) {
 				zoomControl.setXY(zoomControl.getX(), zoomControl.getY());
 			}
-			else if (panel().getSelectedPoint()==marker
+			else if (tp.getSelectedPoint()==marker
 					&& markerCircle.contains(e.getX(), e.getY())) {
         // set marking true and dispatch a new translated event
         try {
           isMarking = true;
-	        panel().dispatchEvent(getTranslatedEvent(e));
+	        tp.dispatchEvent(getTranslatedEvent(e));
         } finally {
         	// refresh handle and select it 
     			refreshing = true;
-    			handle.setScreenPosition(e.getX(), e.getY(), panel());
+    			handle.setScreenPosition(e.getX(), e.getY(), tp);
     			refreshing = false;        	
-  				panel().setSelectedPoint(handle);
+  				tp.setSelectedPoint(handle);
         }
 			}
 			else if (upCircle.contains(e.getX(), e.getY())) {
@@ -712,17 +706,18 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 		
 		@Override
 		public void mouseMoved(MouseEvent e) {
+			TrackerPanel tp = panel();
       // set end position of incomplete TapeMeasure
-      if (panel().getSelectedTrack()!= null
-      		&& panel().getSelectedTrack().ttype == TTrack.TYPE_TAPEMEASURE) {
-      	TapeMeasure tape = (TapeMeasure)panel().getSelectedTrack();
+      if (tp.getSelectedTrack()!= null
+      		&& tp.getSelectedTrack().ttype == TTrack.TYPE_TAPEMEASURE) {
+      	TapeMeasure tape = (TapeMeasure)tp.getSelectedTrack();
        	if (tape.isIncomplete) {
       		// move the handle to mouse (also moves target), move end2 to (this) target
 					// this call refreshes the position of end2 but leaves tape incomplete
-    			double x = panel().getMouseX();
-    			double y = panel().getMouseY();
+    			double x = tp.getMouseX();
+    			double y = tp.getMouseY();
     			handle.setXY(x, y); 
-					tape.createStep(panel().getFrameNumber(), 0, 0, getX(), getY());
+					tape.createStep(tp.getFrameNumber(), 0, 0, getX(), getY());
       	}
       }
 		}
@@ -731,7 +726,8 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 		public void mouseDragged(MouseEvent e) {
 			if (markedPoint != null) {
 				// markedPoint could have been dragged by TMouseHandler
-				markedPoint.setXY(getX(), getY());
+				if (!OSPRuntime.isJS)
+					markedPoint.setXY(getX(), getY());
 				markedPoint.showCoordinates(panel());
 			}
 		}
