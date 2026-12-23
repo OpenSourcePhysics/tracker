@@ -745,6 +745,10 @@ public String toString() {
     	}      
       repaint();
       protractor.invalidateData(protractor);
+      if (!isAdjusting()) {
+      	// may be called by point to which this is attached
+				protractor.firePropertyChange(TTrack.PROPERTY_TTRACK_STEP, null, new Integer(n())); // $NON-NLS-1$      	
+      }
     }
 
     /**

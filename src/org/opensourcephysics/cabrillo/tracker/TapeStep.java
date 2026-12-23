@@ -994,6 +994,10 @@ public class TapeStep extends Step {
 			}
 			tape.invalidateData(tape);
 			repaint();
+			if (!isAdjusting()) {
+      	// may be called by point to which this is attached
+				tape.firePropertyChange(TTrack.PROPERTY_TTRACK_STEP, null, new Integer(n)); // $NON-NLS-1$				
+			}
 		}
 
 		@Override
