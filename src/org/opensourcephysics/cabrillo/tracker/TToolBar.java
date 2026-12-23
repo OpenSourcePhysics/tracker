@@ -421,7 +421,8 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 			@Override
 			public void actionPerformed(ActionEvent e) {
 				// set zoom center to center of current viewport
-				Rectangle rect = panel().scrollPane.getViewport().getViewRect();
+				TrackerPanel p = panel();
+				Rectangle rect = p.scrollPane.getViewport().getViewRect();
 				MainTView mainView = frame.getMainView(panel());
 				mainView.setZoomCenter(rect.x + rect.width / 2, rect.y + rect.height / 2);
 				String name = e.getActionCommand();
@@ -430,6 +431,10 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 				} else {
 					double mag = Double.parseDouble(name);
 					panel().setMagnification(mag / 100);
+				}
+				if (OSPRuntime.isCompact(p.getTFrame())
+						&& mobile != null) {
+					mobile.mobileVideoButton.popup = null;
 				}
 //				refreshZoomButton();
 			}
@@ -2806,7 +2811,6 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 				protected JPopupMenu getPopup() {
 					refreshZoomPopup(zoomMenu.getPopupMenu());
 					rebuildMobileVideoPopup();
-					FontSizer.setFonts(mobileVideoPopup);
 					return mobileVideoPopup;
 				}
 			};
@@ -3049,6 +3053,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 				mobileVideoPopup.addSeparator();
 				mobileVideoPopup.add(frame.currentMenuBar.getMenuItem("file_saveVideoAsItem"));			
 			}		
+			FontSizer.setFonts(mobileVideoPopup);
 		}
 		
 		private void rebuildMobileCoordsPopup() {
