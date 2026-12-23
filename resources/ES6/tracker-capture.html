@@ -102,7 +102,7 @@
 </head>
 <body>
   <div class="container">
-    <div class="icon">🎥</div>
+    <div class="icon">&#x1f3a5;</div>
     <h1>Tracker Video Capture</h1>
     <p class="subtitle">Use the camera dialog to record video or screen capture. Your recording will be imported automatically into Tracker.</p>
     <div id="status-box" class="status-box">Starting capture dialog...</div>
@@ -131,9 +131,9 @@
     }
 
     var trackerBridge = {
-      importMP4Capture: function(id, bytes) {
+      importMP4Capture: function(bytes) {
         updateStatus("Uploading MP4 video to Tracker...", "");
-        fetch('/upload?format=mp4&id=' + encodeURIComponent(id), {
+        fetch('/upload?format=mp4', {
           method: 'POST',
           headers: { 'Content-Type': 'video/mp4' },
           body: bytes
@@ -145,7 +145,7 @@
           updateStatus("Failed to send video to Tracker: " + err.message, "error");
         });
       },
-      importVideoCapture: function(id, frames, fps) {
+      importVideoCapture: function(frames, fps) {
         updateStatus("Uploading " + frames.length + " frames to Tracker...", "");
         var totalSize = 4;
         for (var i = 0; i < frames.length; i++) {
@@ -153,15 +153,15 @@
         }
         var buffer = new Uint8Array(totalSize);
         var view = new DataView(buffer.buffer);
-        view.setUint32(0, frames.length, false);
+        view.setInt32(0, frames.length, false);
         var offset = 4;
         for (var i = 0; i < frames.length; i++) {
-          view.setUint32(offset, frames[i].length, false);
+          view.setInt32(offset, frames[i].length, false);
           offset += 4;
           buffer.set(frames[i], offset);
           offset += frames[i].length;
         }
-        fetch('/upload?format=images&id=' + encodeURIComponent(id) + '&fps=' + encodeURIComponent(fps), {
+        fetch('/upload?format=images&fps=' + encodeURIComponent(fps), {
           method: 'POST',
           headers: { 'Content-Type': 'application/octet-stream' },
           body: buffer
