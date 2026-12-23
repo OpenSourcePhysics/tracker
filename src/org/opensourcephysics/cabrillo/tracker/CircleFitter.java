@@ -1184,7 +1184,7 @@ public class CircleFitter extends TTrack {
 
 		private void doAttachToSteps() {
 			// each CircleFitter step attaches to multiple steps in a single track
-			TTrack targetTrack = cf.attachments[0];
+			TTrack targetTrack = cf.attachmentForSteps[0];
 			if (targetTrack != null) {
 				// target track not null so check DataPoints[1] array
 				// if relative frame numbers, do every step in the clip
