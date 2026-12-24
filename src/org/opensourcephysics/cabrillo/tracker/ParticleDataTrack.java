@@ -263,10 +263,13 @@ public class ParticleDataTrack extends ParticleModel implements DataTrack {
 	/**
 	 * Private constructor for XMLLoader.
 	 * 
+	 * @param coreData 
 	 * @param pointData the Data object
+	 * @param control the source XMLControl 
 	 */
-	private ParticleDataTrack(double[][] coreData, ArrayList<Object[]> pointData) {
-		this(null);
+	private ParticleDataTrack(double[][] coreData, ArrayList<Object[]> pointData,
+			XMLControl control) {
+		this(control);
 		getDataClip().addPropertyChangeListener(this);
 		try {
 			setCoreData(coreData, true);
@@ -2086,7 +2089,7 @@ public class ParticleDataTrack extends ParticleModel implements DataTrack {
 		public Object createObject(XMLControl control) {
 			double[][] coreData = getCoreData(control);
 			ArrayList<Object[]> pointData = getMoreData(control);
-			return new ParticleDataTrack(coreData, pointData);
+			return new ParticleDataTrack(coreData, pointData, control);
 		}
 
 		@Override
