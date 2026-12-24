@@ -892,6 +892,8 @@ public class Tracker {
 	static File writeCapturedImages(byte[][] data, double frameRate) throws IOException {
 		if (data == null || data.length == 0)
 			throw new IOException("No video frames were captured."); //$NON-NLS-1$
+		if (data.length > 10000)
+			throw new IOException("An image capture cannot exceed 10000 frames."); //$NON-NLS-1$
 		if (!(frameRate > 0 && frameRate < Double.POSITIVE_INFINITY))
 			throw new IllegalArgumentException("Capture frame rate must be finite and positive."); //$NON-NLS-1$
 		for (byte[] bytes : data) {
@@ -914,9 +916,10 @@ public class Tracker {
 		directory.deleteOnExit();
 		File first = null;
 		for (int i = 0; i < data.length; i++) {
-			// Fixed width keeps ImageVideo's sequential-file detection working.
-			String index = "0000000000" + i; //$NON-NLS-1$
-			File file = new File(directory, "frame-" + index.substring(index.length() - 10) + ".jpg"); //$NON-NLS-1$ //$NON-NLS-2$
+			// ImageVideo pads sequence numbers to four digits. Wider padding
+			// produces incorrect paths while enumerating the captured frames.
+			String index = "0000" + i; //$NON-NLS-1$
+			File file = new File(directory, "frame-" + index.substring(index.length() - 4) + ".jpg"); //$NON-NLS-1$ //$NON-NLS-2$
 			file.deleteOnExit();
 			try (FileOutputStream out = new FileOutputStream(file)) {
 				out.write(data[i]);
