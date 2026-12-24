@@ -225,6 +225,7 @@ public class ExportDataDialog extends JDialog {
 				OSPRuntime.beep("ExportDataDialog data is null.");
 				return;
 			}
+			TrackerIO.dataCopiedToClipboard = true;
 			OSPRuntime.copy(data, null);
 		});
 		closeButton = new JButton();
@@ -739,9 +740,11 @@ public class ExportDataDialog extends JDialog {
 		if (hasData) {
 			// add data rows
 			VideoPlayer player = panel.getPlayer();
-			for (int i = min; i <= max; i++) {
+			for (int frameNum = min; frameNum <= max; frameNum++) {
+				if (!player.getVideoClip().includesFrame(frameNum))
+					continue;
 				// time or n is first in row
-				double value = isFrames? player.getFrameTime(i) / 1000: i;
+				double value = isFrames? player.getFrameTime(frameNum) / 1000: frameNum;
 				if (timePattern != null && !"".equals(timePattern)) {
 					nf.applyPattern(timePattern); //$NON-NLS-1$
 					buf.append(nf.format(value));
@@ -757,18 +760,18 @@ public class ExportDataDialog extends JDialog {
 							continue;
 
 						buf.append(TrackerIO.getDelimiter());
-						if (indices[j][i - min] > -1) {
+						if (indices[j][frameNum - min] > -1) {
 							if (data[k] == null) {
 								// could be a text column
 								String[][] text = textValues[j];
 								if (text[k] != null) {
-									String s = text[k][indices[j][i - min]];
+									String s = text[k][indices[j][frameNum - min]];
 									if (s != null && !s.equals("null"))
 										buf.append(s);
 								}
 								continue;
 							}
-							value = data[k][indices[j][i - min]];
+							value = data[k][indices[j][frameNum - min]];
 							if (!Double.isNaN(value)) {
 								String pattern = patterns[j][k];
 								if (pattern != null && !"".equals(pattern)) {
