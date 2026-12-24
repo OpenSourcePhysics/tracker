@@ -538,7 +538,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 		// so trackerPanel.getFrame() method will return non-null
 
 		setupViewChoosers(tabPanel, tab, trackerPanel, doSelect, doRefresh, whenDone);
-		if (currentMenuBar == null && getMenuBar() == null) {
+		if (currentMenuBar == null && getJMenuBar() == null) {
 			// special case of *SECOND TIME THROUGH* tab[right-click]...Close <name> followed by File...Open Recent...
 			TMenuBar menubar = getMenuBar(panelID, true);
 			if (menubar != null)
