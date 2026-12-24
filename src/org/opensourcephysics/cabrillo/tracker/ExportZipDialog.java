@@ -212,6 +212,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 							// videos)
 							videoTarget = e.getNewValue().toString();
 							finalizeExport();
+							nextExport(job);
 						} else {
 							exportCanceled();
 						}
@@ -258,7 +259,8 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 				// add video file(s) to job
 				File vidFile = new File(videoTarget);
 				if (vidFile.exists()) {					
-					job.add(vidFile, videoTarget);
+//					job.add(vidFile, videoTarget);
+					job.add(vidFile);
 				}
 				// deal with image videos
 				if (!"".equals(videoSubdirectory)) { //$NON-NLS-1$
@@ -669,7 +671,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 			videoInfoLabel;
 	protected JLabel metaLabel, metaInfoLabel, thumbLabel, thumbInfoLabel, supportFilesLabel, supportFilesInfoLabel,
 			advancedLabel, advancedInfoLabel;
-	protected JButton descriptionButton, tabsButton, videoButton, metaButton, thumbButton, supportFilesButton,
+	protected TButton descriptionButton, tabsButton, videoButton, metaButton, thumbButton, supportFilesButton,
 			advancedButton;
 	protected JButton saveButton, closeButton, thumbnailButton, loadHTMLButton, helpButton;
 	protected JComboBox<Object> formatDropdown;
@@ -684,7 +686,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 	protected ArrayList<File> addedFiles = new ArrayList<File>();
 	protected ArrayList<String> fileNames = new ArrayList<String>();
 	protected JList<String> fileList;
-	protected JButton addButton, removeButton;
+	protected TButton addButton, removeButton;
 	protected DefaultListModel<String> fileListModel;
 	protected FileFilter recentAddFilesFilter;
 	protected VideoListener videoExportListener;
@@ -951,6 +953,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 		descriptionTitleBox.add(descriptionInfoLabel);
 		descriptionTitleBox.add(Box.createHorizontalGlue());
 		descriptionButton = new TButton();
+		descriptionButton.hideContentWhenExit = true;
 		descriptionButton.setToolTipText(TrackerRes.getString("ExportZipDialog.Button.Expand.Tooltip")); //$NON-NLS-1$
 		descriptionButton.addActionListener(new ActionListener() {
 			@Override
@@ -991,6 +994,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 		tabsTitleBox.add(tabsInfoLabel);
 		tabsTitleBox.add(Box.createHorizontalGlue());
 		tabsButton = new TButton();
+		tabsButton.hideContentWhenExit = true;
 		tabsButton.setToolTipText(TrackerRes.getString("ExportZipDialog.Button.Expand.Tooltip")); //$NON-NLS-1$
 		tabsButton.addActionListener(new ActionListener() {
 			@Override
@@ -1044,6 +1048,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 		videoTitleBox.add(videoInfoLabel);
 		videoTitleBox.add(Box.createHorizontalGlue());
 		videoButton = new TButton();
+		videoButton.hideContentWhenExit = true;
 		videoButton.setToolTipText(TrackerRes.getString("ExportZipDialog.Button.Expand.Tooltip")); //$NON-NLS-1$
 		videoButton.addActionListener(new ActionListener() {
 			@Override
@@ -1070,6 +1075,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 		metaTitleBox.add(metaInfoLabel);
 		metaTitleBox.add(Box.createHorizontalGlue());
 		metaButton = new TButton();
+		metaButton.hideContentWhenExit = true;
 		metaButton.setToolTipText(TrackerRes.getString("ExportZipDialog.Button.Expand.Tooltip")); //$NON-NLS-1$
 		metaButton.addActionListener(new ActionListener() {
 			@Override
@@ -1095,6 +1101,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 		thumbTitleBox.add(thumbInfoLabel);
 		thumbTitleBox.add(Box.createHorizontalGlue());
 		thumbButton = new TButton();
+		thumbButton.hideContentWhenExit = true;
 		thumbButton.setToolTipText(TrackerRes.getString("ExportZipDialog.Button.Expand.Tooltip")); //$NON-NLS-1$
 		thumbButton.addActionListener(new ActionListener() {
 			@Override
@@ -1120,6 +1127,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 		supportFilesTitleBox.add(supportFilesInfoLabel);
 		supportFilesTitleBox.add(Box.createHorizontalGlue());
 		supportFilesButton = new TButton();
+		supportFilesButton.hideContentWhenExit = true;
 		supportFilesButton.setToolTipText(TrackerRes.getString("ExportZipDialog.Button.Expand.Tooltip")); //$NON-NLS-1$
 		supportFilesButton.addActionListener(new ActionListener() {
 			@Override
@@ -1148,6 +1156,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 				return getPreferredSize();
 			}
 		};
+		addButton.hideContentWhenExit = true;
 		addButton.setContentAreaFilled(false);
 		addButton.setForeground(labelColor);
 		addButton.addActionListener(new ActionListener() {
@@ -1187,6 +1196,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 			}
 		});
 		removeButton = new TButton();
+		removeButton.hideContentWhenExit = true;
 		removeButton.setContentAreaFilled(false);
 		removeButton.setForeground(labelColor);
 		removeButton.addActionListener(new ActionListener() {
@@ -1235,6 +1245,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 		advancedTitleBox.add(advancedInfoLabel);
 		advancedTitleBox.add(Box.createHorizontalGlue());
 		advancedButton = new TButton();
+		advancedButton.hideContentWhenExit = true;
 		advancedButton.setToolTipText(TrackerRes.getString("ExportZipDialog.Button.Expand.Tooltip")); //$NON-NLS-1$
 		advancedButton.addActionListener(new ActionListener() {
 			@Override
@@ -2339,9 +2350,9 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 	}
 
 	/**
-	 * Writes a thumbnail image to the temp directory and adds it to the zip list.
+	 * Collects items in an ExportJob and exports them.
 	 * 
-	 * @param job the list of files to be zipped
+	 * @param job the ExortJob containing the list of files to be zipped
 	 */
 	private void saveZipAction(ExportJob job) {
 		// use ThumbnailDialog to write image to temp folder and add to zip list
@@ -2464,9 +2475,9 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 		}
 		if (htmlTarget == null)
 			return false;
-		if (!"".equals(htmlSubdirectory)) { //$NON-NLS-1$
-			htmlTarget = htmlTarget.getParentFile();
-		}
+//		if (!"".equals(htmlSubdirectory)) { //$NON-NLS-1$
+//			htmlTarget = htmlTarget.getParentFile();
+//		}
 		job.add(htmlTarget);
 		return true;
 	}
@@ -2660,9 +2671,9 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 				fout.write(html);
 				fout.close();
 				String relPath = XML.getPathRelativeTo(htmlTarget.getAbsolutePath(), getTempDirectory());
-				if (!"".equals(htmlSubdirectory)) { //$NON-NLS-1$
-					htmlTarget = htmlTarget.getParentFile();
-				}
+//				if (!"".equals(htmlSubdirectory)) { //$NON-NLS-1$
+//					htmlTarget = htmlTarget.getParentFile();
+//				}
 				job.add(htmlTarget);
 				return relPath;
 			} catch (Exception exc) {
