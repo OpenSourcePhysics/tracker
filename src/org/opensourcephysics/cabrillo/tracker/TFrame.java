@@ -511,8 +511,14 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 
 			trackerPanel.addPropertyChangeListener(VideoPanel.PROPERTY_VIDEOPANEL_DATAFILE, this); // $NON-NLS-1$
 			trackerPanel.addPropertyChangeListener(TrackerPanel.PROPERTY_TRACKERPANEL_VIDEO, this); // $NON-NLS-1$
+			
+			if (!OSPRuntime.hasKeyboard) {
+				trackerPanel.getNudger().setAvailable(true);
+			}
+			
 //			// set up trackerPanel to listen for angle format property change
 //			addPropertyChangeListener(PROPERTY_TFRAME_RADIANANGLES, trackerPanel); // $NON-NLS-1$
+
 			// create the tab panel components
 			// Note thta MainTView will create a TTrackBar.
 			objects[TFRAME_MAINVIEW] = new MainTView(trackerPanel);
@@ -532,7 +538,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 		// so trackerPanel.getFrame() method will return non-null
 
 		setupViewChoosers(tabPanel, tab, trackerPanel, doSelect, doRefresh, whenDone);
-		if (currentMenuBar == null && getMenuBar() == null) {
+		if (currentMenuBar == null && getJMenuBar() == null) {
 			// special case of *SECOND TIME THROUGH* tab[right-click]...Close <name> followed by File...Open Recent...
 			TMenuBar menubar = getMenuBar(panelID, true);
 			if (menubar != null)

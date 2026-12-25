@@ -2308,10 +2308,7 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 			if (importEnabled && video instanceof ImageVideo) {
 				boolean editable = ((ImageVideo) video).isEditable();
 				video_editVideoItem.setSelected(editable);
-				String tip = editable?
-						TrackerRes.getString("TMenuBar.MenuItem.StopEditVideoFrames.Tooltip"): //$NON-NLS-1$
-						TrackerRes.getString("TMenuBar.MenuItem.EditVideoFrames.Tooltip"); //$NON-NLS-1$
-				video_editVideoItem.setToolTipText(tip);
+				video_editVideoItem.setToolTipText(TrackerRes.getString("TMenuBar.MenuItem.EditVideoFrames.Tooltip"));
 				videoMenu.add(video_editVideoItem);
 				videoMenu.addSeparator();
 			}
@@ -2555,15 +2552,15 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 	protected void refreshTrackMenu(boolean opening, JPopupMenu target) {
 		// long t0 = Performance.now(0);
 
-		TrackerPanel p = panel();
-		ArrayList<TTrack> userTracks = p.getUserTracks();
-		userTracks.removeAll(p.getDrawablesTemp(FilteredPointMass.class));
+		TrackerPanel tp = panel();
+		ArrayList<TTrack> userTracks = tp.getUserTracks();
+		userTracks.removeAll(tp.getDrawablesTemp(FilteredPointMass.class));
 
 		boolean hasTracks = !userTracks.isEmpty();
 
 		if (isTainted(MENU_TRACK)) {
-			CoordAxes axes = p.getAxes();
-			TTrack track = p.getSelectedTrack();
+			CoordAxes axes = tp.getAxes();
+			TTrack track = tp.getSelectedTrack();
 			// refresh track menu
 			trackMenu.removeAll();
 			track_cloneMenu.removeAll();
@@ -2571,15 +2568,15 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 			if (track_createMenu.getItemCount() > 0)
 				trackMenu.add(track_createMenu);
 
-			Crosshair tm = p.getCrosshair();
-			track_crosshairItem.setSelected(tm.isVisible());
+			Crosshair tm = tp.crosshair;
+			track_crosshairItem.setSelected(tm != null && tm.isVisible());
 			trackMenu.addSeparator();
 			trackMenu.add(track_crosshairItem);
 
 //			if (hasTracks && p.isEnabled("new.clone")) //$NON-NLS-1$
 //				trackMenu.add(track_cloneMenu);
 
-			TrackControl tc = TrackControl.getControl(p);
+			TrackControl tc = TrackControl.getControl(tp);
 			track_trackControlItem.setSelected(tc.isVisible());
 			track_trackControlItem.setEnabled(!tc.isEmpty());
 //			trackMenu.add(track_trackControlItem);
@@ -2596,20 +2593,20 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 
 			
 			JMenu selectMenu = new JMenu(TrackerRes.getString("TToolBar.Menu.Select.Text"));
-			TTrackBar trackbar = frame.getTrackBar(p.getID(), true);
+			TTrackBar trackbar = frame.getTrackBar(tp.getID(), true);
 			trackbar.getSelectTrackPopup(selectMenu.getPopupMenu());
 			checkAddMenuSep(trackMenu);
 			trackMenu.add(selectMenu);
 
 			
 			// add axes and calibration tools to track menu
-			if (p.isEnabled("button.axes") //$NON-NLS-1$
-					|| p.isEnabled("calibration.stick") //$NON-NLS-1$
-					|| p.isEnabled("calibration.tape") //$NON-NLS-1$
-					|| p.isEnabled("calibration.points") //$NON-NLS-1$
-					|| p.isEnabled("calibration.offsetOrigin")) { //$NON-NLS-1$
+			if (tp.isEnabled("button.axes") //$NON-NLS-1$
+					|| tp.isEnabled("calibration.stick") //$NON-NLS-1$
+					|| tp.isEnabled("calibration.tape") //$NON-NLS-1$
+					|| tp.isEnabled("calibration.points") //$NON-NLS-1$
+					|| tp.isEnabled("calibration.offsetOrigin")) { //$NON-NLS-1$
 //				boolean needsSeparator = trackMenu.getItemCount() > 0;
-				if (axes != null && p.isEnabled("button.axes")) { //$NON-NLS-1$
+				if (axes != null && tp.isEnabled("button.axes")) { //$NON-NLS-1$
 					track = axes;
 					track.removePropertyChangeListener(TTrack.PROPERTY_TTRACK_LOCKED, this);
 					track.addPropertyChangeListener(TTrack.PROPERTY_TTRACK_LOCKED, this);

@@ -105,6 +105,7 @@ import org.opensourcephysics.media.core.VideoIO;
 import org.opensourcephysics.media.core.VideoPlayer;
 import org.opensourcephysics.media.core.VideoType;
 import org.opensourcephysics.tools.FontSizer;
+import org.opensourcephysics.tools.JarTool.ExportJob;
 import org.opensourcephysics.tools.LaunchBuilder;
 import org.opensourcephysics.tools.LibraryBrowser;
 import org.opensourcephysics.tools.LibraryResource;
@@ -127,6 +128,24 @@ import javajs.async.AsyncFileChooser;
 
 public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 
+	// static fields
+	private static Map<Integer, ExportZipDialog> zipDialogs = new IdentityHashMap<>();
+	protected static String videoSubdirectory = "videos"; //$NON-NLS-1$
+	protected static String htmlSubdirectory = "html"; //$NON-NLS-1$
+	protected static String imageSubdirectory = "images"; //$NON-NLS-1$
+	protected static Color labelColor = new Color(0, 0, 102);
+	protected static String preferredExtension = VideoIO.DEFAULT_VIDEO_EXTENSION; // JPG
+	protected static boolean trimToClip = false;
+	protected static int maxLineLength = 30, minWidth = 350;
+
+	protected ExportVideoDialog videoExporter;
+	private TFrame frame;
+	private Integer panelID;
+	protected XMLControl control;
+	private Iterator<Export> exportIterator;
+	private File lastTRZ = new File("");
+	private ExportJob job;
+
 	/**
 	 * A class to contain the export operation for a specific file, particularly
 	 * useful for asynchronous operation.
@@ -142,18 +161,17 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 		private String trkPath;
 		private int tabID;
 
-		private ArrayList<File> zipList;
+		private ExportJob job;
 
 		private ExportVideoDialog exporter;
 		private PropertyChangeListener listener;
-		
+
 		private String vidDir;
 
-		protected Export(ArrayList<File> zipList, String name, String originalPath, 
-				String trkPath, String videoTarget, ExportVideoDialog exporter,
-				TrackerPanel panel) {
+		protected Export(ExportJob job, String name, String originalPath, String trkPath, String videoTarget,
+				ExportVideoDialog exporter, TrackerPanel panel) {
 			this.name = name;
-			this.zipList = zipList;
+			this.job = job;
 			this.originalVideoPath = originalPath;
 			this.videoTarget = videoTarget;
 			this.trkPath = trkPath;
@@ -168,15 +186,15 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 			vidDir = getTempDirectory() + videoSubdirectory;
 			if (exporter != null) {
 				VideoType vidType = TrackerIO.videoFormats.get(formatDropdown.getSelectedItem());
-				VideoIO.ZipImageVideoType zipType = vidType instanceof VideoIO.ZipImageVideoType?
-						(VideoIO.ZipImageVideoType) vidType: null;
+				VideoIO.ZipImageVideoType zipType = vidType instanceof VideoIO.ZipImageVideoType
+						? (VideoIO.ZipImageVideoType) vidType
+						: null;
 				if (zipType != null) {
 					// don't zip images inside TRZ files
 					vidType = zipType.getImageVideoType();
 				}
 				String extension = vidType.getDefaultExtension();
 				videoTarget = getVideoTarget(XML.getName(trkPath), extension);
-//				TrackerPanel trackerPanel = frame.getTrackerPanelForID(panelID);
 				TrackerPanel trackerPanel = frame.getTrackerPanelForID(tabID);
 				exporter.setTrackerPanel(trackerPanel);
 				exporter.setFormat((String) formatDropdown.getSelectedItem());
@@ -194,6 +212,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 							// videos)
 							videoTarget = e.getNewValue().toString();
 							finalizeExport();
+							nextExport(job);
 						} else {
 							exportCanceled();
 						}
@@ -204,9 +223,8 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 				exporter.exportFullSizeVideo(videoTarget, trkPath);
 				return;
 			}
-			
+
 			// if source is an image video, then copy/extract additional image files
-//			TrackerPanel panel = frame.getTrackerPanelForID(panelID);
 			TrackerPanel panel = frame.getTrackerPanelForID(tabID);
 			Video vid = panel.getVideo();
 			if (vid instanceof ImageVideo) {
@@ -226,49 +244,36 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 						} else if (!createTarget(path, target)) {
 							return;
 						}
-						zipList.add(target);
+						job.add(target);
 					}
 				}
 			}
 			finalizeExport();
+			nextExport(job);
+
 		}
 
 		protected void finalizeExport() {
 			// video, if any, should be ready at this point
 			if (videoTarget != null) {
-				// add video file(s) to ziplist
+				// add video file(s) to job
 				File vidFile = new File(videoTarget);
-//				File vidFileTemp = new File(getTempDirectory(), videoTarget);
-//				if (vidFile.exists()) {
-//					// BH copy to same directory as JAR file will be
-//					ResourceLoader.copyFile(vidFile, vidFileTemp);
-//				}
-//				vidFile = vidFileTemp;
-				if (vidFile.exists())
-					zipList.add(vidFile);
-
+				if (vidFile.exists()) {					
+//					job.add(vidFile, videoTarget);
+					job.add(vidFile);
+				}
 				// deal with image videos
 				if (!"".equals(videoSubdirectory)) { //$NON-NLS-1$
 					// delete XML file, if any, from video directory
 					File xmlFile = null;
 					for (File next : new File(vidDir).listFiles()) {
-						if (next.getName().endsWith(".xml") && next.getName().startsWith(targetName)) { //$NON-NLS-1$
+						if (next.getName().endsWith(".xml") && next.getName().startsWith(job.targetName)) { //$NON-NLS-1$
 							xmlFile = next;
 						}
 						if (!next.equals(vidFile) && !next.equals(xmlFile))
-							zipList.add(next);
+							job.add(next);
 					}
 					if (xmlFile != null) {
-//						XMLControl control = new XMLControlElement(xmlFile);
-//						if (control.getObjectClassName().endsWith("ImageVideo")) { //$NON-NLS-1$
-//							String[] paths = (String[]) control.getObject("paths"); //$NON-NLS-1$
-//							String base = control.getBasepath();
-//							if (base == null)
-//								base = vidDir;
-//							for (String path : paths) {
-//								zipList.add(new File(vidDir + File.separator + path));
-//							}
-//						}
 						xmlFile.delete();
 					}
 				}
@@ -287,24 +292,15 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 					videoControl.setValue("path", vidPath); //$NON-NLS-1$
 					// change "paths" too
 					videoControl.setValue("paths", null); //$NON-NLS-1$ // eliminates unneeded list of images
-//					String[] paths = (String[])videoControl.getObject("paths");
-//					if (paths != null && paths.length > 0) {
-//						String base = XML.getDirectoryPath(vidPath);
-//						for (int i = 0; i < paths.length; i++) {
-//							String name = XML.getName(paths[i]);
-//							paths[i] = base + ("".equals(base)? "": "/") + name;
-//						}
-//						videoControl.setValue("paths", paths); //$NON-NLS-1$
-//					}
 				}
 			}
 
-			// add local HTML files to zipList and modify XMLControl accordingly
+			// add local HTML files to job and modify XMLControl accordingly
 			ArrayList<String> htmlPaths = getHTMLPaths(control);
 			if (!htmlPaths.isEmpty()) {
 				String xml = control.toXML();
 				for (String nextHTMLPath : htmlPaths) {
-					String path = copyAndAddHTMLPage(nextHTMLPath, zipList);
+					String path = copyAndAddHTMLPage(nextHTMLPath, job);
 					if (path != null) {
 						xml = substitutePathInText(xml, nextHTMLPath, path, ">", "<"); //$NON-NLS-1$ //$NON-NLS-2$
 					}
@@ -312,10 +308,9 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 				control = new XMLControlElement(xml);
 			}
 
-			// write XMLControl to TRK file and add to zipList
-			// add to ziplist unless it is a duplicate
-			zipList.add(new File(control.write(trkPath)));
-			nextExport(zipList);
+			// write XMLControl to TRK file and add to job
+			// add to job unless it is a duplicate
+			job.add(new File(control.write(trkPath)));
 		}
 
 		/**
@@ -324,7 +319,6 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 		 * @param control the XMLControl to be modified
 		 */
 		private void modifyControlForClip(XMLControl control) {
-//			TrackerPanel panel = frame.getTrackerPanelForID(panelID);
 			TrackerPanel panel = frame.getTrackerPanelForID(tabID);
 			VideoPlayer player = panel.getPlayer();
 
@@ -335,7 +329,6 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 			clipXMLControl.setValue("video_framecount", clipXMLControl.getInt("stepcount")); //$NON-NLS-1$ //$NON-NLS-2$
 			clipXMLControl.setValue("startframe", 0); //$NON-NLS-1$
 			clipXMLControl.setValue("stepsize", 1); //$NON-NLS-1$
-//	    clipXMLControl.setValue("frameshift", 0); //$NON-NLS-1$
 			if (videoTarget != null) {
 				// modify videoControl with correct video type, and add delta_t for image videos
 				VideoType videoType = TrackerIO.videoFormats.get(formatDropdown.getSelectedItem());
@@ -354,7 +347,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 					videoControl.setValue("filters", null); //$NON-NLS-1$
 					if (videoType instanceof ImageVideoType) {
 						// eliminates unneeded full list of image files
-						videoControl.setValue("paths", null); //$NON-NLS-1$ 
+						videoControl.setValue("paths", null); //$NON-NLS-1$
 						videoControl.setValue("delta_t", player.getMeanStepDuration()); //$NON-NLS-1$
 					}
 				}
@@ -368,7 +361,6 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 			// imageCoordSystem
 			XMLControl coordsControl = control.getChildControl("coords"); //$NON-NLS-1$
 			Object[] array = (Object[]) coordsControl.getObject("framedata"); //$NON-NLS-1$
-//			ImageCoordSystem.FrameData[] coordKeyFrames = (ImageCoordSystem.FrameData[]) array;
 			Map<Integer, Integer> newFrameNumbers = new TreeMap<Integer, Integer>();
 			int newFrameNum = setNewFrameNumbersCoord(realClip, array, newFrameNumbers);
 			ImageCoordSystem.FrameData[] newKeyFrames = new ImageCoordSystem.FrameData[newFrameNum + 1];
@@ -381,7 +373,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 			// first remove bad models, if any
 			if (!badModels.isEmpty()) {
 				@SuppressWarnings("unchecked")
-				ArrayList<TTrack> tracks = (ArrayList<TTrack>)control.getObject("tracks"); //$NON-NLS-1$
+				ArrayList<TTrack> tracks = (ArrayList<TTrack>) control.getObject("tracks"); //$NON-NLS-1$
 				for (Iterator<TTrack> it = tracks.iterator(); it.hasNext();) {
 					TTrack track = it.next();
 					if (badModels.contains(track)) {
@@ -402,7 +394,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 						Class<?> trackType = trackControl.getObjectClass();
 						if (PointMass.class.equals(trackType)) {
 							array = (Object[]) trackControl.getObject("framedata"); //$NON-NLS-1$
-							//PointMass.FrameData[] pointMassKeyFrames = (PointMass.FrameData[]) array;
+							// PointMass.FrameData[] pointMassKeyFrames = (PointMass.FrameData[]) array;
 							newFrameNum = setNewFrameNumbersPointVector(realClip, array, newFrameNumbers);
 							PointMass.FrameData[] newData = new PointMass.FrameData[newFrameNum + 1];
 							int[] keys = new int[newFrameNumbers.size()];
@@ -412,8 +404,8 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 								newData[k] = (PointMass.FrameData) array[newFrameNumbers.get(k)];
 								index++;
 							}
-							trackControl.setValue("framedata", newData); //$NON-NLS-1$							
-							trackControl.setValue("keyFrames", keys); //$NON-NLS-1$							
+							trackControl.setValue("framedata", newData); //$NON-NLS-1$
+							trackControl.setValue("keyFrames", keys); //$NON-NLS-1$
 						}
 
 						else if (Vector.class.isAssignableFrom(trackType)) {
@@ -460,13 +452,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 								// change frame number in step data and add to the new key frame data
 								stepData[0] = newFrameNum;
 								newKeyFrameData.add(stepData);
-//	    	        	newFrameNumbers.put(newFrameNum, i);  // maps to stepData index       	
 							}
-//	    	        double[][] newKeys = new double[newFrameNum+1][];
-//	    	        for (Integer k: newFrameNumbers.keySet()) {
-//	    	        	double[] stepData = keyFrameData[newFrameNumbers.get(k)];
-//	    	        	newKeys[k] = keyFrameData[newFrameNumbers.get(k)];
-//	    	        }
 							double[][] newKeyData = newKeyFrameData.toArray(new double[newKeyFrameData.size()][]);
 							trackControl.setValue("framedata", newKeyData); //$NON-NLS-1$
 						}
@@ -512,25 +498,23 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 						}
 					}
 				}
-
 			}
 		}
-
 
 	}
 
 	/**
-	 * Why the difference? The coordinate system MUST have data for frame 0
-	 * plus any later frames where the coordinate system changes. This is
-	 * essentially the same as the keyframe requirements for calibration points
-	 * and tape below.
+	 * Why the difference? The coordinate system MUST have data for frame 0 plus any
+	 * later frames where the coordinate system changes. This is essentially the
+	 * same as the keyframe requirements for calibration points and tape below.
 	 * 
 	 * @param realClip
 	 * @param array
 	 * @param newFrameNumbers
 	 * @return
 	 */
-	protected static int setNewFrameNumbersCoord(VideoClip realClip, Object[] array, Map<Integer, Integer> newFrameNumbers) {
+	protected static int setNewFrameNumbersCoord(VideoClip realClip, Object[] array,
+			Map<Integer, Integer> newFrameNumbers) {
 		newFrameNumbers.clear();
 		int newFrameNum = 0;
 		for (int i = 0; i < array.length; i++) {
@@ -547,7 +531,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 	}
 
 	/**
-	 * why the difference here?  PointMass and Vector can have non-null frameData
+	 * why the difference here? PointMass and Vector can have non-null frameData
 	 * elements anywhere without problem. So we only need to convert the frame
 	 * numbers of each non-null element in the clip.
 	 * 
@@ -556,7 +540,8 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 	 * @param newFrameNumbers
 	 * @return
 	 */
-	public static int setNewFrameNumbersPointVector(VideoClip realClip, Object[] array, Map<Integer, Integer> newFrameNumbers) {
+	public static int setNewFrameNumbersPointVector(VideoClip realClip, Object[] array,
+			Map<Integer, Integer> newFrameNumbers) {
 		newFrameNumbers.clear();
 		int newFrameNum = 0;
 		for (int i = 0; i < array.length; i++) {
@@ -569,18 +554,18 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 	}
 
 	/**
-	 * why the difference? Calibration Points (when not fixed) use keyframes, 
-	 * meaning that each step is a copy of the previous step unless a new
-	 * keyframe is defined at that step. So we have to make sure there is a
-	 * keyFrame at step 0. It does seem like this, the tape and the coords
-	 * could have the same end?
+	 * why the difference? Calibration Points (when not fixed) use keyframes,
+	 * meaning that each step is a copy of the previous step unless a new keyframe
+	 * is defined at that step. So we have to make sure there is a keyFrame at step
+	 * 0. It does seem like this, the tape and the coords could have the same end?
 	 * 
 	 * @param realClip
 	 * @param array
 	 * @param newFrameNumbers
 	 * @return
 	 */
-	public static int setNewFrameNumbersCalibration(VideoClip realClip, Object[] array, Map<Integer, Integer> newFrameNumbers) {
+	public static int setNewFrameNumbersCalibration(VideoClip realClip, Object[] array,
+			Map<Integer, Integer> newFrameNumbers) {
 		newFrameNumbers.clear();
 		int newFrameNum = 0;
 		for (int i = 0; i < array.length; i++) {
@@ -596,15 +581,16 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 	}
 
 	/**
-	 * Why the difference? Tapes also use keyframes. 
-	 * Not sure why I use nonNullIndex in this method!
+	 * Why the difference? Tapes also use keyframes. Not sure why I use nonNullIndex
+	 * in this method!
 	 * 
 	 * @param realClip
 	 * @param array
 	 * @param newFrameNumbers
 	 * @return
 	 */
-	public static int setNewFrameNumbersTape(VideoClip realClip, Object[] array, Map<Integer, Integer> newFrameNumbers) {
+	public static int setNewFrameNumbersTape(VideoClip realClip, Object[] array,
+			Map<Integer, Integer> newFrameNumbers) {
 		newFrameNumbers.clear();
 		int newFrameNum = 0;
 		int nonNullIndex = 0;
@@ -644,7 +630,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 		}
 	}
 
-	protected void nextExport(ArrayList<File> zipList) {
+	protected void nextExport(ExportJob job) {
 		if (exportIterator != null && exportIterator.hasNext()) {
 			new Thread(new Runnable() {
 
@@ -657,8 +643,8 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 			return;
 		}
 		exportIterator = null;
-		addFiles(zipList);
-		saveZip(zipList);
+		addFiles(job);
+		saveZip(job);
 	}
 
 	protected void exportCanceled() {
@@ -671,20 +657,8 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 	static {
 		TFrame.haveExportDialog = true;
 	}
-	// static fields
-	private static Map<Integer, ExportZipDialog> zipDialogs = new IdentityHashMap<>();
-	protected static String videoSubdirectory = "videos"; //$NON-NLS-1$
-	protected static String htmlSubdirectory = "html"; //$NON-NLS-1$
-	protected static String imageSubdirectory = "images"; //$NON-NLS-1$
-	protected static Color labelColor = new Color(0, 0, 102);
-	protected static String preferredExtension = VideoIO.DEFAULT_VIDEO_EXTENSION; // JPG
-	protected static boolean trimToClip = false;
-	protected static int maxLineLength = 30, minWidth = 350;
 
-	// instance fields
-	protected ExportVideoDialog videoExporter;
-	private TFrame frame;
-	private Integer panelID;
+	// instance GUI fields
 
 	protected Icon openIcon;
 	protected JPanel titlePanel, descriptionPanel, tabsPanel, videoPanel, metaPanel, thumbnailPanel, supportFilesPanel,
@@ -697,7 +671,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 			videoInfoLabel;
 	protected JLabel metaLabel, metaInfoLabel, thumbLabel, thumbInfoLabel, supportFilesLabel, supportFilesInfoLabel,
 			advancedLabel, advancedInfoLabel;
-	protected JButton descriptionButton, tabsButton, videoButton, metaButton, thumbButton, supportFilesButton,
+	protected TButton descriptionButton, tabsButton, videoButton, metaButton, thumbButton, supportFilesButton,
 			advancedButton;
 	protected JButton saveButton, closeButton, thumbnailButton, loadHTMLButton, helpButton;
 	protected JComboBox<Object> formatDropdown;
@@ -708,22 +682,18 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 	protected JCheckBox clipCheckbox, showThumbnailCheckbox;
 	protected ArrayList<JLabel> labels = new ArrayList<JLabel>();
 	protected EntryField titleField, authorField, contactField, keywordsField, urlField, htmlField;
-	protected String targetName, targetDirectory, targetVideo, targetExtension;
 	protected JTextArea filelistPane, descriptionPane;
 	protected ArrayList<File> addedFiles = new ArrayList<File>();
 	protected ArrayList<String> fileNames = new ArrayList<String>();
 	protected JList<String> fileList;
-	protected JButton addButton, removeButton;
+	protected TButton addButton, removeButton;
 	protected DefaultListModel<String> fileListModel;
 	protected FileFilter recentAddFilesFilter;
 	protected VideoListener videoExportListener;
-	protected XMLControl control;
 	protected boolean addThumbnail = true;
 	protected ArrayList<ParticleModel> badModels; // particle models with start frames not included in clip
 	protected String videoIOPreferredExtension;
 	protected boolean isVisible, isOpenInTracker;
-	private Iterator<Export> exportIterator;
-	private File lastTRZ = new File("");
 
 	/**
 	 * Returns an ExportZipDialog for a TrackerPanel.
@@ -734,77 +704,77 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 	public static synchronized ExportZipDialog getDialog(TrackerPanel panel) {
 		ExportZipDialog dialog = zipDialogs.get(panel.getID());
 
-		if (dialog == null) {
-			dialog = new ExportZipDialog(panel);
-			zipDialogs.put(panel.getID(), dialog);
-			dialog.setResizable(false);
-			dialog.frame.addPropertyChangeListener(TFrame.PROPERTY_TFRAME_TAB, dialog); // $NON-NLS-1$
-			dialog.setFontLevel(FontSizer.getLevel());
-			dialog.control = new XMLControlElement(panel);
-			dialog.addThumbnail = true;
-			dialog.htmlField.setText(dialog.htmlField.getDefaultText());
-			dialog.htmlField.setForeground(dialog.htmlField.getEmptyForeground());
-			dialog.htmlField.setBackground(Color.white);
-			if (panel.openedFromPath != null) {
-				File htmlFile = new File(panel.openedFromPath);
-				if (TrackerIO.trzFileFilter.accept(htmlFile)) {
-					String baseName = XML.stripExtension(XML.getName(panel.openedFromPath));
+		if (dialog != null)
+			return dialog;
 
-					// find "added files" in the TRZ
-					try {
-						// BH avoiding ZipFile here
-						ZipInputStream zipFile = new ZipInputStream(new FileInputStream(panel.openedFromPath));
-						ZipEntry nextEntry;
-						while ((nextEntry = zipFile.getNextEntry()) != null) {
-							System.out.println("EZD " + nextEntry);
-							// ignore entries pointing to subdirectories other than html
-							String name = XML.forwardSlash(nextEntry.getName());
-							if (name.contains("/")) { //$NON-NLS-1$
-								if (nextEntry.isDirectory() || !name.contains("html/") || name.contains("_info.")) { //$NON-NLS-1$ //$NON-NLS-2$
-									continue;
-								}
-							}
-							// ignore thumbnails
-							if (name.contains("_thumbnail")) { //$NON-NLS-1$
-								continue;
-							}
+		dialog = new ExportZipDialog(panel);
+		zipDialogs.put(panel.getID(), dialog);
+		dialog.setResizable(false);
+		dialog.frame.addPropertyChangeListener(TFrame.PROPERTY_TFRAME_TAB, dialog); // $NON-NLS-1$
+		dialog.setFontLevel(FontSizer.getLevel());
+		dialog.control = new XMLControlElement(panel);
+		dialog.addThumbnail = true;
+		dialog.htmlField.setText(dialog.htmlField.getDefaultText());
+		dialog.htmlField.setForeground(dialog.htmlField.getEmptyForeground());
+		dialog.htmlField.setBackground(Color.white);
+		if (panel.openedFromPath != null) {
+			File htmlFile = new File(panel.openedFromPath);
+			if (TrackerIO.trzFileFilter.accept(htmlFile)) {
+				String baseName = XML.stripExtension(XML.getName(panel.openedFromPath));
 
-							String path = panel.openedFromPath + "!/" + name; //$NON-NLS-1$
-							File file = new File(path);
-							// ignore TRK files
-							if (TrackerIO.trkFileFilter.accept(file)) {
+				// find "added files" in the TRZ
+				try {
+					// BH avoiding ZipFile here
+					ZipInputStream zipFile = new ZipInputStream(new FileInputStream(panel.openedFromPath));
+					ZipEntry nextEntry;
+					while ((nextEntry = zipFile.getNextEntry()) != null) {
+						// ignore entries pointing to subdirectories other than html
+						String name = XML.forwardSlash(nextEntry.getName());
+						if (name.contains("/")) { //$NON-NLS-1$
+							if (nextEntry.isDirectory() || !name.contains("html/") || name.contains("_info.")) { //$NON-NLS-1$ //$NON-NLS-2$
 								continue;
-							}
-							if (!dialog.addedFiles.contains(file)) {
-								dialog.addedFiles.add(file);
 							}
 						}
-						dialog.refreshFileList();
-						dialog.refreshSupportFilesGUI();
-						zipFile.close();
-					} catch (IOException e) {
+						// ignore thumbnails
+						if (name.contains("_thumbnail")) { //$NON-NLS-1$
+							continue;
+						}
+
+						String path = panel.openedFromPath + "!/" + name; //$NON-NLS-1$
+						File file = new File(path);
+						// ignore TRK files
+						if (TrackerIO.trkFileFilter.accept(file)) {
+							continue;
+						}
+						if (!dialog.addedFiles.contains(file)) {
+							dialog.addedFiles.add(file);
+						}
 					}
+					dialog.refreshFileList();
+					dialog.refreshSupportFilesGUI();
+					zipFile.close();
+				} catch (IOException e) {
+				}
 
-					// refresh fields from HTML
-					String htmlPath = panel.openedFromPath + "!/html/" + baseName + "_info.html"; //$NON-NLS-1$ //$NON-NLS-2$
-					htmlFile = new File(htmlPath);
-					dialog.refreshFieldsFromHTML(htmlFile);
-				}
+				// refresh fields from HTML
+				String htmlPath = panel.openedFromPath + "!/html/" + baseName + "_info.html"; //$NON-NLS-1$ //$NON-NLS-2$
+				htmlFile = new File(htmlPath);
+				dialog.refreshFieldsFromHTML(htmlFile);
 			}
-			String currentTabTitle = ""; //$NON-NLS-1$
-			for (int i = 0; i < dialog.frame.getTabCount(); i++) {
-				String next = dialog.frame.getTabTitle(i);
-				if (dialog.frame.getTrackerPanelForTab(i) == panel) {
-					currentTabTitle = next;
-				}
-			}
-			if ("".equals(dialog.titleField.getText())) { //$NON-NLS-1$
-				dialog.titleField.setText(XML.stripExtension(currentTabTitle));
-			}
-			dialog.titleField.requestFocusInWindow();
-			dialog.refreshFormatDropdown();
 		}
-
+		String currentTabTitle = ""; //$NON-NLS-1$
+		for (int i = 0; i < dialog.frame.getTabCount(); i++) {
+			String next = dialog.frame.getTabTitle(i);
+			if (dialog.frame.getTrackerPanelForTab(i) == panel) {
+				currentTabTitle = next;
+				break;
+			}
+		}
+		if ("".equals(dialog.titleField.getText())) { //$NON-NLS-1$
+			dialog.titleField.setText(XML.stripExtension(currentTabTitle));
+		}
+		dialog.titleField.requestFocusInWindow();
+		dialog.refreshFormatDropdown();
 		return dialog;
 	}
 
@@ -983,6 +953,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 		descriptionTitleBox.add(descriptionInfoLabel);
 		descriptionTitleBox.add(Box.createHorizontalGlue());
 		descriptionButton = new TButton();
+		descriptionButton.hideContentWhenExit = true;
 		descriptionButton.setToolTipText(TrackerRes.getString("ExportZipDialog.Button.Expand.Tooltip")); //$NON-NLS-1$
 		descriptionButton.addActionListener(new ActionListener() {
 			@Override
@@ -1023,6 +994,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 		tabsTitleBox.add(tabsInfoLabel);
 		tabsTitleBox.add(Box.createHorizontalGlue());
 		tabsButton = new TButton();
+		tabsButton.hideContentWhenExit = true;
 		tabsButton.setToolTipText(TrackerRes.getString("ExportZipDialog.Button.Expand.Tooltip")); //$NON-NLS-1$
 		tabsButton.addActionListener(new ActionListener() {
 			@Override
@@ -1076,6 +1048,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 		videoTitleBox.add(videoInfoLabel);
 		videoTitleBox.add(Box.createHorizontalGlue());
 		videoButton = new TButton();
+		videoButton.hideContentWhenExit = true;
 		videoButton.setToolTipText(TrackerRes.getString("ExportZipDialog.Button.Expand.Tooltip")); //$NON-NLS-1$
 		videoButton.addActionListener(new ActionListener() {
 			@Override
@@ -1102,6 +1075,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 		metaTitleBox.add(metaInfoLabel);
 		metaTitleBox.add(Box.createHorizontalGlue());
 		metaButton = new TButton();
+		metaButton.hideContentWhenExit = true;
 		metaButton.setToolTipText(TrackerRes.getString("ExportZipDialog.Button.Expand.Tooltip")); //$NON-NLS-1$
 		metaButton.addActionListener(new ActionListener() {
 			@Override
@@ -1127,6 +1101,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 		thumbTitleBox.add(thumbInfoLabel);
 		thumbTitleBox.add(Box.createHorizontalGlue());
 		thumbButton = new TButton();
+		thumbButton.hideContentWhenExit = true;
 		thumbButton.setToolTipText(TrackerRes.getString("ExportZipDialog.Button.Expand.Tooltip")); //$NON-NLS-1$
 		thumbButton.addActionListener(new ActionListener() {
 			@Override
@@ -1152,6 +1127,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 		supportFilesTitleBox.add(supportFilesInfoLabel);
 		supportFilesTitleBox.add(Box.createHorizontalGlue());
 		supportFilesButton = new TButton();
+		supportFilesButton.hideContentWhenExit = true;
 		supportFilesButton.setToolTipText(TrackerRes.getString("ExportZipDialog.Button.Expand.Tooltip")); //$NON-NLS-1$
 		supportFilesButton.addActionListener(new ActionListener() {
 			@Override
@@ -1180,6 +1156,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 				return getPreferredSize();
 			}
 		};
+		addButton.hideContentWhenExit = true;
 		addButton.setContentAreaFilled(false);
 		addButton.setForeground(labelColor);
 		addButton.addActionListener(new ActionListener() {
@@ -1219,6 +1196,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 			}
 		});
 		removeButton = new TButton();
+		removeButton.hideContentWhenExit = true;
 		removeButton.setContentAreaFilled(false);
 		removeButton.setForeground(labelColor);
 		removeButton.addActionListener(new ActionListener() {
@@ -1267,6 +1245,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 		advancedTitleBox.add(advancedInfoLabel);
 		advancedTitleBox.add(Box.createHorizontalGlue());
 		advancedButton = new TButton();
+		advancedButton.hideContentWhenExit = true;
 		advancedButton.setToolTipText(TrackerRes.getString("ExportZipDialog.Button.Expand.Tooltip")); //$NON-NLS-1$
 		advancedButton.addActionListener(new ActionListener() {
 			@Override
@@ -1683,6 +1662,13 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 		pack();
 	}
 
+	static void thumbnailDialogClosed(TrackerPanel trackerPanel) {
+		ExportZipDialog d = getDialog(trackerPanel);
+		if (d.isVisible) {
+			d.refreshThumbnailGUI();
+		}
+	}
+
 	/**
 	 * Refreshes the Description GUI
 	 */
@@ -1889,7 +1875,8 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 		// enable if any tabs have videos
 		boolean hasVideo = frame.getTrackerPanelForID(panelID).getVideo() != null;
 		for (int i = 0; i < frame.getTabCount(); i++) {
-			hasVideo = hasVideo || (frame.getTrackerPanelForTab(i) != null && frame.getTrackerPanelForTab(i).getVideo() != null);
+			hasVideo = hasVideo
+					|| (frame.getTrackerPanelForTab(i) != null && frame.getTrackerPanelForTab(i).getVideo() != null);
 		}
 		clipCheckbox.setEnabled(hasVideo);
 		if (!hasVideo) {
@@ -2059,9 +2046,9 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 		TrackerIO.refreshVideoFormats();
 		String selected = TrackerIO.getVideoFormat(preferredExtension);
 		formatDropdown.removeAllItems();
-  	String zipped = MediaRes.getString("ZipImageVideoType.Description.Zipped");
+		String zipped = MediaRes.getString("ZipImageVideoType.Description.Zipped");
 		for (Object format : TrackerIO.getVideoFormats()) {
-			String desc = (String)format;
+			String desc = (String) format;
 			if (!desc.startsWith(zipped))
 				formatDropdown.addItem(format);
 		}
@@ -2115,9 +2102,9 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 	/**
 	 * Add videos and TRK files to the zip list.
 	 * 
-	 * @param zipList the list of files to be zipped
+	 * @param job the list of files to be zipped
 	 */
-	private void addVideosAndTRKs(final ArrayList<File> zipList) {
+	private void addVideosAndTRKs(final ExportJob job) {
 		// save VideoIO preferred export format
 		videoIOPreferredExtension = VideoIO.getPreferredExportExtension();
 
@@ -2163,11 +2150,11 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 					String tempPath = getTempDirectory() + videoPath; // $NON-NLS-1$
 					// check if target video file already exists
 					boolean videoexists = new File(tempPath).exists();
-					
+
 					// deal with zipped images
 					String[] imagePaths = VideoIO.getZippedImagePaths(originalPath); // absolute
 					if (imagePaths != null) {
-						videoexists = new File(imagePaths[0]).exists();						
+						videoexists = new File(imagePaths[0]).exists();
 					}
 					if (!videoexists) {
 						// must copy video file(s)
@@ -2182,14 +2169,12 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 								if (!createTarget(imagePaths[k], new File(tempPath)))
 									return;
 							}
-						}
-						else if (!createTarget(originalPath, new File(tempPath)))
+						} else if (!createTarget(originalPath, new File(tempPath)))
 							return;
 					}
 				}
 			}
-			exports.add(new Export(zipList, tabTitle, originalPath, 
-					trkPath, videoPath, exporter, panel));
+			exports.add(new Export(job, tabTitle, originalPath, trkPath, videoPath, exporter, panel));
 		}
 		exportIterator = exports.iterator();
 	}
@@ -2207,9 +2192,9 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 	/**
 	 * Adds "added files" to the zip list
 	 * 
-	 * @param zipList the list of files to be zipped
+	 * @param job the list of files to be zipped
 	 */
-	private void addFiles(ArrayList<File> zipList) {
+	private void addFiles(ExportJob job) {
 
 		// add "added files"
 		// some may be in zip or TRZ files
@@ -2217,12 +2202,12 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 			String path = file.getAbsolutePath();
 			boolean isHTML = XML.getExtension(path).startsWith("htm"); //$NON-NLS-1$
 			if (isHTML) {
-				copyAndAddHTMLPage(path, zipList);
+				copyAndAddHTMLPage(path, job);
 			} else {
 				String dir = getTempDirectory();
 				File targetFile = new File(dir, XML.getName(path));
 				if (copyOrExtractFile(path, targetFile)) {
-					zipList.add(targetFile);
+					job.add(targetFile);
 				}
 			}
 		}
@@ -2264,9 +2249,8 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 					return;
 				}
 			}
-		}
-		else { // copying video
-			// warn if image videos include non-sequence images
+		} else { // copying video
+					// warn if image videos include non-sequence images
 			Integer[] badImageVideoTabs = getTabsWithUnexportableImages();
 			if (badImageVideoTabs.length > 0) {
 				// show names of bad models and offer to exclude them from export
@@ -2277,7 +2261,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 					}
 					names += "'" + frame.getTabTitle(next) + "'"; //$NON-NLS-1$ //$NON-NLS-2$
 				}
-				
+
 				int response = javax.swing.JOptionPane.showConfirmDialog(frame,
 						TrackerRes.getString("ExportZipDialog.BadImageVideos.Message1") //$NON-NLS-1$
 								+ "\n" + TrackerRes.getString("ExportZipDialog.BadImageVideos.Message2") //$NON-NLS-1$ //$NON-NLS-2$
@@ -2289,45 +2273,22 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 				if (response != javax.swing.JOptionPane.YES_OPTION) {
 					return;
 				}
-				
+
 			}
 		}
 
 		setVisible(false);
 		// define the target filename and create empty zip list
-		ArrayList<File> zipList = defineTarget();
-		if (zipList == null)
+		job = defineTarget();
+		if (job == null)
 			return;
-
-		// use separate thread to add files to the ziplist and create the TRZ file
+		// use separate thread to add files to the job and create the TRZ file
 		new Thread(new Runnable() {
 			@Override
 			public void run() {
-				saveZipAction(zipList);
+				saveZipAction(job);
 			}
 		}).start();
-	}
-
-	/**
-	 * Saves a zip resource containing the files in the list.
-	 * 
-	 * @param zipList the list of files to be zipped
-	 */
-	private void saveZip(ArrayList<File> zipList) {
-		// define zip target and compress with JarTool
-		File target = new File(getZIPTarget());
-		if (TrackerIO.BrowserZipExport.compress(zipList, target) != null) {
-			ResourceLoader.removeFromZipCache(target.getPath());
-			// offer to open the newly created zip file
-//			if (!isOpenInTracker)
-				openNewZip(target.getAbsolutePath());
-			// delete temp directory after short delay
-			/** @j2sIgnore */ {
-				OSPRuntime.trigger(1000, (e) -> {
-					ResourceLoader.deleteFile(new File(getTempDirectory()));
-				});
-			}
-		}
 	}
 
 	/**
@@ -2336,7 +2297,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 	private File writeHTMLInfo(String thumbPath, String redirectPath) {
 		File htmlTarget = new File(getHTMLDirectory());
 		htmlTarget.mkdirs();
-		htmlTarget = new File(htmlTarget, targetName + "_info.html"); //$NON-NLS-1$
+		htmlTarget = new File(htmlTarget, job.targetName + "_info.html"); //$NON-NLS-1$
 		thumbPath = XML.getPathRelativeTo(thumbPath, getHTMLDirectory());
 		String title = titleField.getText().trim();
 		String description = descriptionPane.getText().trim();
@@ -2389,23 +2350,23 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 	}
 
 	/**
-	 * Writes a thumbnail image to the temp directory and adds it to the zip list.
+	 * Collects items in an ExportJob and exports them.
 	 * 
-	 * @param zipList the list of files to be zipped
+	 * @param job the ExortJob containing the list of files to be zipped
 	 */
-	private void saveZipAction(ArrayList<File> zipList) {
+	private void saveZipAction(ExportJob job) {
 		// use ThumbnailDialog to write image to temp folder and add to zip list
 		TrackerPanel trackerPanel = frame.getTrackerPanelForID(panelID);
 		ThumbnailDialog dialog = ThumbnailDialog.getDialog(trackerPanel, false);
 		String ext = dialog.getFormat();
-		String thumbPath = getTempDirectory() + targetName + "_thumbnail." + ext; //$NON-NLS-1$
+		String thumbPath = getTempDirectory() + job.targetName + "_thumbnail." + ext; //$NON-NLS-1$
 		File thumbnail = dialog.saveThumbnail(thumbPath);
 		if (thumbnail != null) {
-			zipList.add(thumbnail);
-			addHTMLInfo(thumbPath, zipList);
+			job.add(thumbnail);
+			addHTMLInfo(thumbPath, job);
 		}
-		addVideosAndTRKs(zipList);
-		nextExport(zipList);
+		addVideosAndTRKs(job);
+		nextExport(job);
 	}
 
 	/**
@@ -2438,10 +2399,10 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 	 * scratch.
 	 * 
 	 * @param thumbPath the path to the thumbnail image
-	 * @param zipList   the list of files to be zipped
+	 * @param job       the list of files to be zipped
 	 * @return true if succeeds
 	 */
-	private boolean addHTMLInfo(String thumbPath, ArrayList<File> zipList) {
+	private boolean addHTMLInfo(String thumbPath, ExportJob job) {
 		// see if HTML info resource is defined in htmlField
 		Resource res = ResourceLoader.getResource(htmlField.getText().trim());
 		if (res == null) {
@@ -2450,13 +2411,13 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 			 */
 			{
 				// look for HTML info resource in target directory
-				File[] files = new File(targetDirectory).listFiles();
+				File[] files = new File(job.targetDirectory).listFiles();
 				boolean added = false;
 				for (File next : files) {
 					String name = XML.stripExtension(next.getName());
 					String ext = XML.getExtension(next.getName());
 					if ("html".equals(ext) || "htm".equals(ext)) { //$NON-NLS-1$ //$NON-NLS-2$
-						if (name.equals(targetName) || name.equals(targetName + "_info")) { //$NON-NLS-1$
+						if (name.equals(job.targetName) || name.equals(job.targetName + "_info")) { //$NON-NLS-1$
 							// look first in added files
 							for (File file : addedFiles) {
 								added = added || file.getName().equals(next.getName());
@@ -2490,7 +2451,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 				if (html != null && html.trim().startsWith("<!DOCTYPE html")) { //$NON-NLS-1$
 					File htmlTarget = writeTempHTMLTarget(html, res);
 					if (htmlTarget != null) {
-						String path = copyAndAddHTMLPage(htmlTarget.getAbsolutePath(), zipList);
+						String path = copyAndAddHTMLPage(htmlTarget.getAbsolutePath(), job);
 						if (!htmlTarget.equals(res.getFile()))
 							htmlTarget.delete();
 						return path != null;
@@ -2505,7 +2466,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 		// if user has not defined a project name (title), then use targetName
 		boolean empty = "".equals(titleField.getText().trim()); //$NON-NLS-1$
 		if (empty) {
-			titleField.setText(targetName);
+			titleField.setText(job.targetName);
 		}
 		File htmlTarget = writeHTMLInfo(thumbPath, redirect);
 		if (empty) {
@@ -2514,10 +2475,10 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 		}
 		if (htmlTarget == null)
 			return false;
-		if (!"".equals(htmlSubdirectory)) { //$NON-NLS-1$
-			htmlTarget = htmlTarget.getParentFile();
-		}
-		zipList.add(htmlTarget);
+//		if (!"".equals(htmlSubdirectory)) { //$NON-NLS-1$
+//			htmlTarget = htmlTarget.getParentFile();
+//		}
+		job.add(htmlTarget);
 		return true;
 	}
 
@@ -2550,7 +2511,8 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 	}
 
 	/**
-	 * Returns a list of tabs with image videos that have non-sequentially numbered images.
+	 * Returns a list of tabs with image videos that have non-sequentially numbered
+	 * images.
 	 */
 	private Integer[] getTabsWithUnexportableImages() {
 		ArrayList<Integer> tabs = new ArrayList<Integer>();
@@ -2564,7 +2526,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 				continue;
 			Video video = panel.getVideo();
 			if (video instanceof ImageVideo) {
-				ImageVideo iv = (ImageVideo)video;
+				ImageVideo iv = (ImageVideo) video;
 				if (!iv.isFileBased()) {
 					if (!iv.saveInvalidImages()) {
 						tabs.add(i);
@@ -2581,7 +2543,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 							break;
 						}
 						imagePath = paths[k];
-					}				
+					}
 				}
 			}
 		}
@@ -2651,10 +2613,10 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 	 * list.
 	 * 
 	 * @param htmlPath the path to the original HTML file
-	 * @param zipList  the list of files to be zipped
+	 * @param job      the list of files to be zipped
 	 * @return the relative path to the copy, or null if failed
 	 */
-	private String copyAndAddHTMLPage(String htmlPath, ArrayList<File> zipList) {
+	private String copyAndAddHTMLPage(String htmlPath, ExportJob job) {
 		// read html text
 		String html = null;
 		Resource res = ResourceLoader.getResource(htmlPath);
@@ -2685,7 +2647,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 					path = XML.getPathRelativeTo(imageTarget.getAbsolutePath(), getHTMLDirectory());
 					html = substitutePathInText(html, next, path, pre, post);
 				}
-				zipList.add(imageDir);
+				job.add(imageDir);
 			}
 
 			// if local stylesheet is found, copy it
@@ -2709,10 +2671,10 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 				fout.write(html);
 				fout.close();
 				String relPath = XML.getPathRelativeTo(htmlTarget.getAbsolutePath(), getTempDirectory());
-				if (!"".equals(htmlSubdirectory)) { //$NON-NLS-1$
-					htmlTarget = htmlTarget.getParentFile();
-				}
-				zipList.add(htmlTarget);
+//				if (!"".equals(htmlSubdirectory)) { //$NON-NLS-1$
+//					htmlTarget = htmlTarget.getParentFile();
+//				}
+				job.add(htmlTarget);
 				return relPath;
 			} catch (Exception exc) {
 				exc.printStackTrace();
@@ -2744,43 +2706,11 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 	}
 
 	/**
-	 * Offers to open a newly saved zip file.
-	 *
-	 * @param path the path to the zip file
-	 */
-	private void openNewZip(final String path) {
-		// BH Can't reload a saved file in SwingJS
-		if (OSPRuntime.isJS)
-			return;
-		Runnable runner1 = new Runnable() {
-			@Override
-			public void run() {
-				int response = javax.swing.JOptionPane.showConfirmDialog(frame,
-						TrackerRes.getString("ZipResourceDialog.Complete.Message1") //$NON-NLS-1$
-								+ " \"" + XML.getName(path) + "\".\n" //$NON-NLS-1$ //$NON-NLS-2$
-								+ TrackerRes.getString("ZipResourceDialog.Complete.Message2"), //$NON-NLS-1$
-						TrackerRes.getString("ZipResourceDialog.Complete.Title"), //$NON-NLS-1$
-						javax.swing.JOptionPane.YES_NO_OPTION, javax.swing.JOptionPane.QUESTION_MESSAGE);
-				if (response == javax.swing.JOptionPane.YES_OPTION) {
-					Runnable runner = new Runnable() {
-						@Override
-						public void run() {
-							frame.doOpenExportedAndUpdateLibrary(path);
-						}
-					};
-					SwingUtilities.invokeLater(runner);
-				}
-			}
-		};
-		SwingUtilities.invokeLater(runner1);
-	}
-
-	/**
 	 * Uses a file chooser to define a new target name and directory.
 	 *
 	 * @return empty List<File> to fill with files to be zipped
 	 */
-	protected ArrayList<File> defineTarget() {
+	protected ExportJob defineTarget() {
 		if (lastTRZ == null || lastTRZ.getName().trim().length() < 2) {
 			String title = titleField.getText().trim();
 			if (!"".equals(title)) {
@@ -2799,10 +2729,6 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 		chooser.setAcceptAllFileFilterUsed(false);
 		chooser.addChoosableFileFilter(VideoIO.trzFileFilter);
 		chooser.setFileFilter(VideoIO.trzFileFilter);
-//    String title = titleField.getText().trim().replaceAll(" ", ""); //$NON-NLS-1$ //$NON-NLS-2$
-//    if (!"".equals(title)) { //$NON-NLS-1$
-//    	chooser.setSelectedFile(new File(title+".trz")); //$NON-NLS-1$
-//    }
 		chooser.setAccessory(null);
 		chooser.setMultiSelectionEnabled(false);
 		chooser.setSelectedFile(lastTRZ);
@@ -2823,11 +2749,6 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 					String path = frame.getTrackerPanelForTab(i).openedFromPath;
 					if (path != null && path.equals(XML.forwardSlash(chooserFile.getPath()))) {
 						isOpenInTracker = true;
-//					javax.swing.JOptionPane.showMessageDialog(frame,
-//							TrackerRes.getString("ExportZipDialog.Dialog.CannotOverwrite.Message"), //$NON-NLS-1$
-//							TrackerRes.getString("ExportZipDialog.Dialog.CannotOverwrite.Title"), //$NON-NLS-1$
-//							javax.swing.JOptionPane.WARNING_MESSAGE);
-//					return defineTarget();
 					}
 				}
 			}
@@ -2838,7 +2759,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 		chooser.resetChoosableFileFilters();
 
 		// define target filename and check for reserved characters, including spaces
-		targetName = XML.stripExtension(chooserFile.getName());
+		String targetName = XML.stripExtension(chooserFile.getName());
 		String[] reserved = new String[] { "/", "\\", "?", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 				"<", ">", "\"", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 				"|", ":", "*", "%" }; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
@@ -2855,10 +2776,9 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 				return null;
 			}
 		}
-
 		// define target directory and extension
-		targetDirectory = chooserFile.getParent() + "/"; //$NON-NLS-1$
-		targetExtension = "trz"; //$NON-NLS-1$
+		String targetDirectory = chooserFile.getParent() + "/"; //$NON-NLS-1$
+		String targetExtension = "trz"; //$NON-NLS-1$
 		String ext = XML.getExtension(chooserFile.getName());
 
 		// check for duplicate file if target extension not used
@@ -2868,25 +2788,16 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 				return null;
 		}
 
-		// clear target video and return empty list
-		targetVideo = null;
-		return new ArrayList<File>() {
-			@Override
-			public boolean add(File f) {
-				if (!contains(f))
-					super.add(f);
-				return true;
-			}
-		};
+		return new ExportJob(targetDirectory, targetName, targetExtension, getTempDirectory());
 	}
 
 	private String getTRKTarget(String tabTitle, ArrayList<String> existingTabTitles) {
 		String path = null;
 		String tempDir = getTempDirectory();
 		if (tabTitle == null || "".equals(tabTitle.trim())) { //$NON-NLS-1$
-			path = tempDir + targetName;
+			path = tempDir + job.targetName;
 		} else {
-			path = tempDir + targetName + "_" + tabTitle; //$NON-NLS-1$
+			path = tempDir + job.targetName + "_" + tabTitle; //$NON-NLS-1$
 		}
 		int append = 0;
 		int len = path.length();
@@ -2903,10 +2814,6 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 		new File(vidDir).mkdirs();
 		String videoName = XML.stripExtension(trkName) + "." + extension; //$NON-NLS-1$
 		return vidDir + File.separator + videoName; // $NON-NLS-1$
-	}
-
-	private String getZIPTarget() {
-		return targetDirectory + targetName + "." + targetExtension; //$NON-NLS-1$
 	}
 
 	private String getHTMLDirectory() {
@@ -2936,13 +2843,11 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 			if (e.getPropertyName().equals(ExportVideoDialog.PROPERTY_EXPORTVIDEO_VIDEOSAVED) && target != null) { // $NON-NLS-1$
 				// event's new value is saved file name (differ from original target name for
 				// image videos)
-				targetVideo = e.getNewValue().toString();
+				job.targetVideo = e.getNewValue().toString();
 				// save video extension
-				preferredExtension = XML.getExtension(targetVideo);
+				preferredExtension = XML.getExtension(job.targetVideo);
 				// restore VideoIO preferred extension
 				VideoIO.setPreferredExportExtension(videoIOPreferredExtension);
-
-//	      saveZip(target);
 			}
 			// clean up ExportVideoDialog
 			if (dialog != null) {
@@ -3000,7 +2905,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 			htmlCode = replaceMetadataInHTML(htmlCode, key, prevValue, newValue);
 		}
 		File htmlTarget = res.getFile().getParentFile();
-		htmlTarget = new File(htmlTarget, targetName + "_info.html"); //$NON-NLS-1$
+		htmlTarget = new File(htmlTarget, job.targetName + "_info.html"); //$NON-NLS-1$
 		htmlTarget = writeFile(htmlCode, htmlTarget);
 		return htmlTarget;
 	}
@@ -3087,7 +2992,6 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 					field.setText(null);
 					field.setForeground(defaultForeground);
 				}
-//      	field.selectAll();
 				field.setBackground(Color.white);
 			}
 
@@ -3180,11 +3084,58 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 
 	}
 
-	public static void thumbnailDialogClosed(TrackerPanel trackerPanel) {
-		ExportZipDialog d = getDialog(trackerPanel);
-		if (d.isVisible) {
-			d.refreshThumbnailGUI();
+	/**
+	 * Saves a zip resource containing the files in the list.
+	 * 
+	 * @param job the list of files to be zipped
+	 */
+	private void saveZip(ExportJob job) {
+		// define zip target and compress with JarTool
+		if (TrackerIO.BrowserZipExport.compress(job) != null) {
+			File target = job.getZIPTarget();
+			ResourceLoader.removeFromZipCache(target.getPath());
+			// offer to open the newly created zip file
+			openNewZip(target.getAbsolutePath());
+			// delete temp directory after short delay
+			/** @j2sIgnore */
+			{
+				OSPRuntime.trigger(1000, (e) -> {
+					ResourceLoader.deleteFile(new File(getTempDirectory()));
+				});
+			}
 		}
+	}
+
+	/**
+	 * Offers to open a newly saved zip file.
+	 *
+	 * @param path the path to the zip file
+	 */
+	private void openNewZip(final String path) {
+		// BH Can't reload a saved file in SwingJS
+		if (OSPRuntime.isJS)
+			return;
+		Runnable runner1 = new Runnable() {
+			@Override
+			public void run() {
+				int response = javax.swing.JOptionPane.showConfirmDialog(frame,
+						TrackerRes.getString("ZipResourceDialog.Complete.Message1") //$NON-NLS-1$
+								+ " \"" + XML.getName(path) + "\".\n" //$NON-NLS-1$ //$NON-NLS-2$
+								+ TrackerRes.getString("ZipResourceDialog.Complete.Message2"), //$NON-NLS-1$
+						TrackerRes.getString("ZipResourceDialog.Complete.Title"), //$NON-NLS-1$
+						javax.swing.JOptionPane.YES_NO_OPTION, javax.swing.JOptionPane.QUESTION_MESSAGE);
+				if (response == javax.swing.JOptionPane.YES_OPTION) {
+					Runnable runner = new Runnable() {
+						@Override
+						public void run() {
+							frame.doOpenExportedAndUpdateLibrary(path);
+						}
+					};
+					SwingUtilities.invokeLater(runner);
+				}
+			}
+		};
+		SwingUtilities.invokeLater(runner1);
 	}
 
 }

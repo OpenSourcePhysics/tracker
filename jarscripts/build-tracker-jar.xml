@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <!DOCTYPE project>
-<project name="build-tracker-jar" default="tracker_jar" basedir=".\">
+<project name="build-tracker-jar" default="select-jar" basedir=".\">
 	<property name="workspace" value="../../" />
 	<property name="trackerdir" value="${workspace}/tracker" />
 	<property name="src_osp" value="${workspace}/osp/src" />
@@ -10,17 +10,29 @@
 	<property name="output" value="${trackerdir}/distribution" />
 	<property name="docs" value="${output}/docs" />
 	<property name="author" value="D Brown, W Christian, R M Hanson" />
-	<path id="xuggle.jar" location="${trackerdir}/libraries/xuggle-xuggler.jar"/>
-	<path id="compile.classpath">
-		<fileset dir="${trackerdir}/libraries">
-			<include name="*.jar"/>
-		</fileset>
-	</path>
 
 	<tstamp>
 		<format property="buildtime.isoformat" pattern="MMM dd yyyy"/>
 		<format property="date" pattern="yyyyMMdd"/>
 	</tstamp>
+
+	<target name="select-jar">
+		<!-- Let Eclipse or the command-line launcher supply its own input handler. -->
+		<input addproperty="jar.choice" validargs="1,2,3,4,5" defaultvalue="5">Choose a build target
+1. tracker_jar_macOS
+2. tracker_jar_windows
+3. tracker_jar_xuggle
+4. tracker_jar_xuggle3.4
+5. Exit without building (default)
+Enter a number</input>
+		<antcall target="-jar-${jar.choice}" />
+	</target>
+
+	<target name="-jar-1" depends="tracker_jar_macOS" />
+	<target name="-jar-2" depends="tracker_jar_windows" />
+	<target name="-jar-3" depends="tracker_jar_xuggle" />
+	<target name="-jar-4" depends="tracker_jar_xuggle3.4" />
+	<target name="-jar-5" />
 
 	<!--clean: clean the temp directory-->
 	<target name="clean">
@@ -48,36 +60,6 @@
 		<copy todir="${temp}/org/opensourcephysics/cabrillo/tracker/resources">
 			<fileset dir="${src_tracker}/org/opensourcephysics/cabrillo/tracker/resources"/>
 		</copy>
-	</target>
-
-	<!--tracker_jar_compile_separately: compile and create tracker jar from temp directory-->
-	<target name="tracker_jar_compile_separately" depends="compile">
-		<copy file="${tracker-assets}" todir="${output}"/>
-		<manifest file="${temp}/meta-inf/TRACKER.mf">
-			<attribute name="Built-By" value="${author}"/>
-			<attribute name="Build-Date" value="${buildtime.isoformat}"/>
-			<attribute name="Main-Class" value="org.opensourcephysics.cabrillo.tracker.Tracker"/>
-			<attribute name="Class-Path" value=". ffmpeg/ffmpeg-4.0.jar ffmpeg/bridj-0.7-SNAPSHOT.jar xuggle-xuggler.jar logback-classic.jar logback-core.jar slf4j-api.jar"/>
-			<attribute name="permissions" value="all-permissions"/>
-		</manifest >
-		<jar jarfile="${output}/tracker-5.9.${date}.jar" basedir="${temp}" manifest="${temp}/meta-inf/TRACKER.mf" 
-			includes="
-			**/epsgraphics/,
-            **/controls/,
-            **/javajs/,
-            **/js/,
-            **/analysis/,
-            **/display/,
-            **/desktop/,
-            **/ejs/EjsRes.class,
-            **/numerics/,
-            **/tools/,
-			**/media/,
-			**/tracker/,
-            **/opensourcephysics/resources/" 
-        	excludes="**/html/, **/*.zip, **/*.mp4">
-		</jar>
-		<delete dir="${temp}"/>
 	</target>
 
 	<!--copy_bin: copy class files from bin to temp directory-->
@@ -137,7 +119,7 @@
 	</target>
 
 	<!--tracker_jar: copy bin and create tracker jar from temp directory-->
-    <target name="tracker_jar" depends="copy_bin_for_tracker">
+    <target name="tracker_jar_xuggle" depends="copy_bin_for_tracker">
 		<manifest file="${temp}/meta-inf/TRACKER.mf">
 			<attribute name="Built-By" value="${author}"/>
 			<attribute name="Build-Date" value="${buildtime.isoformat}"/>
@@ -166,56 +148,17 @@
 		<delete dir="${temp}"/>
 	</target>
 
-	<!--tracker_test_jar: copy bin and create tracker jar from temp directory-->
-    <target name="tracker_test_jar" depends="copy_bin_for_tracker">
-		<manifest file="${temp}/meta-inf/TRACKER.mf">
-			<attribute name="Built-By" value="${author}"/>
-			<attribute name="Build-Date" value="${buildtime.isoformat}"/>
-			<attribute name="Main-Class" value="org.opensourcephysics.cabrillo.tracker.Tracker"/>
-			<attribute name="Class-Path" value=". xuggle-xuggler-server-all.jar"/>
-			<attribute name="permissions" value="all-permissions"/>
-		</manifest >
-		<jar jarfile="${output}/tracker-6.1.2.${date}.jar" basedir="${temp}" manifest="${temp}/meta-inf/TRACKER.mf" 
-			includes="
-			**/epsgraphics/,
-            **/controls/,
-            **/javajs/,
-            **/js/,
-            **/analysis/,
-            **/display/,
-            **/desktop/,
-            **/ejs/EjsRes.class,
-            **/frames/ImageFrame*,
-            **/numerics/,
-            **/tools/,
-			**/media/,
-			**/tracker/,
-            **/opensourcephysics/resources/" 
-        	excludes="**/html/, **/*.zip, **/*.mp4">
-		</jar>
-		<delete dir="${temp}"/>
-	</target>
-
 	<!--tracker_jar_javacv: copy bin and create tracker jar from temp directory-->
-    <target name="tracker_jar_javacv" depends="copy_bin_for_tracker">
+    <target name="tracker_jar_windows" depends="copy_bin_for_tracker">
     	<filelist id="tracker.classpath.files" dir=".">
     	    <file name="."/>
     	    <file name="JavaCV/javacv.jar"/>
     	    <file name="JavaCV/javacpp.jar"/>
     	    <file name="JavaCV/ffmpeg.jar"/>
     	    <file name="JavaCV/opencv.jar"/>
-    	    <file name="JavaCV/openblas.jar"/>
     	    <file name="JavaCV/opencv-windows-x86_64.jar"/>
     	    <file name="JavaCV/ffmpeg-windows-x86_64.jar"/>
     	    <file name="JavaCV/javacpp-windows-x86_64.jar"/>
-    	    <file name="JavaCV/opencv-macosx-x86_64.jar"/>
-    	    <file name="JavaCV/ffmpeg-macosx-x86_64.jar"/>
-    	    <file name="JavaCV/javacpp-macosx-x86_64.jar"/>
-    	    <file name="JavaCV/openblas-macosx-x86_64.jar"/>
-    	    <file name="JavaCV/opencv-macosx-arm64.jar"/>
-    	    <file name="JavaCV/ffmpeg-macosx-arm64.jar"/>
-    	    <file name="JavaCV/javacpp-macosx-arm64.jar"/>
-    	    <file name="JavaCV/openblas-macosx-arm64.jar"/>
     	    <file name="xuggle-xuggler-server-all.jar"/>
     	</filelist>
 
@@ -249,6 +192,36 @@
 			**/tracker/,
 			**/ES6/,
             **/opensourcephysics/resources/" 
+        	excludes="**/html/, **/*.zip, **/*.mp4">
+		</jar>
+		<delete dir="${temp}"/>
+	</target>
+
+	<target name="tracker_jar_macOS" depends="copy_bin_for_tracker">
+		<manifest file="${temp}/meta-inf/TRACKER.mf">
+			<attribute name="Built-By" value="${author}"/>
+			<attribute name="Build-Date" value="${buildtime.isoformat}"/>
+			<attribute name="Main-Class" value="org.opensourcephysics.cabrillo.tracker.Tracker"/>
+			<attribute name="Class-Path" value=". javacv.jar javacpp.jar javacpp-macosx-arm64.jar javacpp-macosx-x86_64.jar ffmpeg.jar ffmpeg-macosx-arm64.jar ffmpeg-macosx-x86_64.jar opencv.jar opencv-macosx-arm64.jar opencv-macosx-x86_64.jar openblas.jar openblas-macosx-arm64.jar openblas-macosx-x86_64.jar xuggle-xuggler-server-all.jar"/>
+			<attribute name="permissions" value="all-permissions"/>
+		</manifest>
+		<jar jarfile="${output}/tracker.jar" basedir="${temp}" manifest="${temp}/meta-inf/TRACKER.mf"
+			includes="
+			**/epsgraphics/,
+            **/controls/,
+            **/javajs/,
+            **/js/,
+            **/analysis/,
+            **/display/,
+            **/desktop/,
+            **/ejs/EjsRes.class,
+            **/frames/ImageFrame*,
+            **/numerics/,
+            **/tools/,
+			**/media/,
+			**/tracker/,
+			**/ES6/,
+            **/opensourcephysics/resources/"
         	excludes="**/html/, **/*.zip, **/*.mp4">
 		</jar>
 		<delete dir="${temp}"/>

@@ -16,6 +16,7 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.Executors;
 
 import javax.swing.SwingUtilities;
@@ -155,7 +156,7 @@ public class TrackerCameraServer {
 				new CapturePageHandler().handle(exchange);
 				return;
 			}
-			sendResponse(exchange, 404, "text/plain", "Not Found".getBytes(StandardCharsets.UTF_8));
+			sendPlainTextResponse(exchange, 404, "Not Found");
 		}
 	}
 
@@ -175,7 +176,7 @@ public class TrackerCameraServer {
 		public void handle(HttpExchange exchange) throws IOException {
 			byte[] content = loadResourceBytes("ES6/tracker-mp4-import.js");
 			if (content == null || content.length == 0) {
-				sendResponse(exchange, 404, "text/plain", "Script not found".getBytes(StandardCharsets.UTF_8));
+				sendPlainTextResponse(exchange, 404, "Script not found");
 				return;
 			}
 			sendResponse(exchange, 200, "application/javascript; charset=utf-8", content);
@@ -193,32 +194,29 @@ public class TrackerCameraServer {
 	private static class UploadHandler implements HttpHandler {
 		@Override
 		public void handle(HttpExchange exchange) throws IOException {
-			if ("OPTIONS".equalsIgnoreCase(exchange.getRequestMethod())) {
-				exchange.getResponseHeaders().set("Access-Control-Allow-Origin", "*");
-				exchange.getResponseHeaders().set("Access-Control-Allow-Methods", "POST, OPTIONS");
-				exchange.getResponseHeaders().set("Access-Control-Allow-Headers", "Content-Type");
-				exchange.sendResponseHeaders(204, -1);
-				exchange.close();
+			if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
+				sendPlainTextResponse(exchange, 405, "Method Not Allowed");
 				return;
 			}
-			if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
-				sendResponse(exchange, 405, "text/plain", "Method Not Allowed".getBytes(StandardCharsets.UTF_8));
+			String secFetchSite = exchange.getRequestHeaders().getFirst("Sec-Fetch-Site");
+			if (secFetchSite == null || !secFetchSite.equals("same-origin")) {
+				sendPlainTextResponse(exchange, 403, "Forbidden");
 				return;
 			}
 
 			Map<String, String> query = parseQuery(exchange.getRequestURI().getQuery());
 			String format = query.getOrDefault("format", "mp4");
-			String id = query.getOrDefault("id", Long.toString(System.currentTimeMillis(), 36));
+			String id = UUID.randomUUID().toString().substring(0, 8);
 
 			try {
 				if ("mp4".equalsIgnoreCase(format)) {
 					byte[] data = readAllBytes(exchange.getRequestBody());
 					if (data == null || data.length == 0) {
-						sendResponse(exchange, 400, "text/plain", "Empty video data".getBytes(StandardCharsets.UTF_8));
+						sendPlainTextResponse(exchange, 400, "Empty video data");
 						return;
 					}
 					dispatchImportMP4(id, data);
-					sendResponse(exchange, 200, "text/plain; charset=utf-8", "Video imported".getBytes(StandardCharsets.UTF_8));
+					sendPlainTextResponse(exchange, 200, "Video imported");
 				} else if ("images".equalsIgnoreCase(format)) {
 					double fps = Double.parseDouble(query.getOrDefault("fps", "10"));
 					DataInputStream dis = new DataInputStream(exchange.getRequestBody());
@@ -230,14 +228,13 @@ public class TrackerCameraServer {
 						dis.readFully(frames[i]);
 					}
 					dispatchImportImages(id, frames, fps);
-					sendResponse(exchange, 200, "text/plain; charset=utf-8", "Image stack imported".getBytes(StandardCharsets.UTF_8));
+					sendPlainTextResponse(exchange, 200, "Image stack imported");
 				} else {
-					sendResponse(exchange, 400, "text/plain", ("Unsupported format: " + format).getBytes(StandardCharsets.UTF_8));
+					sendPlainTextResponse(exchange, 400, "Unsupported format: " + format);
 				}
 			} catch (Exception e) {
 				e.printStackTrace();
-				byte[] err = ("Import error: " + e.getMessage()).getBytes(StandardCharsets.UTF_8);
-				sendResponse(exchange, 500, "text/plain; charset=utf-8", err);
+				sendPlainTextResponse(exchange, 500, "Import error: " + e.getMessage());
 			}
 		}
 	}
@@ -337,9 +334,12 @@ public class TrackerCameraServer {
 		}
 	}
 
+	private static void sendPlainTextResponse(HttpExchange exchange, int statusCode, String text) throws IOException {
+		sendResponse(exchange, statusCode, "text/plain; charset=utf-8", text.getBytes(StandardCharsets.UTF_8));
+	}
+
 	private static void sendResponse(HttpExchange exchange, int statusCode, String contentType, byte[] data) throws IOException {
 		exchange.getResponseHeaders().set("Content-Type", contentType);
-		exchange.getResponseHeaders().set("Access-Control-Allow-Origin", "*");
 		exchange.sendResponseHeaders(statusCode, data.length);
 		try (OutputStream os = exchange.getResponseBody()) {
 			os.write(data);
@@ -447,9 +447,9 @@ public class TrackerCameraServer {
 			"      if (el) el.textContent = msg;\n" +
 			"    }\n" +
 			"    var trackerBridge = {\n" +
-			"      importMP4Capture: function(id, bytes) {\n" +
+			"      importMP4Capture: function(bytes) {\n" +
 			"        updateStatus('Uploading MP4 video to Tracker...');\n" +
-			"        fetch('/upload?format=mp4&id=' + encodeURIComponent(id), {\n" +
+			"        fetch('/upload?format=mp4', {\n" +
 			"          method: 'POST',\n" +
 			"          headers: { 'Content-Type': 'video/mp4' },\n" +
 			"          body: bytes\n" +
@@ -460,21 +460,21 @@ public class TrackerCameraServer {
 			"          } else updateStatus('Import error: ' + r.statusText);\n" +
 			"        }).catch(function(e) { updateStatus('Upload error: ' + e); });\n" +
 			"      },\n" +
-			"      importVideoCapture: function(id, frames, fps) {\n" +
+			"      importVideoCapture: function(frames, fps) {\n" +
 			"        updateStatus('Uploading ' + frames.length + ' frames to Tracker...');\n" +
 			"        var total = 4;\n" +
 			"        for (var i = 0; i < frames.length; i++) total += 4 + frames[i].length;\n" +
 			"        var buf = new Uint8Array(total);\n" +
 			"        var view = new DataView(buf.buffer);\n" +
-			"        view.setUint32(0, frames.length, false);\n" +
+			"        view.setInt32(0, frames.length, false);\n" +
 			"        var off = 4;\n" +
 			"        for (var i = 0; i < frames.length; i++) {\n" +
-			"          view.setUint32(off, frames[i].length, false);\n" +
+			"          view.setInt32(off, frames[i].length, false);\n" +
 			"          off += 4;\n" +
 			"          buf.set(frames[i], off);\n" +
 			"          off += frames[i].length;\n" +
 			"        }\n" +
-			"        fetch('/upload?format=images&id=' + encodeURIComponent(id) + '&fps=' + encodeURIComponent(fps), {\n" +
+			"        fetch('/upload?format=images&fps=' + encodeURIComponent(fps), {\n" +
 			"          method: 'POST',\n" +
 			"          headers: { 'Content-Type': 'application/octet-stream' },\n" +
 			"          body: buf\n" +

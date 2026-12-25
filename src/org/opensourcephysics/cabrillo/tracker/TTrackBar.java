@@ -138,11 +138,7 @@ public class TTrackBar extends JToolBar implements Disposable, PropertyChangeLis
 								@Override
 								public void actionPerformed(ActionEvent e) {
 									// test action goes here
-									OSPRuntime.setCompact(!OSPRuntime.isCompact(frame));
 									TrackerPanel tp = frame.getSelectedPanel();
-									TTrackBar trackbar = frame.getTrackBar(tp.getID(), false);
-									trackbar.rebuild();
-
 //									
 //									testIndex++;
 //									testButton.setEnabled(true);								

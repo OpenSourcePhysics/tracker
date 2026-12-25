@@ -315,7 +315,8 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 	private int enabledCount;
 	
 	public NumberFormatDialog numberFormatDialog;
-	private Crosshair crosshair;
+	protected Crosshair crosshair;
+	private Nudger nudger;
 
 	private ArrayList<TTrack> userTracks, exportableTracks;
 	private Map<String, AbstractAction> actions;
@@ -1200,6 +1201,13 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 			// or in front of the video
 			else 
 				list.add(2, crosshair);
+		}
+
+		if (nudger != null && nudger.isAvailable()) {
+			list.remove(nudger);
+			// put nudger at the very front
+			list.add(nudger);
+
 		}
 		return list;
 	}
@@ -2476,8 +2484,28 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 	protected Crosshair getCrosshair() {
 		if (crosshair == null) {
 			crosshair = new Crosshair(this);
+			// center in the current viewport
+			MainTView mainView = getTFrame().getMainView(this);
+			Rectangle rect = mainView.scrollPane.getViewport().getViewRect();
+			int xpix = rect.x + rect.width / 2;
+			int ypix = rect.y + rect.height / 2;
+			double x = pixToX(xpix);
+			double y = pixToY(ypix);
+			crosshair.setLocation(x, y);
 		}
 		return crosshair;
+	}
+
+	/**
+	 * Gets the Nudger for nudging points on this TrackerPanel.
+	 * 
+	 * @return the nudger
+	 */
+	protected Nudger getNudger() {
+		if (nudger == null) {
+			nudger = new Nudger(this);
+		}
+		return nudger;
 	}
 
 	/**
@@ -2578,13 +2606,14 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 		boolean markWithCrosshair = false; 
 		if (selectedTrack != null) {
 			if (selectedTrack instanceof MarkingRequired) {
-				markWithCrosshair = getCrosshair().isVisible();
+				markWithCrosshair = crosshair != null && crosshair.isVisible();
 				MarkingRequired tool = (MarkingRequired)selectedTrack;
 				invert = invert && !tool.requiresMarking();
 			}
-			else if (getCrosshair().isVisible() 
+			else if (crosshair != null 
+					&& crosshair.isVisible() 
 					&& e instanceof MouseEvent 
-					&& getCrosshair().contains((MouseEvent)e)) {
+					&& crosshair.contains((MouseEvent)e)) {
 				markWithCrosshair = true;
 			}
 			markable = !(
@@ -2635,6 +2664,9 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 			// display the crosshair message
 			Crosshair marker = ((Crosshair.Control)iad).getTarget();
 			setMessage(Tracker.showHints? marker.getMessage(): "");
+		} else if (iad instanceof Nudger) {
+			setMouseCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+			setMessage(Tracker.showHints? TrackerRes.getString("Nudger.Tooltip"): "");
 		} else if (iad instanceof TPoint) {
 			setMouseCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 			// identify associated track and display its hint
@@ -3038,7 +3070,8 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 			Undo.postFilterEdit(this, filter, control);
 			break;
 		case Video.PROPERTY_VIDEO_VIDEOVISIBLE: // from video //$NON-NLS-1$
-			firePropertyChange(PROPERTY_TRACKERPANEL_VIDEOVISIBLE, null, null); // to views //$NON-NLS-1$
+//			firePropertyChange(PROPERTY_TRACKERPANEL_VIDEOVISIBLE, null, null); // to views //$NON-NLS-1$
+			TFrame.repaintT(this);
 			break;
 		case ImageCoordSystem.PROPERTY_COORDS_TRANSFORM: // from coords //$NON-NLS-1$
 			changed = true;
@@ -3394,8 +3427,13 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 		int y = mouseEvent.getY();
 		Interactive ia;
 		// if crosshair is on, check it first
-		if (getCrosshair().isOn()) {
-			ia = getCrosshair().findInteractive(this, x, y);
+		if (crosshair != null && crosshair.isOn()) {
+			ia = crosshair.findInteractive(this, x, y);
+			if (ia != null) return ia;
+		}
+		// if nudger is visible, check it next
+		if (nudger != null && nudger.isAvailable()) {
+			ia = nudger.findInteractive(this, x, y);
 			if (ia != null) return ia;
 		}
 		ia = super.getInteractive();

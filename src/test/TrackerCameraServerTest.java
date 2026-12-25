@@ -17,6 +17,7 @@ import org.opensourcephysics.media.TrackerCameraServer;
 public class TrackerCameraServerTest {
 
 	public static void main(String[] args) {
+		System.setProperty("sun.net.http.allowRestrictedHeaders", "true");
 		try {
 			testServerLifecycleAndEndpoints();
 			System.out.println("PASS: TrackerCameraServerTest completed successfully.");
@@ -76,9 +77,11 @@ public class TrackerCameraServerTest {
 		TrackerCameraServer.setCurrentTarget(mockTarget);
 
 		byte[] testPayload = new byte[] { 0x00, 0x00, 0x00, 0x18, 'f', 't', 'y', 'p', 'm', 'p', '4', '2' };
-		conn = (HttpURLConnection) new URL(base + "/upload?format=mp4&id=session123").openConnection();
+		conn = (HttpURLConnection) new URL(base + "/upload?format=mp4").openConnection();
 		conn.setRequestMethod("POST");
 		conn.setDoOutput(true);
+
+		conn.setRequestProperty("Sec-Fetch-Site", "same-origin");
 		conn.setRequestProperty("Content-Type", "video/mp4");
 		try (OutputStream os = conn.getOutputStream()) {
 			os.write(testPayload);
@@ -96,9 +99,6 @@ public class TrackerCameraServerTest {
 
 		if (!received.get()) {
 			throw new AssertionError("Mock target did not receive importMP4Capture call");
-		}
-		if (!"session123".equals(receivedId.get())) {
-			throw new AssertionError("Expected session id 'session123' but got " + receivedId.get());
 		}
 		if (receivedData.get() == null || receivedData.get().length != testPayload.length) {
 			throw new AssertionError("Payload length mismatch: expected " + testPayload.length);
@@ -128,9 +128,10 @@ public class TrackerCameraServerTest {
 		dos.write(frame2);
 		dos.flush();
 
-		conn = (HttpURLConnection) new URL(base + "/upload?format=images&id=stack123&fps=15.0").openConnection();
+		conn = (HttpURLConnection) new URL(base + "/upload?format=images&fps=15.0").openConnection();
 		conn.setRequestMethod("POST");
 		conn.setDoOutput(true);
+		conn.setRequestProperty("Sec-Fetch-Site", "same-origin");
 		conn.setRequestProperty("Content-Type", "application/octet-stream");
 		try (OutputStream os = conn.getOutputStream()) {
 			os.write(stackBytes.toByteArray());
@@ -148,11 +149,25 @@ public class TrackerCameraServerTest {
 		if (!imgReceived.get()) {
 			throw new AssertionError("Mock target did not receive importVideoCapture call");
 		}
-		if (!"stack123".equals(imgId.get()) || imgFps.get() != 15.0 || imgFrames.get().length != 2) {
+		if (imgFps.get() != 15.0 || imgFrames.get().length != 2) {
 			throw new AssertionError("Images import mismatch: id=" + imgId.get() + ", fps=" + imgFps.get());
 		}
 
-		// 6. Test stop
+		// 6. Test enforcing same-origin uploads only
+		conn = (HttpURLConnection) new URL(base + "/upload?format=images&fps=15.0").openConnection();
+		conn.setRequestMethod("POST");
+		conn.setDoOutput(true);
+		conn.setRequestProperty("Sec-Fetch-Site", "cross-site");
+		conn.setRequestProperty("Content-Type", "application/octet-stream");
+		try (OutputStream os = conn.getOutputStream()) {
+			os.write(stackBytes.toByteArray());
+		}
+		status = conn.getResponseCode();
+		if (status != 403) {
+			throw new AssertionError("/upload fails when cross-origin");
+		}
+
+		// 7. Test stop
 		TrackerCameraServer.stop();
 		if (TrackerCameraServer.isRunning()) {
 			throw new AssertionError("Server is still running after stop()");

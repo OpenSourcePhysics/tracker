@@ -67,6 +67,8 @@ public class TMouseHandler implements InteractiveMouseHandler {
 	Point frameLoc = new Point(); // starting position of frame for frame drag
 	Dimension frameDim = new Dimension(); // starting size of frame for frame resize
 	Crosshair crosshair;
+	boolean markedByCrosshair;
+	boolean ignoreMouseEvent;
 
 	static {
 		ImageIcon icon = (ImageIcon) Tracker.getResourceIcon("creatept.gif", false); //$NON-NLS-1$
@@ -161,6 +163,10 @@ public class TMouseHandler implements InteractiveMouseHandler {
 
 		// create and/or select/deselect TPoints by pressing mouse
 		case InteractivePanel.MOUSE_PRESSED:
+			if (ignoreMouseEvent) {
+				ignoreMouseEvent = false;
+				return;
+			}
 			isDraggingFrame = false;
 			isResizingFrame = false;
 			if (Tracker.startupHintShown) {
@@ -176,7 +182,7 @@ public class TMouseHandler implements InteractiveMouseHandler {
 			iad = trackerPanel.getInteractive();
 			if (iad instanceof Crosshair.Control) {
 				crosshair = ((Crosshair.Control)iad).getTarget();
-				if (crosshair != null && crosshair.isNudging()) return;
+				if (crosshair != null && crosshair.nudging) return;
 			}
 
 			// to display hints, call setCursorForMarking even if crosshair is marking
@@ -228,6 +234,10 @@ public class TMouseHandler implements InteractiveMouseHandler {
 			}
 			return;
 		case InteractivePanel.MOUSE_DRAGGED:
+			if (ignoreMouseEvent) {
+				ignoreMouseEvent = false;
+				return;
+			}
 			if (isResizingFrame) {
 				Window frame = trackerPanel.getTFrame();
 				if (frame == null) {
@@ -270,30 +280,32 @@ public class TMouseHandler implements InteractiveMouseHandler {
 			TTrack track = trackerPanel.getSelectedTrack();
 			if (selectedPoint != null) {
 				int dx = 0, dy = 0;
-				if (track != null && track.isLocked() 
-						&& !(track instanceof VectorSum)
-						&& !(track instanceof CenterOfMass)) {
-					OSPRuntime.beep("TMmouseHandler track " + track + " is locked");
+				if (track != null 
+						&& track.isLocked() 
+						&& !track.isDependent()) {
+					OSPRuntime.beep("TMouseHandler track " + track + " is locked");
 					return;
 				}
-				// move p to current mouse location
-				selectedPoint.setAdjusting(true, e);
-				Point scrPt = selectedPoint.getScreenPosition(trackerPanel);
-				dx = e.getX() - scrPt.x;
-				dy = e.getY() - scrPt.y;
-				selectedPoint.setScreenPosition(e.getX(), e.getY(), trackerPanel, e);
-				selectedPoint.showCoordinates(trackerPanel);
-				// move other TPoints associated with selectedSteps by same amount
-				trackerPanel.selectedSteps.setChanged(true);
-				for (Step step : new java.util.ArrayList<Step>(trackerPanel.selectedSteps)) {
-					if (step == null || step.points == null || step.points.length == 0 || step.points[0] == null)
-						continue;
-					selectedPoint = step.points[0];
-					if (selectedPoint == trackerPanel.getSelectedPoint())
-						continue;
+				if (!markedByCrosshair) {
+					// move p to current mouse location
 					selectedPoint.setAdjusting(true, e);
-					scrPt = selectedPoint.getScreenPosition(trackerPanel);
-					selectedPoint.setScreenPosition(scrPt.x + dx, scrPt.y + dy, trackerPanel, e);
+					Point scrPt = selectedPoint.getScreenPosition(trackerPanel);
+					dx = e.getX() - scrPt.x;
+					dy = e.getY() - scrPt.y;
+					selectedPoint.setScreenPosition(e.getX(), e.getY(), trackerPanel, e);
+					selectedPoint.showCoordinates(trackerPanel);
+					// move other TPoints associated with selectedSteps by same amount
+					trackerPanel.selectedSteps.setChanged(true);
+					for (Step step : new java.util.ArrayList<Step>(trackerPanel.selectedSteps)) {
+						if (step == null || step.points == null || step.points.length == 0 || step.points[0] == null)
+							continue;
+						selectedPoint = step.points[0];
+						if (selectedPoint == trackerPanel.getSelectedPoint())
+							continue;
+						selectedPoint.setAdjusting(true, e);
+						scrPt = selectedPoint.getScreenPosition(trackerPanel);
+						selectedPoint.setScreenPosition(scrPt.x + dx, scrPt.y + dy, trackerPanel, e);
+					}
 				}
 			} else if (!Tracker.isZoomInCursor(trackerPanel.getCursor())
 					&& !Tracker.isZoomOutCursor(trackerPanel.getCursor())) {
@@ -319,6 +331,7 @@ public class TMouseHandler implements InteractiveMouseHandler {
 				TFrame.repaintT(trackerPanel);
 			break;
 		case InteractivePanel.MOUSE_RELEASED:
+			markedByCrosshair = false;
 			if (isResizingFrame) {
 				isResizingFrame = false;
 				trackerPanel.setMouseCursor(Cursor.getDefaultCursor());
@@ -490,6 +503,7 @@ public class TMouseHandler implements InteractiveMouseHandler {
 	private void markPoint(TrackerPanel trackerPanel, MouseEvent e, AutoTracker autoTracker) {
 		double xx = trackerPanel.getMouseX();
 		double yy = trackerPanel.getMouseY();
+		markedByCrosshair = OSPRuntime.isJS && iad instanceof Crosshair.Control;
 		iad = null;
 		boolean autotrackEneabled = trackerPanel.isEnabled("track.autotrack");
 		boolean autotrackTrigger = autotrackEneabled
@@ -571,7 +585,6 @@ public class TMouseHandler implements InteractiveMouseHandler {
 				return;
 			}
 		}
-
 		if (step != null && !autotrackTrigger) {
 			trackerPanel.setMouseCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 			trackerPanel.setSelectedPoint(step.getDefaultPoint());

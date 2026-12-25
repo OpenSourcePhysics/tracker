@@ -43,6 +43,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.lang.reflect.Constructor;
 import java.net.URL;
+import java.nio.file.Files;
 import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -837,65 +838,99 @@ public class Tracker {
 	}
 	
 	/**
-	 * JavaScript only (but not necessarily)
-	 * 
-	 * Imports a browser-created video or image stack into the current tab.
-	 * Tracker.TrackerCameraImport is created by new ES6.TrackerCamera() and
-	 * calls back to this method via Tracker.app
-	 * 
-	 * <p>
-	 * This is a JavaScript-facing bridge used by Tracker Online. 
+	 * Imports browser-captured JPEG frames. File names are generated internally;
+	 * the JavaScript bridge does not accept an ID or path from its caller.
 	 *
 	 * @j2sAlias
-	 *
-	 * @param id unique session id
-	 * @param data the array of JPG image byte[], one for each frame captured
-	 * @param frameRate image-stack frame rate in frames per second
+	 * @param data captured JPEG bytes, in frame order
+	 * @param frameRate finite, positive image-stack frame rate
+	 */
+	public void importVideoCapture(byte[][] data, double frameRate) throws IOException {
+		File first = writeCapturedImages(data, frameRate);
+		getFrame().loadVideo(first.getAbsolutePath(), false, null, null, frameRate, data.length);
+	}
+
+	/**
+	 * Compatibility entry point for desktop callers. The supplied ID is ignored;
+	 * only the ID-free overload is exported as the JavaScript alias.
 	 */
 	public void importVideoCapture(String id, byte[][] data, double frameRate) {
-		if (data != null && data.length > 0) {
-			String path = null;
-			String firstPath = null;
-			String tempDir = System.getProperty("java.io.tmpdir");
-			for (int i = 0; i < data.length; i++) {
-				String index = "0000" + i;				
-				path = tempDir + "capture-" + id + "-" + index.substring(index.length() - 4) + ".jpg";
-				try {
-					File file = new File(path);
-					FileOutputStream fos = new FileOutputStream(file);
-					fos.write(data[i]);
-					fos.close();
-					if (firstPath == null)
-						firstPath = file.getAbsolutePath();
-				} catch (IOException e) {
-					System.err.println("Could not create " + path);
-					return;
-				}
-			}
-			getFrame().loadVideo(firstPath, false, null, null, frameRate, data.length);
+		try {
+			importVideoCapture(data, frameRate);
+		} catch (IOException e) {
+			throw new IllegalArgumentException("Could not import captured frames", e); //$NON-NLS-1$
 		}
 	}
 
 	/**
-	 * Imports an MP4 recorded by the browser into the current tab.
-	 * Uses the video's encoded timing rather than the requested capture rate.
+	 * Imports a browser-recorded MP4 using its encoded timing.
 	 *
 	 * @j2sAlias
-	 * @param id unique capture session id
 	 * @param data encoded MP4 bytes
 	 */
-	public void importMP4Capture(String id, byte[] data) throws IOException {
-		if (data == null || data.length == 0)
-			throw new IOException("No MP4 video was captured.");
-		File file = new File(System.getProperty("java.io.tmpdir"), "capture-" + id + ".mp4");
-		try (FileOutputStream out = new FileOutputStream(file)) {
-			out.write(data);
-		}
+	public void importMP4Capture(byte[] data) throws IOException {
+		File file = writeCapturedMP4(data);
 		getFrame().loadVideo(file.getAbsolutePath(), false, null, null, 0, -1);
 	}
 
-	
-	
+	/** Compatibility entry point for desktop callers; the supplied ID is ignored. */
+	public void importMP4Capture(String id, byte[] data) throws IOException {
+		importMP4Capture(data);
+	}
+
+	static File writeCapturedMP4(byte[] data) throws IOException {
+		if (data == null || data.length == 0)
+			throw new IOException("No MP4 video was captured."); //$NON-NLS-1$
+		File file = File.createTempFile("capture-", ".mp4"); //$NON-NLS-1$ //$NON-NLS-2$
+		file.deleteOnExit();
+		try (FileOutputStream out = new FileOutputStream(file)) {
+			out.write(data);
+		}
+		return file;
+	}
+
+	static File writeCapturedImages(byte[][] data, double frameRate) throws IOException {
+		if (data == null || data.length == 0)
+			throw new IOException("No video frames were captured."); //$NON-NLS-1$
+		if (data.length > 10000)
+			throw new IOException("An image capture cannot exceed 10000 frames."); //$NON-NLS-1$
+		if (!(frameRate > 0 && frameRate < Double.POSITIVE_INFINITY))
+			throw new IllegalArgumentException("Capture frame rate must be finite and positive."); //$NON-NLS-1$
+		for (byte[] bytes : data) {
+			if (bytes == null || bytes.length == 0)
+				throw new IOException("A captured frame is empty."); //$NON-NLS-1$
+		}
+		File directory = null;
+		if (OSPRuntime.isJS) {
+			// SwingJS uses virtual files. This supplies a generated /TEMP path;
+			// native NIO directory creation is unnecessary in the browser.
+			directory = File.createTempFile("capture-", ""); //$NON-NLS-1$ //$NON-NLS-2$
+		}
+		/** @j2sIgnore */
+		{
+			if (!OSPRuntime.isJS)
+				directory = Files.createTempDirectory("capture-").toFile(); //$NON-NLS-1$
+		}
+		if (directory == null)
+			throw new IOException("Could not create capture directory."); //$NON-NLS-1$
+		directory.deleteOnExit();
+		File first = null;
+		for (int i = 0; i < data.length; i++) {
+			// ImageVideo pads sequence numbers to four digits. Wider padding
+			// produces incorrect paths while enumerating the captured frames.
+			String index = "0000" + i; //$NON-NLS-1$
+			File file = new File(directory, "frame-" + index.substring(index.length() - 4) + ".jpg"); //$NON-NLS-1$ //$NON-NLS-2$
+			file.deleteOnExit();
+			try (FileOutputStream out = new FileOutputStream(file)) {
+				out.write(data[i]);
+			}
+			if (first == null)
+				first = file;
+		}
+		return first;
+	}
+
+
 	/**
 	 * Gets the frame with alias for JavaScript
 	 *
