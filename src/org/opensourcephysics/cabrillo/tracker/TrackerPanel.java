@@ -4270,8 +4270,12 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 				JMenuItem snapshotItem = new JMenuItem(snapshotAction);
 				popup.add(snapshotItem);
 			}
-
+			// tracks menu
 			TMenuBar.refreshPopup(this, TMenuBar.POPUPMENU_MAINTVIEW_POPUP, popup);
+			if (trackControl != null) {
+				// force trackControl.newTrackButton to refresh popup next time it is clicked
+				trackControl.newTrackButton.popup = null;
+			}
 			// video properties item
 			JMenuItem propertiesItem = new JMenuItem(actions.get("aboutVideo"));
 			popup.addSeparator();

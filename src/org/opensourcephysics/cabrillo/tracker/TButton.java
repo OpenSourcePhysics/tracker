@@ -200,6 +200,7 @@ public class TButton extends JButton {
 		}
 
 	}
+	
 	private int trackID;
 	protected boolean hidePopup = false;
 	protected JPopupMenu popup;
@@ -207,6 +208,7 @@ public class TButton extends JButton {
 	protected boolean alwaysShowBorder;
 	protected int alignPopup = LEFT;
 	protected boolean hideContentWhenExit = false;
+	protected boolean alwaysGetNewPopup = false;
 
 	/**
 	 * Constructs a TButton.
@@ -383,7 +385,7 @@ public class TButton extends JButton {
 		if (e == null) {
 			hidePopup = false;
 		}
-		if (popup == null)
+		if (popup == null || alwaysGetNewPopup)
 			popup = getPopup();
 		if (popup != null) {
 			if (e != null && e.getClickCount() == 2) {
