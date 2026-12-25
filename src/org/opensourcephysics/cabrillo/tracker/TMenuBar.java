@@ -154,7 +154,7 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 	
 	private int status = 0;
 
-	private boolean isTainted(int id) {
+	protected boolean isTainted(int id) {
 		return ((status & id) == id);
 	}
 
@@ -502,6 +502,8 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 			return video_aboutVideoItem;
 		case "video_captureItem":
 			return video_captureItem;
+		case "video_pasteImageItem":
+			return video_pasteImageItem;
 		case "file_saveVideoAsItem":
 			return file_saveVideoAsItem;
 		case "track_crosshairItem":
@@ -2567,10 +2569,7 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 			trackMenu.removeAll();
 			track_cloneMenu.removeAll();
 			enabledNewTrackCount = refreshTracksCreateMenu(track_createMenu, enabledNewTrackCount, false);
-			if (tp.trackControl != null) {
-				// force trackControl.newTrackButton to refresh popup next time it is clicked
-				tp.trackControl.newTrackButton.popup = null;
-			}
+			tp.resetCreateTrackButtons();
 			if (track_createMenu.getItemCount() > 0)
 				trackMenu.add(track_createMenu);
 

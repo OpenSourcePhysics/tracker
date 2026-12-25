@@ -82,7 +82,6 @@ import org.opensourcephysics.display.DataTable;
 import org.opensourcephysics.display.OSPRuntime;
 import org.opensourcephysics.display.OSPRuntime.Disposable;
 import org.opensourcephysics.display.ResizableIcon;
-import org.opensourcephysics.js.AIPatch;
 import org.opensourcephysics.media.core.ClipInspector;
 import org.opensourcephysics.media.core.MediaRes;
 import org.opensourcephysics.media.core.TPoint;
@@ -237,7 +236,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 	private AbstractAction zoomAction;
 	private TFrame frame;
 	private Integer panelID;
-	private Mobile mobile;
+	protected Mobile mobile;
 
 	static {
 		mobileCoordsIcon = (ResizableIcon)Tracker.getResourceIcon("coords.gif", true); //$NON-NLS-1$
@@ -2706,11 +2705,11 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 	}
 	
 	/**
-	 * A private class to consolidate everything mobile about the toolbar.
+	 * A class to consolidate everything mobile about the toolbar.
 	 * 
 	 */
 
-	private class Mobile {
+	class Mobile {
 		
 		/**
 		 * A button that adjusts its width for mobile devices.
@@ -2718,8 +2717,9 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 		protected class MobileButton extends TButton {
 			
 			int iconTextGap = 4;
+			int menuType;
 			
-			MobileButton() {
+			MobileButton(int type) {
 				super();
 //				alwaysShowBorder(true);
 				setIconTextGap(iconTextGap);
@@ -2758,6 +2758,16 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 				
 				popup.show(this, offset, getHeight());
 			}
+			
+			@Override
+			protected void showPopup(MouseEvent e) {
+				if (frame.currentMenuBar != null
+						&& frame.currentMenuBar.isTainted(menuType)) {
+					popup = null;
+				}
+				super.showPopup(e);
+			}
+			
 
 
 		}
@@ -2778,7 +2788,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 		 * A Class to handle mobile fields and layout.
 		 */
 		Mobile() {
-			mobileMoreButton = new MobileButton() {
+			mobileMoreButton = new MobileButton(TMenuBar.MENU_ALL) {
 				@Override
 				protected JPopupMenu getPopup() {
 					refreshOverflowComponents();
@@ -2797,7 +2807,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 			mobileEditPopup = new JPopupMenu();
 			mobileHelpPopup = new JPopupMenu();
 			
-			mobileFileButton = new MobileButton() {
+			mobileFileButton = new MobileButton(TMenuBar.MENU_FILE) {
 				@Override
 				protected JPopupMenu getPopup() {
 					rebuildMobileFilePopup();
@@ -2806,16 +2816,15 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 				}
 			};
 			
-			mobileVideoButton = new MobileButton() {
+			mobileVideoButton = new MobileButton(TMenuBar.MENU_VIDEO) {
 				@Override
 				protected JPopupMenu getPopup() {
-					refreshZoomPopup(zoomMenu.getPopupMenu());
 					rebuildMobileVideoPopup();
 					return mobileVideoPopup;
 				}
 			};
 			
-			mobileCoordsButton = new MobileButton() {
+			mobileCoordsButton = new MobileButton(TMenuBar.MENU_COORDS) {
 				@Override
 				protected JPopupMenu getPopup() {
 					axesCheckbox.setSelected(axesButton.isSelected());
@@ -2829,7 +2838,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 				}
 			};
 			
-			mobileTrackButton = new MobileButton() {
+			mobileTrackButton = new MobileButton(TMenuBar.MENU_TRACK) {
 				@Override
 				protected JPopupMenu getPopup() {
 					rebuildMobileTrackPopup();
@@ -2838,9 +2847,10 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 				}
 			};
 
-			mobileViewButton = new MobileButton() {
+			mobileViewButton = new MobileButton(TMenuBar.MENU_VIEW) {
 				@Override
 				protected JPopupMenu getPopup() {
+					refreshZoomPopup(zoomMenu.getPopupMenu());
 					rebuildMobileViewPopup();
 					FontSizer.setFonts(mobileViewPopup);
 					return mobileViewPopup;
@@ -2858,7 +2868,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 				});
 			}
 			
-			mobileEditButton = new MobileButton() {
+			mobileEditButton = new MobileButton(TMenuBar.MENU_EDIT) {
 				@Override
 				protected JPopupMenu getPopup() {
 					rebuildMobileEditPopup();
@@ -2867,7 +2877,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 				}
 			}; //$NON-NLS-1$
 			
-			mobileHelpButton = new MobileButton() {
+			mobileHelpButton = new MobileButton(TMenuBar.MENU_HELP) {
 				@Override
 				protected JPopupMenu getPopup() {
 					rebuildMobileHelpPopup();
@@ -2925,11 +2935,11 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 
 			
 			mobileFileButton.alignPopup = noButtonText? TButton.CENTER: TButton.LEFT;
+			mobileEditButton.alignPopup = noButtonText? TButton.CENTER: TButton.LEFT;
 			mobileVideoButton.alignPopup = noButtonText? TButton.CENTER: TButton.LEFT;
-			mobileCoordsButton.alignPopup = noButtonText? TButton.CENTER: TButton.LEFT;
 			mobileTrackButton.alignPopup = noButtonText? TButton.CENTER: TButton.LEFT;
+			mobileCoordsButton.alignPopup = noButtonText? TButton.CENTER: TButton.RIGHT;
 			mobileViewButton.alignPopup = noButtonText? TButton.CENTER: TButton.RIGHT;
-			mobileEditButton.alignPopup = noButtonText? TButton.CENTER: TButton.RIGHT;
 			mobileHelpButton.alignPopup = noButtonText? TButton.CENTER: TButton.RIGHT;
 			mobileMoreButton.alignPopup = noButtonText? TButton.CENTER: TButton.RIGHT;
 			
@@ -3011,6 +3021,8 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 			if (frame.currentMenuBar == null) {
 				return;
 			}
+			frame.currentMenuBar.setMenuTainted(TMenuBar.MENU_VIDEO, true);
+			frame.currentMenuBar.refreshVideoMenu(true);
 
 			TrackerPanel p = panel();
 			boolean importEnabled = p.isEnabled("video.import") //$NON-NLS-1$
@@ -3031,28 +3043,31 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 				if (frame.currentMenuBar != null) {
 					mobileVideoPopup.add(frame.currentMenuBar.getMenuItem("video_goToItem"));
 				}
-				mobileVideoPopup.addSeparator();
 			}
 			
-			if (p.getVideo() != null)
+			if (p.getVideo() != null) {
+				mobileVideoPopup.addSeparator();
 				mobileVideoPopup.add(frame.currentMenuBar.getMenuItem("video_videoVisibleItem"));
-			
-			JMenuItem item = add(zoomButton, mobileVideoPopup);
-			String text = item.getText();
-			double zoom = p.getMagnification() * 100;
-			item.setText(text + " (" + zoomFormat.format(zoom) + "%)");
-			if (p.getVideo() != null) { //$NON-NLS-1$
+				
 				if (p.isEnabled("video.filters")) { //$NON-NLS-1$
 					mobileVideoPopup.addSeparator();
 					frame.currentMenuBar.refreshVideoMenu(true);
 					mobileVideoPopup.add(frame.currentMenuBar.getMenuItem("video_filtersMenu"));
 				}
+				
 				mobileVideoPopup.addSeparator();
 				mobileVideoPopup.add(frame.currentMenuBar.getMenuItem("video_aboutVideoItem"));
 				
 				mobileVideoPopup.addSeparator();
 				mobileVideoPopup.add(frame.currentMenuBar.getMenuItem("file_saveVideoAsItem"));			
-			}		
+			}	
+			if (!OSPRuntime.isJS) {
+				JMenuItem item = frame.currentMenuBar.getMenuItem("video_pasteImageItem");
+				if (item != null && item.isEnabled()) {
+					mobileVideoPopup.addSeparator();
+					mobileVideoPopup.add(item);								
+				}
+			}
 			FontSizer.setFonts(mobileVideoPopup);
 		}
 		
@@ -3163,10 +3178,16 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 			
 			frame.currentMenuBar.setMenuTainted(TMenuBar.MENU_VIEW, true);
 			frame.currentMenuBar.refreshViewMenu(true);
+			TrackerPanel p = panel();
+			JMenuItem item = add(zoomButton, mobileViewPopup);
+			String text = item.getText();
+			double zoom = p.getMagnification() * 100;
+			item.setText(text + " (" + zoomFormat.format(zoom) + "%)");
+			mobileViewPopup.addSeparator();
 			mobileViewPopup.add(frame.currentMenuBar.getMenuItem("view_singleViewMenu"));
 			mobileViewPopup.addSeparator();
 
-			TrackerPanel p = panel();
+
 			boolean small = OSPRuntime.isSmallScreen(frame);
 			if (!small) {
 				if (p.getMaximizedView() != TView.VIEW_UNSET) {
