@@ -4101,6 +4101,17 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 		if (Tracker.allowDataRefresh)
 			isAutoRefresh = b;
 	}
+	
+	protected void resetCreateTrackButtons() {
+		// force newTrackButtons to refresh popup next time they are clicked
+		if (trackControl != null) {
+			trackControl.newTrackButton.popup = null;
+		}
+		TToolBar toolbar = getToolBar(false);
+		if (toolbar != null && toolbar.mobile != null) {
+			toolbar.mobile.mobileTrackButton.popup = null;
+		}
+	}
 
 	public JPopupMenu updateMainPopup() {
 		JPopupMenu popup = getPopup();
@@ -4272,10 +4283,7 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 			}
 			// tracks menu
 			TMenuBar.refreshPopup(this, TMenuBar.POPUPMENU_MAINTVIEW_POPUP, popup);
-			if (trackControl != null) {
-				// force trackControl.newTrackButton to refresh popup next time it is clicked
-				trackControl.newTrackButton.popup = null;
-			}
+			resetCreateTrackButtons();
 			// video properties item
 			JMenuItem propertiesItem = new JMenuItem(actions.get("aboutVideo"));
 			popup.addSeparator();
