@@ -237,6 +237,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 	private Map<Integer, FrameData> dummyDataMap = new TreeMap<Integer, FrameData>();
 	private ArrayList<KeyFrameData> keyFrames = new ArrayList<KeyFrameData>();
 	private int lineSpread = -1; // positive for 1D, negative for 2D tracking
+	private int maxRotation = 0; // max template rotation (degrees) either side of key frame orientation, 0 for none
 	private boolean isInteracting;
 	private double[][] derivatives1 = new double[predictionLookback - 1][];
 	private double[][] derivatives2 = new double[predictionLookback - 1][];
@@ -1168,8 +1169,16 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		if (lineSpread >= 0) { // fit to line
 			int[][] searchPts = matcher.getSearchPoints(searchRect, x0, y0, theta, lineSpread);
 			p = matcher.getMatchLocation(image, searchRect, searchPts, x0, y0, theta);
+			frameData.setMatchAngle(0);
+		} else if (isRotationEnabled()) { // rotate template about mask center
+			Rectangle maskBounds = frameData.getKeyFrameData().getMask().getBounds();
+			RotatedTemplateSearch search = RotatedTemplateSearch.search(matcher, frameData.getTemplateToMatch(),
+					maskCenter.x - maskBounds.getX(), maskCenter.y - maskBounds.getY(), image, searchRect, maxRotation);
+			p = search.location;
+			frameData.setMatchAngle(search.angle);
 		} else {
 			p = matcher.getMatchLocation(image, searchRect, null, 0, 0, 0);
+			frameData.setMatchAngle(0);
 		}
 		double[] matchWidthAndHeight = matcher.getMatchWidthAndHeight();
 		if (matchWidthAndHeight[1] < goodMatch && frameData.isAutoMarked()) {
@@ -1235,6 +1244,8 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		TPoint[] matchPts = frameData.getMatchPoints();
 		if (matchPts == null)
 			return null; // can't build template without a match
+		if (isRotationEnabled())
+			return null; // templates are not evolved while rotating (they would need counter-rotation)
 		TemplateMatcher matcher = getTemplateMatcher();
 		matcher.setTemplate(frameData.getTemplateImage());
 		matcher.setWorkingPixels(frameData.getWorkingPixels());
@@ -1637,8 +1648,35 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 	 * @return the target
 	 */
 	protected TPoint getMatchTarget(TPoint center) {
-		double[] offset = getCurrentFrameData().getTargetOffset();
-		return new TPoint(center.x + offset[0], center.y + offset[1]);
+		return getMatchTarget(center, getCurrentFrameData());
+	}
+
+	/**
+	 * Returns the target for a specified match center point and frame data. The
+	 * target offset is rotated by the match angle of the frame data, so that the
+	 * target turns with the template (angles are counterclockwise on screen).
+	 * 
+	 * @param center    the center point
+	 * @param frameData the frame data
+	 * @return the target
+	 */
+	protected TPoint getMatchTarget(TPoint center, FrameData frameData) {
+		double[] offset = frameData.getTargetOffset();
+		double angle = frameData.getMatchAngle();
+		if (angle == 0)
+			return new TPoint(center.x + offset[0], center.y + offset[1]);
+		double cos = Math.cos(angle), sin = Math.sin(angle);
+		return new TPoint(center.x + offset[0] * cos + offset[1] * sin, center.y - offset[0] * sin + offset[1] * cos);
+	}
+
+	/**
+	 * Returns true if the template is searched over a range of rotation angles.
+	 * Not used when fitting to a line (1D tracking).
+	 * 
+	 * @return true if rotation is enabled
+	 */
+	protected boolean isRotationEnabled() {
+		return maxRotation > 0 && lineSpread < 0;
 	}
 
 	/**
@@ -2201,6 +2239,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		private int index, frameNum, matcherHashCode;
 		private int[] templateAlphas = new int[2];
 		private double[] targetOffset = { 0, 0 };
+		private double matchAngle; // template rotation (radians, ccw) relative to key frame at best match
 		private double[] matchWidthAndHeight;
 		private TPoint[] matchPoints;
 		private TPoint[] searchPoints;
@@ -2342,6 +2381,14 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			return keyFrameData == null ? null : keyFrameData.matcher;
 		}
 
+		void setMatchAngle(double angle) {
+			matchAngle = angle;
+		}
+
+		double getMatchAngle() {
+			return matchAngle;
+		}
+
 		void setTargetOffset(double dx, double dy) {
 			targetOffset = new double[] { dx, dy };
 		}
@@ -2455,6 +2502,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		}
 
 		void clear() {
+			matchAngle = 0;
 			matchPoints = null;
 			matchWidthAndHeight = null;
 			matchIcon = null;
@@ -2536,7 +2584,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		private JButton copyDataButton;
 		private JButton acceptButton, skipButton;
 		private JSpinner evolveSpinner, acceptSpinner, tetherSpinner;
-		private JSpinner widthSpinner, heightSpinner;
+		private JSpinner widthSpinner, heightSpinner, rotateSpinner;
 		private JComboBox<Object> trackDropdown, pointDropdown;
 		private boolean isVisible, changed;
 		private JTextArea textPane;
@@ -2544,7 +2592,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		protected JToolBar stopToolbar, templateShapeToolbar;
 		private JPanel startPanel, followupPanel, infoPanel, northPanel, targetPanel;
 		private JLabel templateImageLabel, matchImageLabel, evolvedImageLabel, keyImageLabel;
-		private JLabel acceptLabel, templateLabel, ellipseLabel, rectLabel, widthLabel, heightLabel;
+		private JLabel acceptLabel, templateLabel, ellipseLabel, rectLabel, widthLabel, heightLabel, rotateLabel;
 		private JLabel frameLabel, evolveLabel, tetherLabel, searchLabel, targetLabel;
 		private JLabel pointLabel, trackLabel, stopLabel, templateShapeLabel;
 		protected Dimension textPaneSize;
@@ -3134,8 +3182,21 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			
 			widthSpinner = new TallSpinner(new SpinnerNumberModel(defaultMaskSize[0], 2*minMaskRadius, maxMaskSize, 1), trackDropdown);
 			heightSpinner = new TallSpinner(new SpinnerNumberModel(defaultMaskSize[0], 2*minMaskRadius, maxMaskSize, 1), trackDropdown);
+			// rotation range spinner: 0 turns rotation off
+			rotateLabel = new JLabel();
+			rotateLabel.setOpaque(false);
+			rotateLabel.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 0));
+			rotateLabel.addMouseListener(mouseOverListener);
+			rotateSpinner = new TallSpinner(new SpinnerNumberModel(maxRotation, 0, 180, 5), trackDropdown);
+			rotateSpinner.setEditor(new JSpinner.NumberEditor(rotateSpinner, "0\u00B0")); //$NON-NLS-1$
+			rotateSpinner.addChangeListener((e) -> {
+				if (ignoreChanges)
+					return;
+				maxRotation = (Integer) rotateSpinner.getValue();
+				setChanged();
+			});
 			// prepare the spinners
-			spinners = new JSpinner[] { widthSpinner, heightSpinner };
+			spinners = new JSpinner[] { widthSpinner, heightSpinner, rotateSpinner };
 			for (int i = 0; i < spinners.length; i++) {
 				JSpinner spinner = spinners[i];
 				for (int j = 0; j < spinner.getComponentCount(); j++)
@@ -3178,6 +3239,8 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			flowpanel.add(widthSpinner);
 			flowpanel.add(heightLabel);
 			flowpanel.add(heightSpinner);
+			flowpanel.add(rotateLabel);
+			flowpanel.add(rotateSpinner);
 			
 			templateShapeToolbar.add(templateShapeLabel);			
 			templateShapeToolbar.add(flowpanel);
@@ -3197,6 +3260,8 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			oneDCheckbox.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 0));
 			oneDCheckbox.addActionListener((e) -> {
 				lineSpread = oneDCheckbox.isSelected() ? 0 : -1;
+				rotateSpinner.setEnabled(lineSpread < 0);
+				rotateLabel.setEnabled(lineSpread < 0);
 				setChanged();
 				if (oneDCheckbox.isSelected()) {
 					moveOriginToFirstKeyFrame();
@@ -3805,6 +3870,9 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			widthLabel.setToolTipText(TrackerRes.getString("AutoTracker.Label.Width.Tooltip")); //$NON-NLS-1$
 			heightLabel.setText(TrackerRes.getString("AutoTracker.Label.Height")); //$NON-NLS-1$
 			heightLabel.setToolTipText(TrackerRes.getString("AutoTracker.Label.Height.Tooltip")); //$NON-NLS-1$
+			rotateLabel.setText(TrackerRes.getString("AutoTracker.Label.Rotation")); //$NON-NLS-1$
+			rotateLabel.setToolTipText(TrackerRes.getString("AutoTracker.Label.Rotation.Tooltip")); //$NON-NLS-1$
+			rotateSpinner.setToolTipText(TrackerRes.getString("AutoTracker.Label.Rotation.Tooltip")); //$NON-NLS-1$
 			templateShapeLabel.setText(TrackerRes.getString("AutoTracker.Label.Shape") + ":"); //$NON-NLS-1$
 			ellipseButton.setToolTipText(TrackerRes.getString("AutoTracker.Label.Ellipse.Tooltip")); //$NON-NLS-1$
 			ellipseLabel.setToolTipText(TrackerRes.getString("AutoTracker.Label.Ellipse.Tooltip")); //$NON-NLS-1$
@@ -3921,6 +3989,9 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			widthLabel.setEnabled(isKeyFrame);
 			heightSpinner.setEnabled(isKeyFrame);
 			heightLabel.setEnabled(isKeyFrame);
+			// rotation is not used when fitting to a line (1D tracking)
+			rotateSpinner.setEnabled(lineSpread < 0);
+			rotateLabel.setEnabled(lineSpread < 0);
 
 			// refresh template image labels and panel
 			if (templateImageLabel.getIcon() == null && matchImageLabel.getIcon() == null) {
@@ -4497,7 +4568,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 				TPoint[] pts = next.getMatchPoints();
 				if (pts != null) {
 					TPoint p = pts[0]; // center of the match
-					p = getMatchTarget(p); // target position
+					p = getMatchTarget(p, next); // target position
 					Point2D pt = p.getWorldPosition(trackerPanel());
 					String xval = xFormat.format(pt.getX());
 					String yval = yFormat.format(pt.getY());
