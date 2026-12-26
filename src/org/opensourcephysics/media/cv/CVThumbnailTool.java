@@ -81,28 +81,29 @@ public class CVThumbnailTool {
       System.err.println("Error: file not found: "+pathToVideo);
       return null;
 		}
-		FFmpegFrameGrabber grabber = new FFmpegFrameGrabber(videoStream);
-		Java2DFrameConverter converter = new Java2DFrameConverter();
-  	 try {
-       grabber.start();
-       int frameCount = grabber.getLengthInVideoFrames();
-       // Set the target frame number
-       THUMBNAIL_TOOL.frameNumber = TARGET_FRAME_NUMBER >= frameCount? 0: TARGET_FRAME_NUMBER;
-       grabber.setFrameNumber(THUMBNAIL_TOOL.frameNumber);      
-       Frame frame = grabber.grabImage();       
-       
-       if (frame != null) {
-           BufferedImage bi = converter.convert(frame);
-           THUMBNAIL_TOOL.createThumbnailFromImage(bi);
-       } else {
-           System.out.println("Could not grab frame");
-       }
-        grabber.stop();
-      
-   } catch (Exception e) {
-       e.printStackTrace();
-   }
-    return THUMBNAIL_TOOL.thumbnail;
+		try (FFmpegFrameGrabber grabber = new FFmpegFrameGrabber(videoStream)) {
+			try (Java2DFrameConverter converter = new Java2DFrameConverter()) {
+				try {
+				   grabber.start();
+				   int frameCount = grabber.getLengthInVideoFrames();
+				   // Set the target frame number
+				   THUMBNAIL_TOOL.frameNumber = TARGET_FRAME_NUMBER >= frameCount? 0: TARGET_FRAME_NUMBER;
+				   grabber.setFrameNumber(THUMBNAIL_TOOL.frameNumber);      
+				   Frame frame = grabber.grabImage();       
+				   
+				   if (frame != null) {
+				       BufferedImage bi = converter.convert(frame);
+				       THUMBNAIL_TOOL.createThumbnailFromImage(bi);
+				   } else {
+				       System.out.println("Could not grab frame");
+				   }
+				   grabber.stop();
+				  
+			  } catch (Exception e) {}
+			}
+		} catch (org.bytedeco.javacv.FrameGrabber.Exception e) {
+		}
+		return THUMBNAIL_TOOL.thumbnail;
   }
   
   /**

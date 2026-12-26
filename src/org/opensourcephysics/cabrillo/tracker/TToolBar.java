@@ -3273,6 +3273,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 		 * gives top-level menus and submenus different DOM structures; changing that
 		 * role during a layout switch can leave the menu UI without an outer node.
 		 */
+		@SuppressWarnings("unused")
 		private void populateMobileMenu(JMenu source, JMenu target) {
 			target.removeAll();
 			target.setText(source.getText());

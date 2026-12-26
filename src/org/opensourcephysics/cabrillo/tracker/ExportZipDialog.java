@@ -335,11 +335,11 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 				String trkDir = getTempDirectory();
 				String relPath = XML.getPathRelativeTo(videoTarget, trkDir);
 				XMLControl videoControl = null;
-				String err = "";
+//				String err = "";
 				try {
 					videoControl = videoType.getVideoControlForExportOnly(videoTarget, vidDir, clipXMLControl);
 				} catch (IOException e) {
-					err = e.getMessage();
+//					err = e.getMessage();
 				}
 				if (videoControl == null) {
 				} else {
