@@ -237,7 +237,8 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 	private Map<Integer, FrameData> dummyDataMap = new TreeMap<Integer, FrameData>();
 	private ArrayList<KeyFrameData> keyFrames = new ArrayList<KeyFrameData>();
 	private int lineSpread = -1; // positive for 1D, negative for 2D tracking
-	private int maxRotation = 0; // max template rotation (degrees) either side of key frame orientation, 0 for none
+	private int maxRotation = 0; // template rotation range (degrees) searched about the predicted angle, 0 for none
+	private double predictedAngle; // center of the rotation search (radians), 0 unless predicting
 	private boolean isInteracting;
 	private double[][] derivatives1 = new double[predictionLookback - 1][];
 	private double[][] derivatives2 = new double[predictionLookback - 1][];
@@ -696,6 +697,45 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 	}
 
 	/**
+	 * Gets the predicted template rotation angle in a specified video frame, based
+	 * on previous matches. For the Follow search policy the prediction is the angle
+	 * of the previous match. For Look-Ahead it is extrapolated at constant angular
+	 * velocity from the two previous matches. Angles are in radians,
+	 * counterclockwise on screen, relative to the key frame orientation.
+	 *
+	 * @param frameNumber the frame number
+	 * @return the predicted angle, or NaN if there is no prediction (rotation is
+	 *         off, the search area is Fixed, or there is no previous match)
+	 */
+	public double getPredictedMatchAngle(int frameNumber) {
+		if (!isRotationEnabled() || searchAreaPolicy == FIXED)
+			return Double.NaN;
+		TrackerPanel trackerPanel = frame.getTrackerPanelForID(panelID);
+		VideoClip clip = trackerPanel.getPlayer().getVideoClip();
+		int stepNumber = clip.frameToStep(frameNumber);
+		// get angles at up to two previous steps
+		double[] prev = new double[2];
+		int count = 0;
+		for (int j = 0; j < prev.length; j++) {
+			int step = stepNumber - j - 1;
+			if (step < 0)
+				break;
+			FrameData frameData = getOrCreateFrameData(clip.stepToFrame(step));
+			if (frameData.isKeyFrameData())
+				prev[count++] = 0; // key frame defines zero angle
+			else if (frameData.getMatchPoints() != null)
+				prev[count++] = frameData.getMatchAngle();
+			else
+				break; // no match at this step
+		}
+		if (count == 0)
+			return Double.NaN;
+		if (searchAreaPolicy != LOOK_AHEAD || count == 1)
+			return prev[0];
+		return prev[0] + (prev[0] - prev[1]);
+	}
+
+	/**
 	 * Finds the match target, if any. Also saves search center and corner.
 	 *
 	 * @param predict true to predict the location before searching
@@ -705,6 +745,9 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		TrackerPanel trackerPanel = frame.getTrackerPanelForID(panelID);
 		int n = trackerPanel.getFrameNumber();
 		FrameData frameData = getOrCreateFrameData(n);
+		// if predicting, center the rotation search on the predicted angle
+		double angle = predict ? getPredictedMatchAngle(n) : Double.NaN;
+		predictedAngle = Double.isNaN(angle) ? 0 : angle;
 		// if predicting, move searchRect to predicted location
 		if (predict) {
 			TPoint prediction = getPredictedMatchTarget(n);
@@ -1173,7 +1216,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		} else if (isRotationEnabled()) { // rotate template about mask center
 			Rectangle maskBounds = frameData.getKeyFrameData().getMask().getBounds();
 			RotatedTemplateSearch search = RotatedTemplateSearch.search(matcher, frameData.getTemplateToMatch(),
-					maskCenter.x - maskBounds.getX(), maskCenter.y - maskBounds.getY(), image, searchRect, maxRotation);
+					maskCenter.x - maskBounds.getX(), maskCenter.y - maskBounds.getY(), image, searchRect, Math.toDegrees(predictedAngle), maxRotation);
 			p = search.location;
 			frameData.setMatchAngle(search.angle);
 		} else {
@@ -3187,7 +3230,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			rotateLabel.setOpaque(false);
 			rotateLabel.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 0));
 			rotateLabel.addMouseListener(mouseOverListener);
-			rotateSpinner = new TallSpinner(new SpinnerNumberModel(maxRotation, 0, 180, 5), trackDropdown);
+			rotateSpinner = new TallSpinner(new SpinnerNumberModel(maxRotation, 0, 180, 1), trackDropdown);
 			rotateSpinner.setEditor(new JSpinner.NumberEditor(rotateSpinner, "0\u00B0")); //$NON-NLS-1$
 			rotateSpinner.addChangeListener((e) -> {
 				if (ignoreChanges)
