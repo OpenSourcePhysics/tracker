@@ -125,56 +125,83 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 	
 	@Override
 	public void propertyChange(PropertyChangeEvent e) {
-		if (!isVisible()) return;
+		if (!isVisible())
+			return;
 		TrackerPanel tp = panel();
 		// typical sequence of selected points when marking:
 		// handle-marker-markedPoint-null
-		if (e.getPropertyName().equals(TrackerPanel.PROPERTY_TRACKERPANEL_SELECTEDPOINT)) {
-			Object nu = e.getNewValue();
-			Object old = e.getOldValue();
-			boolean isSelected = nu==marker || nu==handle || nu==zoomControl 
-					|| (nu==markedPoint && nu!= null);
-			boolean isUnselected = !isSelected && (old==marker || old==handle || old==zoomControl) 
-					&& (nu == null || nu!=markedPoint);
-			// set wasOn so this can be reselected when stepping quickly to new frame
-			// but start timer to set wasOn false after short time so NOT reselected if not on
-			wasOn = old==marker || old==handle || old==zoomControl 
-					|| (old==markedPoint && old != null);
-			wasOnTimer.restart();
-			
-			isOn = (wasOn || isSelected) && !isUnselected;
-						
-			if (nu != zoomControl) {
-				TFrame.repaintT(tp);
-			}
-			if (wasOn && !isOn) {
-	    	// see if selected track is polygon RGBRegion
+		switch (e.getPropertyName()) {
+		case TrackerPanel.PROPERTY_TRACKERPANEL_SELECTEDPOINT:
+			Object selectedPoint = e.getNewValue();
+			Object previousPoint = e.getOldValue();
+
+			// original logic:
+//			boolean isSelected = nu==marker || nu==handle || nu==zoomControl 
+//					|| (nu==markedPoint && nu!= null);
+//			boolean isUnselected = !isSelected && (old==marker || old==handle || old==zoomControl) 
+//					&& (nu == null || nu!=markedPoint);
+//			// set wasOn so this can be reselected when stepping quickly to new frame
+//			// but start timer to set wasOn false after short time so NOT reselected if not on
+//			wasOn = old==marker || old==handle || old==zoomControl 
+//					|| (old==markedPoint && old != null);
+//			isOn = (wasOn || isSelected) && !isUnselected;
+
+// same as:
+
+			boolean wasActive = isActive(previousPoint);
+			boolean wasMarkedPoint = (previousPoint != null && previousPoint == markedPoint);
+			boolean wasSelected = (wasActive || wasMarkedPoint);
+
+			boolean isActive = isActive(selectedPoint);
+			boolean isMarkedPoint = (selectedPoint != null && selectedPoint == markedPoint);
+			boolean isSelected = (isActive || isMarkedPoint);
+
+			boolean isUnselected = wasActive && !isActive;
+
+			wasOn = wasSelected;
+			isOn = !isUnselected && (wasSelected || isSelected);
+
+			if (wasSelected && isUnselected) { // same as wasOn && !isOn
+
+				// see if selected track is polygon RGBRegion,
+				// and, if so, checkPolygonEditing()
 				TTrack track = tp.getSelectedTrack();
 				if (track != null && track.ttype == TTrack.TYPE_RGBREGION) {
-					RGBRegion reg = (RGBRegion)track;
+					RGBRegion reg = (RGBRegion) track;
 					if (reg.shapeType == RGBRegion.SHAPE_POLYGON) {
-						RGBStep step = (RGBStep)reg.getStep(tp.getFrameNumber());
+						RGBStep step = (RGBStep) reg.getStep(tp.getFrameNumber());
 						if (step != null && !step.isPolygonClosed()) {
 							reg.checkPolygonEditing();
 						}
 					}
 				}
 			}
-		}
-		else if (e.getPropertyName().equals(TrackerPanel.PROPERTY_TRACKERPANEL_STEPNUMBER)) {
+			// set wasOn so this can be reselected when stepping quickly to new frame
+			// but start timer to set wasOn false after short time so NOT reselected if not
+			// on
+			wasOnTimer.restart();
+			if (selectedPoint != zoomControl) {
+				TFrame.repaintT(tp);
+			}
+			break;
+		case TrackerPanel.PROPERTY_TRACKERPANEL_STEPNUMBER:
 			// reselect the handle if this was on previously (a short time ago)
 			if (wasOn) {
 				tp.setSelectedPoint(handle);
 			}
-		}
-		else if (e.getPropertyName().equals(TrackerPanel.PROPERTY_TRACKERPANEL_SELECTEDTRACK)) {
+			break;
+		case TrackerPanel.PROPERTY_TRACKERPANEL_SELECTEDTRACK:
 			setMarkedPoint(null);
 			// if newly selected track is markable, turn on
 			TTrack track = tp.getSelectedTrack();
-			if (track!= null) {
+			if (track != null) {
 				isOn = true;
 			}
 		}
+	}
+
+	private boolean isActive(Object o) {
+		return (o == marker || o == handle || o == zoomControl);
 	}
 
 	private TrackerPanel panel() {
