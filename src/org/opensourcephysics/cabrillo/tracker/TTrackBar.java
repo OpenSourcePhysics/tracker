@@ -138,7 +138,7 @@ public class TTrackBar extends JToolBar implements Disposable, PropertyChangeLis
 								@Override
 								public void actionPerformed(ActionEvent e) {
 									// test action goes here
-									TrackerPanel tp = frame.getSelectedPanel();
+//									TrackerPanel tp = frame.getSelectedPanel();
 //									
 //									testIndex++;
 //									testButton.setEnabled(true);								
@@ -638,7 +638,6 @@ public class TTrackBar extends JToolBar implements Disposable, PropertyChangeLis
 		boolean small = OSPRuntime.isSmallScreen(frame);
 		if (!small)
 			add(maximizeButton);
-		boolean mobile = OSPRuntime.isMobile();
 		if (panel().getMaximizedView() != TView.VIEW_UNSET) {
 			maximizeButton.setIcon(small ? null : TViewChooser.RESTORE_ICON);
 			maximizeButton.setToolTipText(small ? null : TrackerRes.getString("TViewChooser.Restore.Tooltip"));//$NON-NLS-1$

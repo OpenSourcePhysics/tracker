@@ -2378,7 +2378,6 @@ public class Tracker {
 			try {
 				java.util.jar.Attributes att = jarfile.getManifest().getMainAttributes();
 				Object mainclass = att.getValue("Main-Class"); //$NON-NLS-1$
-				Object classpath = att.getValue("Class-Path");
 				return mainclass.toString().endsWith("Tracker"); //$NON-NLS-1$
 			} catch (Exception ex) {
 			}

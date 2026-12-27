@@ -220,7 +220,7 @@ public class TapeStep extends Step {
 		if ((hit == rotator1 || hit == rotator2)
 				&& trackerPanel.getSelectedPoint() != hit 
 				&& footprint != null) {
-			((Rotator) hit).setScreenCoords(xpix, ypix);
+			if(hit != null) ((Rotator) hit).setScreenCoords(xpix, ypix);
 			int index = (hit == rotator1 ? 0 : 1);
 			rotatorDrawShapes[index] = ((LineFootprint) footprint).getRotatorShape(
 					middle.getScreenPosition(trackerPanel), getRotatorLocation(index, trackerPanel), null);

@@ -237,8 +237,6 @@ public Object[] evaluate(Object[] data)
       double possible_step_time = step_fit[c].getStepAt();
       if (possible_step_time==0.0) continue;
       
-			int i = start+index_step*c;	
-			double i_step_time = i + index_step*(possible_step_time -c_at[c]);			
 			double[] step_size = step_fit[c].getStepSize();		
       
       // begin AI suggested code to work correctly at all step sizes

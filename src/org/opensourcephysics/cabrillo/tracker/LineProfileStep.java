@@ -61,12 +61,12 @@ public class LineProfileStep extends Step {
 	protected ArrayList<GridVertex> vertices = new ArrayList<GridVertex>(); // GridVertex collection
 	private double sin, cos; // sine and cosine of line profile angle
 	private double xMin, xMax, yMin, yMax; // borders of the current probe
-	private TreeSet<GridSegment> xSegments = new TreeSet<GridSegment>(); // vertical GridSegments
-	private TreeSet<GridSegment> ySegments = new TreeSet<GridSegment>(); // horizontal GridSegments
 	private int leadingIndex; // toggles between 0,1 to leapfrog
-	private Intersection[] polygon = new Intersection[8]; // polygon shape vertices
-	private Point polyLoc = new Point();
-	private double[] quadAreas = new double[4]; // used for GridVertex quadrant areas
+//	private TreeSet<GridSegment> xSegments = new TreeSet<GridSegment>(); // vertical GridSegments
+//	private TreeSet<GridSegment> ySegments = new TreeSet<GridSegment>(); // horizontal GridSegments
+//	private Intersection[] polygon = new Intersection[8]; // polygon shape vertices
+//	private Point polyLoc = new Point();
+//	private double[] quadAreas = new double[4]; // used for GridVertex quadrant areas
 	private double[][] profileData;
 	private double[] probeX = new double[4], probeY = new double[4]; // current probe quad
 	private double[] clipX0 = new double[12], clipY0 = new double[12]; // clipping buffers
@@ -594,408 +594,408 @@ public class LineProfileStep extends Step {
 		}
 	}
 
-	/**
-	 * Finds intersections between the leading sweep and pixel grid lines.
-	 */
-	private void findLeadingIntersections() {
-		sorter.clear();
-		// identify end corners and get bounds of leading edge
-		sorter.add(corners[leadingIndex][0]);
-		sorter.add(corners[leadingIndex][1]);
-		Iterator<Intersection> it = sorter.iterator();
-		Corner minXCorner = (Corner) it.next();
-		Corner maxXCorner = (Corner) it.next();
-		// set corner hi/lo links to null
-		minXCorner.lowerX = null;
-		maxXCorner.higherX = null;
-		// equation of line is y = y0 + slope*x
-		double slope = -cos / sin;
-		double y0 = corners[leadingIndex][0].y - slope * corners[leadingIndex][0].x;
-		// add x-intersections
-		int n = 0;
-		for (int i = (int) Math.ceil(minXCorner.x); i <= (int) Math.floor(maxXCorner.x); i++) {
-			// x = i
-			double y = slope * i + y0;
-			sweepX[leadingIndex][n].setLocation(i, y);
-			sorter.add(sweepX[leadingIndex][n]);
-			n++;
-		}
-		// set unused intersections to NaN
-		for (; n < sweepX[leadingIndex].length; n++)
-			sweepX[leadingIndex][n].setLocation(Double.NaN, Double.NaN);
-		// add y-intersections
-		double ymin = Math.min(minXCorner.y, maxXCorner.y);
-		double ymax = Math.max(minXCorner.y, maxXCorner.y);
-		n = 0;
-		for (int i = (int) Math.ceil(ymin); i <= (int) Math.floor(ymax); i++) {
-			// y = i
-			double x = (i - y0) / slope;
-			sweepY[leadingIndex][n].setLocation(x, i);
-			sorter.add(sweepY[leadingIndex][n]);
-			n++;
-		}
-		// set unused intersections to NaN
-		for (; n < sweepY[leadingIndex].length; n++)
-			sweepY[leadingIndex][n].setLocation(Double.NaN, Double.NaN);
-
-		// link intersections and end corners in x order
-		it = sorter.iterator();
-		Intersection prev = null;
-		while (it.hasNext()) {
-			Intersection next = it.next();
-			if (prev != null) {
-				prev.higherX = next;
-				next.lowerX = prev;
-			}
-			prev = next;
-		}
-	}
-
-	/**
-	 * Finds the x and y grid segments.
-	 */
-	private void findGridSegments() {
-		// x-grid (vertical) segments
-		xSegments.clear();
-		sorter.clear();
-		// collect all x intersections
-		for (int i = 0; i < 2; i++) {
-			if (!Double.isNaN(endX[i].x))
-				sorter.add(endX[i]);
-		}
-		for (int i = 0; i < sweepX[0].length; i++) {
-			for (int j = 0; j < 2; j++) {
-				if (!Double.isNaN(sweepX[j][i].x))
-					sorter.add(sweepX[j][i]);
-			}
-		}
-		// iterate and pair off
-		GridIntersection end0 = null; // one end of a grid segment
-		for (Iterator<Intersection> it = sorter.iterator(); it.hasNext();) {
-			GridIntersection next = (GridIntersection) it.next();
-			if (end0 == null)
-				end0 = next;
-			else {
-				xSegments.add(new GridSegment(next, end0));
-				end0 = null;
-			}
-		}
-		// y-grid (horizontal) segments
-		ySegments.clear();
-		sorter.clear();
-		// collect all y intersections but reverse x-y values for sorting
-		for (int i = 0; i < 2; i++) {
-			if (!Double.isNaN(endY[i].y)) {
-				double val = endY[i].y;
-				endY[i].setLocation(val, endY[i].x);
-				sorter.add(endY[i]);
-			}
-		}
-		for (int i = 0; i < sweepY[0].length; i++) {
-			for (int j = 0; j < 2; j++) {
-				if (!Double.isNaN(sweepY[j][i].y)) {
-					double val = sweepY[j][i].y;
-					sweepY[j][i].setLocation(val, sweepY[j][i].x);
-					sorter.add(sweepY[j][i]);
-				}
-			}
-		}
-		// iterate and pair off
-		end0 = null;
-		for (Iterator<Intersection> it = sorter.iterator(); it.hasNext();) {
-			GridIntersection next = (GridIntersection) it.next();
-			double val = next.y;
-			next.setLocation(val, next.x);
-			if (end0 == null) {
-				end0 = next;
-			} else {
-				ySegments.add(new GridSegment(next, end0));
-				end0 = null;
-			}
-		}
-	}
-
-	/**
-	 * Fills the vertices array with xy grid vertices that lie inside the probe
-	 * area.
-	 */
-	private void findGridVertices() {
-		vertices.clear();
-		// for each x-segment, find all intersecting y-segments
-		Iterator<GridSegment> xIt = xSegments.iterator();
-		while (xIt.hasNext()) {
-			GridSegment nextX = xIt.next();
-			Iterator<GridSegment> yIt = ySegments.iterator();
-			while (yIt.hasNext()) {
-				GridSegment nextY = yIt.next();
-				if (nextY.higher.x < nextX.value) // y segment's max x is too small
-					continue;
-				if (nextY.lower.x > nextX.value) // y segment's min x is too big
-					break;
-				// only need to check x segment
-				if (nextX.lower.y < nextY.value && nextX.higher.y > nextY.value) {
-					vertices.add(new GridVertex(nextX, nextY));
-				}
-			}
-		}
-		// sort the vertices
-		Collections.sort(vertices);
-		// trim vertex segments longer than 1 pixel
-		Iterator<GridVertex> it = vertices.iterator();
-		GridVertex prev = null;
-		while (it.hasNext()) {
-			GridVertex next = it.next();
-			if (prev != null) {
-				if (prev.distance(next) == 1) { // one pixel away
-					if (prev.x == next.x) { // next is above or below
-						prev.isVertical = next.isVertical = true;
-						if (next.y - prev.y > 0) { // next is above
-							GridSegment segment = new GridSegment(prev.vert.lower, next);
-							prev.setVerticalSegment(segment);
-							segment = new GridSegment(next.vert.higher, prev);
-							next.setVerticalSegment(segment);
-						} else { // next is below
-							GridSegment segment = new GridSegment(prev.vert.higher, next);
-							prev.setVerticalSegment(segment);
-							segment = new GridSegment(next.vert.lower, prev);
-							next.setVerticalSegment(segment);
-						}
-					} else { // next is to right
-						prev.isVertical = next.isVertical = false;
-						GridSegment segment = new GridSegment(prev.horz.lower, next);
-						prev.setHorizontalSegment(segment);
-						segment = new GridSegment(next.horz.higher, prev);
-						next.setHorizontalSegment(segment);
-					}
-				}
-			}
-			prev = next;
-		}
-	}
-
-	/**
-	 * Finds the end intersections.
-	 */
-	private void findEndIntersections() {
-		int trailingIndex = leadingIndex == 0 ? 1 : 0;
-		for (int j = 0; j < 2; j++) { // j is end #
-			sorter.clear();
-			sorter.add(corners[0][j]);
-			sorter.add(corners[1][j]);
-			double intercept = corners[trailingIndex][j].y - sin * corners[trailingIndex][j].x / cos;
-			// x intersection
-			double grid = cos > 0 ? Math.ceil(corners[trailingIndex][j].x) : Math.ceil(corners[leadingIndex][j].x);
-			double larger = cos > 0 ? corners[leadingIndex][j].x : corners[trailingIndex][j].x;
-			if (grid < larger) {
-				double y = (sin * grid / cos) + intercept;
-				endX[j].setLocation(grid, y);
-				sorter.add(endX[j]);
-			} else
-				endX[j].setLocation(Double.NaN, Double.NaN); // indicates none found
-			// y intersection
-			grid = sin > 0 ? Math.ceil(corners[trailingIndex][j].y) : Math.ceil(corners[leadingIndex][j].y);
-			larger = sin > 0 ? corners[leadingIndex][j].y : corners[trailingIndex][j].y;
-			if (grid < larger) {
-				double x = (grid - intercept) * cos / sin;
-				endY[j].setLocation(x, grid);
-				sorter.add(endY[j]);
-			} else
-				endY[j].setLocation(Double.NaN, Double.NaN); // indicates none found
-			// link end intersections and corners
-			Iterator<Intersection> it = sorter.iterator();
-			Intersection prev = null;
-			while (it.hasNext()) {
-				Intersection next = it.next();
-				if (prev != null) {
-					if (prev instanceof Corner) { // prev is min x corner
-						Corner corner = (Corner) prev;
-						corner.end = next;
-//						if (corner.higherX == null || Double.isNaN(corner.higherX.x)) {
-//							corner.higherX = next;
+//	/**
+//	 * Finds intersections between the leading sweep and pixel grid lines.
+//	 */
+//	private void findLeadingIntersections() {
+//		sorter.clear();
+//		// identify end corners and get bounds of leading edge
+//		sorter.add(corners[leadingIndex][0]);
+//		sorter.add(corners[leadingIndex][1]);
+//		Iterator<Intersection> it = sorter.iterator();
+//		Corner minXCorner = (Corner) it.next();
+//		Corner maxXCorner = (Corner) it.next();
+//		// set corner hi/lo links to null
+//		minXCorner.lowerX = null;
+//		maxXCorner.higherX = null;
+//		// equation of line is y = y0 + slope*x
+//		double slope = -cos / sin;
+//		double y0 = corners[leadingIndex][0].y - slope * corners[leadingIndex][0].x;
+//		// add x-intersections
+//		int n = 0;
+//		for (int i = (int) Math.ceil(minXCorner.x); i <= (int) Math.floor(maxXCorner.x); i++) {
+//			// x = i
+//			double y = slope * i + y0;
+//			sweepX[leadingIndex][n].setLocation(i, y);
+//			sorter.add(sweepX[leadingIndex][n]);
+//			n++;
+//		}
+//		// set unused intersections to NaN
+//		for (; n < sweepX[leadingIndex].length; n++)
+//			sweepX[leadingIndex][n].setLocation(Double.NaN, Double.NaN);
+//		// add y-intersections
+//		double ymin = Math.min(minXCorner.y, maxXCorner.y);
+//		double ymax = Math.max(minXCorner.y, maxXCorner.y);
+//		n = 0;
+//		for (int i = (int) Math.ceil(ymin); i <= (int) Math.floor(ymax); i++) {
+//			// y = i
+//			double x = (i - y0) / slope;
+//			sweepY[leadingIndex][n].setLocation(x, i);
+//			sorter.add(sweepY[leadingIndex][n]);
+//			n++;
+//		}
+//		// set unused intersections to NaN
+//		for (; n < sweepY[leadingIndex].length; n++)
+//			sweepY[leadingIndex][n].setLocation(Double.NaN, Double.NaN);
+//
+//		// link intersections and end corners in x order
+//		it = sorter.iterator();
+//		Intersection prev = null;
+//		while (it.hasNext()) {
+//			Intersection next = it.next();
+//			if (prev != null) {
+//				prev.higherX = next;
+//				next.lowerX = prev;
+//			}
+//			prev = next;
+//		}
+//	}
+//
+//	/**
+//	 * Finds the x and y grid segments.
+//	 */
+//	private void findGridSegments() {
+//		// x-grid (vertical) segments
+//		xSegments.clear();
+//		sorter.clear();
+//		// collect all x intersections
+//		for (int i = 0; i < 2; i++) {
+//			if (!Double.isNaN(endX[i].x))
+//				sorter.add(endX[i]);
+//		}
+//		for (int i = 0; i < sweepX[0].length; i++) {
+//			for (int j = 0; j < 2; j++) {
+//				if (!Double.isNaN(sweepX[j][i].x))
+//					sorter.add(sweepX[j][i]);
+//			}
+//		}
+//		// iterate and pair off
+//		GridIntersection end0 = null; // one end of a grid segment
+//		for (Iterator<Intersection> it = sorter.iterator(); it.hasNext();) {
+//			GridIntersection next = (GridIntersection) it.next();
+//			if (end0 == null)
+//				end0 = next;
+//			else {
+//				xSegments.add(new GridSegment(next, end0));
+//				end0 = null;
+//			}
+//		}
+//		// y-grid (horizontal) segments
+//		ySegments.clear();
+//		sorter.clear();
+//		// collect all y intersections but reverse x-y values for sorting
+//		for (int i = 0; i < 2; i++) {
+//			if (!Double.isNaN(endY[i].y)) {
+//				double val = endY[i].y;
+//				endY[i].setLocation(val, endY[i].x);
+//				sorter.add(endY[i]);
+//			}
+//		}
+//		for (int i = 0; i < sweepY[0].length; i++) {
+//			for (int j = 0; j < 2; j++) {
+//				if (!Double.isNaN(sweepY[j][i].y)) {
+//					double val = sweepY[j][i].y;
+//					sweepY[j][i].setLocation(val, sweepY[j][i].x);
+//					sorter.add(sweepY[j][i]);
+//				}
+//			}
+//		}
+//		// iterate and pair off
+//		end0 = null;
+//		for (Iterator<Intersection> it = sorter.iterator(); it.hasNext();) {
+//			GridIntersection next = (GridIntersection) it.next();
+//			double val = next.y;
+//			next.setLocation(val, next.x);
+//			if (end0 == null) {
+//				end0 = next;
+//			} else {
+//				ySegments.add(new GridSegment(next, end0));
+//				end0 = null;
+//			}
+//		}
+//	}
+//
+//	/**
+//	 * Fills the vertices array with xy grid vertices that lie inside the probe
+//	 * area.
+//	 */
+//	private void findGridVertices() {
+//		vertices.clear();
+//		// for each x-segment, find all intersecting y-segments
+//		Iterator<GridSegment> xIt = xSegments.iterator();
+//		while (xIt.hasNext()) {
+//			GridSegment nextX = xIt.next();
+//			Iterator<GridSegment> yIt = ySegments.iterator();
+//			while (yIt.hasNext()) {
+//				GridSegment nextY = yIt.next();
+//				if (nextY.higher.x < nextX.value) // y segment's max x is too small
+//					continue;
+//				if (nextY.lower.x > nextX.value) // y segment's min x is too big
+//					break;
+//				// only need to check x segment
+//				if (nextX.lower.y < nextY.value && nextX.higher.y > nextY.value) {
+//					vertices.add(new GridVertex(nextX, nextY));
+//				}
+//			}
+//		}
+//		// sort the vertices
+//		Collections.sort(vertices);
+//		// trim vertex segments longer than 1 pixel
+//		Iterator<GridVertex> it = vertices.iterator();
+//		GridVertex prev = null;
+//		while (it.hasNext()) {
+//			GridVertex next = it.next();
+//			if (prev != null) {
+//				if (prev.distance(next) == 1) { // one pixel away
+//					if (prev.x == next.x) { // next is above or below
+//						prev.isVertical = next.isVertical = true;
+//						if (next.y - prev.y > 0) { // next is above
+//							GridSegment segment = new GridSegment(prev.vert.lower, next);
+//							prev.setVerticalSegment(segment);
+//							segment = new GridSegment(next.vert.higher, prev);
+//							next.setVerticalSegment(segment);
+//						} else { // next is below
+//							GridSegment segment = new GridSegment(prev.vert.higher, next);
+//							prev.setVerticalSegment(segment);
+//							segment = new GridSegment(next.vert.lower, prev);
+//							next.setVerticalSegment(segment);
 //						}
-					} else { // prev is not a corner
-						prev.higherX = next;
-					}
-					if (next instanceof Corner) { // next is max x corner
-						Corner corner = (Corner) next;
-						corner.end = prev;
-//						if (corner.lowerX == null || Double.isNaN(corner.lowerX.x))
-//							corner.lowerX = prev;
-					} else { // next is not a corner
-						next.lowerX = prev;
-					}
-				}
-				prev = next;
-			}
-		}
-	}
-
-	/**
-	 * Gets the next ccw intersection given the current and previous intersection.
-	 */
-	private Intersection getNext(Intersection current, Intersection prev) {
-		Intersection next = null;
-		if (current instanceof GridVertex) {
-			// always goes ccw (for rh coordinates)
-			GridVertex vertex = (GridVertex) current;
-			if (prev == vertex.horz.lower)
-				return vertex.vert.higher;
-			if (prev == vertex.horz.higher)
-				return vertex.vert.lower;
-			if (prev == vertex.vert.lower)
-				return vertex.horz.lower;
-			next = vertex.horz.higher;
-		}
-		if (current instanceof Corner) {
-			Corner corner = (Corner) current;
-			// if prev is the end, next is either higherX or lowerX
-			if (prev.compareTo(corner.end) == 0) {
-				// next is higherX if it exists, is not NaN, and is higher
-				if (corner.higherX != null && !Double.isNaN(corner.higherX.x) && corner.higherX.compareTo(corner) > 0)
-					next = corner.higherX;
-				else if (corner.lowerX != null && !Double.isNaN(corner.lowerX.x) && corner.lowerX.compareTo(corner) < 0)
-					next = corner.lowerX;
-			}
-			// else next is the end
-			else {
-				next = corner.end;
-			}
-		}
-		if (next == null && current instanceof GridIntersection) {
-			GridIntersection grid = (GridIntersection) current;
-			if (prev == grid.segment.vertex) {
-				GridVertex vertex = (GridVertex) prev;
-				if (grid == vertex.vert.higher)
-					next = grid.lowerX;
-				else if (grid == vertex.vert.lower)
-					next = grid.higherX;
-				else if (grid == vertex.horz.higher) { // go toward higher y
-					if (grid.higherX.y > grid.y)
-						next = grid.higherX;
-					else
-						next = grid.lowerX;
-				} else if (grid.higherX.y < grid.y) // go toward lower y
-					next = grid.higherX;
-				else
-					next = grid.lowerX;
-			} else if (grid.segment.vertex == null) {
-				if (prev == grid.segment.lower) {
-					if (grid.isVertical)
-						next = grid.lowerX;
-					else
-						next = grid.higherX.y > grid.y ? grid.higherX : grid.lowerX;
-				} else if (prev == grid.segment.higher) {
-					if (grid.isVertical)
-						next = grid.higherX;
-					else
-						next = grid.higherX.y < grid.y ? grid.higherX : grid.lowerX;
-				} else
-					next = grid == grid.segment.higher ? grid.segment.lower : grid.segment.higher;
-			} else
-				next = grid.segment.vertex;
-		}
-		// find previous and next angles
-		if (next == null)
-			return null;
-		double thetaPrev = Math.atan2(current.getY() - prev.getY(), current.getX() - prev.getX());
-		double thetaNext = Math.atan2(next.getY() - current.getY(), next.getX() - current.getX());
-		double delta = thetaNext - thetaPrev;
-		if ((delta > 0 && delta < Math.PI) || delta < -Math.PI)
-			return next;
-		return null;
-	}
-
-	/**
-	 * Finds the areas in each quadrant of the specified GridVertex. Skips areas
-	 * that have already been determined.
-	 * 
-	 * @param vertex the GridVertex
-	 * @param knowns double[4] array with zero or positive values
-	 */
-	private double[] getAreas(GridVertex vertex, double[] knownValues) {
-		// get area in each zero-valued index (quadrant)
-		for (int i = 0; i < 4; i++) {
-			double area = knownValues[i];
-			if (area == 0)
-				knownValues[i] = getArea(vertex, i);
-		}
-		return knownValues;
-	}
-
-	/**
-	 * Gets the area of the specified GridVertex quadrant.
-	 */
-	private double getArea(GridVertex vertex, int quadrant) {
-		// quadrant is defined by the axis along which the "current" intersection is
-		// chosen
-		Intersection current = vertex.horz.higher; // quadrant 0
-		switch (quadrant) {
-		case 1: {
-			current = vertex.vert.higher; // quadrant 1
-			break;
-		}
-		case 2: {
-			current = vertex.horz.lower; // quadrant 2
-			break;
-		}
-		case 3: {
-			current = vertex.vert.lower; // quadrant 3
-			break;
-		}
-		}
-		return getArea(vertex, current);
-	}
-
-	/**
-	 * Gets the area associated with a corner.
-	 */
-	private double getArea(Corner corner) {
-		double a = getArea(corner, corner.end);
-		if (a == 0) {
-			getArea(corner.end, corner);
-		}
-		return a > 0 ? a : getArea(corner.end, corner);
-	}
-
-	/**
-	 * Gets the ccw polygon area defined by a pair of intersections.
-	 */
-	private double getArea(Intersection start, Intersection next) {
-		polygon[0] = start;
-		Intersection prev = start;
-		// construct polygon
-		int n = 1;
-		while (next != null && next != start) {
-			polygon[n++] = next;
-			Intersection ondeck = getNext(next, prev);
-			prev = next;
-			next = ondeck;
-		}
-		// find area and location of polygon
-		double area = 0;
-		int col = (int) polygon[0].x;
-		int row = (int) polygon[0].y;
-		boolean noCorner = true;
-		for (int i = 0; i < n; i++) {
-			int below = i - 1 < 0 ? n - 1 : i - 1;
-			int above = i + 1 > n - 1 ? 0 : i + 1;
-			area += polygon[i].x * (polygon[above].y - polygon[below].y);
-			if (polygon[i] instanceof Corner) {
-				Corner corner = (Corner) polygon[i];
-				col = (int) corner.x;
-				row = (int) corner.y;
-				noCorner = false;
-			}
-			if (noCorner) {
-				col = Math.min(col, (int) polygon[i].x);
-				row = Math.min(row, (int) polygon[i].y);
-			}
-		}
-		area /= 2;
-		// set polyLoc position to current polygon pixel
-		polyLoc.setLocation(col, row);
-		return area;
-	}
+//					} else { // next is to right
+//						prev.isVertical = next.isVertical = false;
+//						GridSegment segment = new GridSegment(prev.horz.lower, next);
+//						prev.setHorizontalSegment(segment);
+//						segment = new GridSegment(next.horz.higher, prev);
+//						next.setHorizontalSegment(segment);
+//					}
+//				}
+//			}
+//			prev = next;
+//		}
+//	}
+//
+//	/**
+//	 * Finds the end intersections.
+//	 */
+//	private void findEndIntersections() {
+//		int trailingIndex = leadingIndex == 0 ? 1 : 0;
+//		for (int j = 0; j < 2; j++) { // j is end #
+//			sorter.clear();
+//			sorter.add(corners[0][j]);
+//			sorter.add(corners[1][j]);
+//			double intercept = corners[trailingIndex][j].y - sin * corners[trailingIndex][j].x / cos;
+//			// x intersection
+//			double grid = cos > 0 ? Math.ceil(corners[trailingIndex][j].x) : Math.ceil(corners[leadingIndex][j].x);
+//			double larger = cos > 0 ? corners[leadingIndex][j].x : corners[trailingIndex][j].x;
+//			if (grid < larger) {
+//				double y = (sin * grid / cos) + intercept;
+//				endX[j].setLocation(grid, y);
+//				sorter.add(endX[j]);
+//			} else
+//				endX[j].setLocation(Double.NaN, Double.NaN); // indicates none found
+//			// y intersection
+//			grid = sin > 0 ? Math.ceil(corners[trailingIndex][j].y) : Math.ceil(corners[leadingIndex][j].y);
+//			larger = sin > 0 ? corners[leadingIndex][j].y : corners[trailingIndex][j].y;
+//			if (grid < larger) {
+//				double x = (grid - intercept) * cos / sin;
+//				endY[j].setLocation(x, grid);
+//				sorter.add(endY[j]);
+//			} else
+//				endY[j].setLocation(Double.NaN, Double.NaN); // indicates none found
+//			// link end intersections and corners
+//			Iterator<Intersection> it = sorter.iterator();
+//			Intersection prev = null;
+//			while (it.hasNext()) {
+//				Intersection next = it.next();
+//				if (prev != null) {
+//					if (prev instanceof Corner) { // prev is min x corner
+//						Corner corner = (Corner) prev;
+//						corner.end = next;
+////						if (corner.higherX == null || Double.isNaN(corner.higherX.x)) {
+////							corner.higherX = next;
+////						}
+//					} else { // prev is not a corner
+//						prev.higherX = next;
+//					}
+//					if (next instanceof Corner) { // next is max x corner
+//						Corner corner = (Corner) next;
+//						corner.end = prev;
+////						if (corner.lowerX == null || Double.isNaN(corner.lowerX.x))
+////							corner.lowerX = prev;
+//					} else { // next is not a corner
+//						next.lowerX = prev;
+//					}
+//				}
+//				prev = next;
+//			}
+//		}
+//	}
+//
+//	/**
+//	 * Gets the next ccw intersection given the current and previous intersection.
+//	 */
+//	private Intersection getNext(Intersection current, Intersection prev) {
+//		Intersection next = null;
+//		if (current instanceof GridVertex) {
+//			// always goes ccw (for rh coordinates)
+//			GridVertex vertex = (GridVertex) current;
+//			if (prev == vertex.horz.lower)
+//				return vertex.vert.higher;
+//			if (prev == vertex.horz.higher)
+//				return vertex.vert.lower;
+//			if (prev == vertex.vert.lower)
+//				return vertex.horz.lower;
+//			next = vertex.horz.higher;
+//		}
+//		if (current instanceof Corner) {
+//			Corner corner = (Corner) current;
+//			// if prev is the end, next is either higherX or lowerX
+//			if (prev.compareTo(corner.end) == 0) {
+//				// next is higherX if it exists, is not NaN, and is higher
+//				if (corner.higherX != null && !Double.isNaN(corner.higherX.x) && corner.higherX.compareTo(corner) > 0)
+//					next = corner.higherX;
+//				else if (corner.lowerX != null && !Double.isNaN(corner.lowerX.x) && corner.lowerX.compareTo(corner) < 0)
+//					next = corner.lowerX;
+//			}
+//			// else next is the end
+//			else {
+//				next = corner.end;
+//			}
+//		}
+//		if (next == null && current instanceof GridIntersection) {
+//			GridIntersection grid = (GridIntersection) current;
+//			if (prev == grid.segment.vertex) {
+//				GridVertex vertex = (GridVertex) prev;
+//				if (grid == vertex.vert.higher)
+//					next = grid.lowerX;
+//				else if (grid == vertex.vert.lower)
+//					next = grid.higherX;
+//				else if (grid == vertex.horz.higher) { // go toward higher y
+//					if (grid.higherX.y > grid.y)
+//						next = grid.higherX;
+//					else
+//						next = grid.lowerX;
+//				} else if (grid.higherX.y < grid.y) // go toward lower y
+//					next = grid.higherX;
+//				else
+//					next = grid.lowerX;
+//			} else if (grid.segment.vertex == null) {
+//				if (prev == grid.segment.lower) {
+//					if (grid.isVertical)
+//						next = grid.lowerX;
+//					else
+//						next = grid.higherX.y > grid.y ? grid.higherX : grid.lowerX;
+//				} else if (prev == grid.segment.higher) {
+//					if (grid.isVertical)
+//						next = grid.higherX;
+//					else
+//						next = grid.higherX.y < grid.y ? grid.higherX : grid.lowerX;
+//				} else
+//					next = grid == grid.segment.higher ? grid.segment.lower : grid.segment.higher;
+//			} else
+//				next = grid.segment.vertex;
+//		}
+//		// find previous and next angles
+//		if (next == null)
+//			return null;
+//		double thetaPrev = Math.atan2(current.getY() - prev.getY(), current.getX() - prev.getX());
+//		double thetaNext = Math.atan2(next.getY() - current.getY(), next.getX() - current.getX());
+//		double delta = thetaNext - thetaPrev;
+//		if ((delta > 0 && delta < Math.PI) || delta < -Math.PI)
+//			return next;
+//		return null;
+//	}
+//
+//	/**
+//	 * Finds the areas in each quadrant of the specified GridVertex. Skips areas
+//	 * that have already been determined.
+//	 * 
+//	 * @param vertex the GridVertex
+//	 * @param knowns double[4] array with zero or positive values
+//	 */
+//	private double[] getAreas(GridVertex vertex, double[] knownValues) {
+//		// get area in each zero-valued index (quadrant)
+//		for (int i = 0; i < 4; i++) {
+//			double area = knownValues[i];
+//			if (area == 0)
+//				knownValues[i] = getArea(vertex, i);
+//		}
+//		return knownValues;
+//	}
+//
+//	/**
+//	 * Gets the area of the specified GridVertex quadrant.
+//	 */
+//	private double getArea(GridVertex vertex, int quadrant) {
+//		// quadrant is defined by the axis along which the "current" intersection is
+//		// chosen
+//		Intersection current = vertex.horz.higher; // quadrant 0
+//		switch (quadrant) {
+//		case 1: {
+//			current = vertex.vert.higher; // quadrant 1
+//			break;
+//		}
+//		case 2: {
+//			current = vertex.horz.lower; // quadrant 2
+//			break;
+//		}
+//		case 3: {
+//			current = vertex.vert.lower; // quadrant 3
+//			break;
+//		}
+//		}
+//		return getArea(vertex, current);
+//	}
+//
+//	/**
+//	 * Gets the area associated with a corner.
+//	 */
+//	private double getArea(Corner corner) {
+//		double a = getArea(corner, corner.end);
+//		if (a == 0) {
+//			getArea(corner.end, corner);
+//		}
+//		return a > 0 ? a : getArea(corner.end, corner);
+//	}
+//
+//	/**
+//	 * Gets the ccw polygon area defined by a pair of intersections.
+//	 */
+//	private double getArea(Intersection start, Intersection next) {
+//		polygon[0] = start;
+//		Intersection prev = start;
+//		// construct polygon
+//		int n = 1;
+//		while (next != null && next != start) {
+//			polygon[n++] = next;
+//			Intersection ondeck = getNext(next, prev);
+//			prev = next;
+//			next = ondeck;
+//		}
+//		// find area and location of polygon
+//		double area = 0;
+//		int col = (int) polygon[0].x;
+//		int row = (int) polygon[0].y;
+//		boolean noCorner = true;
+//		for (int i = 0; i < n; i++) {
+//			int below = i - 1 < 0 ? n - 1 : i - 1;
+//			int above = i + 1 > n - 1 ? 0 : i + 1;
+//			area += polygon[i].x * (polygon[above].y - polygon[below].y);
+//			if (polygon[i] instanceof Corner) {
+//				Corner corner = (Corner) polygon[i];
+//				col = (int) corner.x;
+//				row = (int) corner.y;
+//				noCorner = false;
+//			}
+//			if (noCorner) {
+//				col = Math.min(col, (int) polygon[i].x);
+//				row = Math.min(row, (int) polygon[i].y);
+//			}
+//		}
+//		area /= 2;
+//		// set polyLoc position to current polygon pixel
+//		polyLoc.setLocation(col, row);
+//		return area;
+//	}
 
 	/**
 	 * Gets the line profile data for a horizontal line.

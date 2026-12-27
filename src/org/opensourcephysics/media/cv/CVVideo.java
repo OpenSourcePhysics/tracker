@@ -137,34 +137,34 @@ public class CVVideo extends MovieVideo {
 			}
 			setStartTimes();
 
-			// create Runnable to step thru video using separate grabber
-			Runnable runner = new Runnable() {
-				@Override
-				public void run() {
-					try (java.io.InputStream videoStream2 = new FileInputStream(path);
-							FFmpegFrameGrabber grabber2 = new FFmpegFrameGrabber(videoStream2);
-							Java2DFrameConverter imageConverter2 = new Java2DFrameConverter()) {
-
-						frameTimes.clear();
-						Frame videoFrame2;
-						grabber2.start();
-						for (int i = 0; i < frameCount; i++) {
-							videoFrame2 = grabber2.grabImage();
-							if (imageList != null && i < cacheMax) {
-								// must copy ImageConverter image as it is reused for every frame
-								imageList.add(copyImage(imageConverter2.convert(videoFrame2)));
-							}
-							long t = grabber2.getTimestamp();
-							frameTimes.add(t / 1000000.0);
-//      				firePropertyChange(PROPERTY_VIDEO_PROGRESS, fileName, i);
-						}
-						finalizeLoading();
-					} catch (Exception e) {
-						e.printStackTrace();
-						return;
-					}
-				}
-			};
+//			// create Runnable to step thru video using separate grabber
+//			Runnable runner = new Runnable() {
+//				@Override
+//				public void run() {
+//					try (java.io.InputStream videoStream2 = new FileInputStream(path);
+//							FFmpegFrameGrabber grabber2 = new FFmpegFrameGrabber(videoStream2);
+//							Java2DFrameConverter imageConverter2 = new Java2DFrameConverter()) {
+//
+//						frameTimes.clear();
+//						Frame videoFrame2;
+//						grabber2.start();
+//						for (int i = 0; i < frameCount; i++) {
+//							videoFrame2 = grabber2.grabImage();
+//							if (imageList != null && i < cacheMax) {
+//								// must copy ImageConverter image as it is reused for every frame
+//								imageList.add(copyImage(imageConverter2.convert(videoFrame2)));
+//							}
+//							long t = grabber2.getTimestamp();
+//							frameTimes.add(t / 1000000.0);
+////      				firePropertyChange(PROPERTY_VIDEO_PROGRESS, fileName, i);
+//						}
+//						finalizeLoading();
+//					} catch (Exception e) {
+//						e.printStackTrace();
+//						return;
+//					}
+//				}
+//			};
 
 		} catch (Exception e) {
 			throw new IOException(e.getMessage());
@@ -175,17 +175,17 @@ public class CVVideo extends MovieVideo {
 
 	}
 	
-	private BufferedImage copyImage(BufferedImage src) {
-    // Create a new blank image with the same dimensions and type
-    BufferedImage copy = new BufferedImage(src.getWidth(), src.getHeight(), src.getType());
-    
-    // Draw the source image onto the new image
-    Graphics2D g2d = copy.createGraphics();
-    g2d.drawImage(src, 0, 0, null);
-    g2d.dispose();
-    
-    return copy;
-}
+//	private BufferedImage copyImage(BufferedImage src) {
+//    // Create a new blank image with the same dimensions and type
+//    BufferedImage copy = new BufferedImage(src.getWidth(), src.getHeight(), src.getType());
+//    
+//    // Draw the source image onto the new image
+//    Graphics2D g2d = copy.createGraphics();
+//    g2d.drawImage(src, 0, 0, null);
+//    g2d.dispose();
+//    
+//    return copy;
+//	}
 
 	@Override
 	protected void finalizeLoading() throws IOException {

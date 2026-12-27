@@ -110,13 +110,33 @@ public class TButton extends JButton {
 			alignPopup = TButton.RIGHT;
 			setBorder(BorderFactory.createCompoundBorder(ETCHED, EMPTY));
 			longPressTimer = new Timer(LONG_PRESS_DURATION, e -> {
-				if (isEnabled() && isShowing())
-					showPopup(null);
+				if (isEnabled() && isShowing()) {
+					if (OSPRuntime.isSmallScreen(frame))
+						showSmallScreenPopup();
+					else
+						showPopup(null);
+				}
 			});
 			longPressTimer.setRepeats(false);
+			// Phone browsers and keyboard activation may deliver a button action
+			// without the mouse press sequence used by the desktop view cycler.
+			addActionListener(e -> {
+				if (OSPRuntime.isSmallScreen(frame))
+					showSmallScreenPopup();
+			});
 		}
 		
 		private Timer longPressTimer; 
+
+		private void showSmallScreenPopup() {
+			longPressTimer.stop();
+			if (!isEnabled() || (popup != null && popup.isVisible()))
+				return;
+			// Rebuild after switching views: the menu items are shared with
+			// the menu bar and may have been reparented since the last opening.
+			popup = getPopup();
+			showPopup(null);
+		}
 
 //		@Override
 //		public void addNotify() {
@@ -153,6 +173,28 @@ public class TButton extends JButton {
 
 		@Override
 		protected boolean checkLongPress(MouseEvent e) {
+			if (e != null && OSPRuntime.isSmallScreen(frame)) {
+				// A phone selector opens a list instead of cycling through views.
+				// The action and click routes are deliberately idempotent, since
+				// SwingJS can deliver both for the same touch release.
+				switch (e.getID()) {
+				case MouseEvent.MOUSE_PRESSED:
+					if (e.isPopupTrigger())
+						showSmallScreenPopup();
+					else if (SwingUtilities.isLeftMouseButton(e))
+						longPressTimer.restart();
+					break;
+				case MouseEvent.MOUSE_RELEASED:
+					longPressTimer.stop();
+					if (e.isPopupTrigger())
+						showSmallScreenPopup();
+					break;
+				case MouseEvent.MOUSE_CLICKED:
+					showSmallScreenPopup();
+					break;
+				}
+				return true;
+			}
 			if (e == null) {
 				// unnecessary				AIPatch.keepPopupOpenUntilSelection(this, this.popup);
 			} else {
@@ -200,6 +242,7 @@ public class TButton extends JButton {
 		}
 
 	}
+	
 	private int trackID;
 	protected boolean hidePopup = false;
 	protected JPopupMenu popup;
@@ -207,6 +250,7 @@ public class TButton extends JButton {
 	protected boolean alwaysShowBorder;
 	protected int alignPopup = LEFT;
 	protected boolean hideContentWhenExit = false;
+	protected boolean alwaysGetNewPopup = false;
 
 	/**
 	 * Constructs a TButton.
@@ -383,7 +427,7 @@ public class TButton extends JButton {
 		if (e == null) {
 			hidePopup = false;
 		}
-		if (popup == null)
+		if (popup == null || alwaysGetNewPopup)
 			popup = getPopup();
 		if (popup != null) {
 			if (e != null && e.getClickCount() == 2) {

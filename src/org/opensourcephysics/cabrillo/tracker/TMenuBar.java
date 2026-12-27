@@ -154,7 +154,7 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 	
 	private int status = 0;
 
-	private boolean isTainted(int id) {
+	protected boolean isTainted(int id) {
 		return ((status & id) == id);
 	}
 
@@ -502,6 +502,8 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 			return video_aboutVideoItem;
 		case "video_captureItem":
 			return video_captureItem;
+		case "video_pasteImageItem":
+			return video_pasteImageItem;
 		case "file_saveVideoAsItem":
 			return file_saveVideoAsItem;
 		case "track_crosshairItem":
@@ -2026,8 +2028,10 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 				}
 			}
 			edit_copyImageMenu.removeAll();
-			// add menu item for main view
-			edit_copyImageMenu.add(edit_copyMainViewImageItem);
+			// add menu item for main view if visible
+			int maximizedView = p.getMaximizedView();
+			if (maximizedView == TView.VIEW_UNSET || maximizedView == TView.VIEW_MAIN)
+				edit_copyImageMenu.add(edit_copyMainViewImageItem);
 			// add menu items for open views
 			TViewChooser[] vchoosers = frame.getVisibleChoosers(p.getID());
 			for (int i = 0; i < choosers.length; i++) {
@@ -2565,6 +2569,7 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 			trackMenu.removeAll();
 			track_cloneMenu.removeAll();
 			enabledNewTrackCount = refreshTracksCreateMenu(track_createMenu, enabledNewTrackCount, false);
+			tp.resetCreateTrackButtons();
 			if (track_createMenu.getItemCount() > 0)
 				trackMenu.add(track_createMenu);
 
