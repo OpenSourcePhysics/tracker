@@ -216,7 +216,7 @@ public class DerivativeAlgorithmDialog extends JDialog {
 	/**
 	 * Refreshes the information shown in the text pane.
 	 */
-	private void refreshInfo(int algorithm) {
+	void refreshInfo(int algorithm) {
 		String s = ""; //$NON-NLS-1$
 		if (algorithm == PointMass.FINITE_DIFF) {
 			textPane.setContentType("text/plain");
@@ -255,7 +255,7 @@ public class DerivativeAlgorithmDialog extends JDialog {
 		}
 	}
 
-	private void revert() {
+	protected void revert() {
 		for (PointMass next : targetMasses) {
 			next.setAlgorithm(prevAlgorithm);
 		}

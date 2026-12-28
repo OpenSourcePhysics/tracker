@@ -759,7 +759,7 @@ public class Calibration extends TTrack implements MarkingRequired {
 	 * Reads the world coordinate fields and, if different, sets the coordinates of
 	 * the currently selected point.
 	 */
-	private void setWorldCoordinatesFromFields() {
+	protected void setWorldCoordinatesFromFields() {
 		if (tp == null)
 			return;
 		double x1 = xField.getValue();

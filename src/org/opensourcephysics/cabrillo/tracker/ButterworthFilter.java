@@ -42,9 +42,9 @@ import org.opensourcephysics.controls.XMLControl;
  */
 public class ButterworthFilter implements MotionFilter {
 
-	private int order;
-	private double cutoffHz;
-	private double sampleRateHz;
+	protected int order;
+	protected double cutoffHz;
+	protected double sampleRateHz;
 
 	public ButterworthFilter() {
 		this(4, 6.0, 30.0);

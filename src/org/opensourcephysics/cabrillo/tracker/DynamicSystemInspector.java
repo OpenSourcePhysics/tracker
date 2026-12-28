@@ -359,7 +359,7 @@ public class DynamicSystemInspector extends JDialog implements PropertyChangeLis
 	/**
 	 * Updates the system to reflect the current particle selection.
 	 */
-	private void updateSystem() {
+	protected void updateSystem() {
 		if (selectedParticles[0] == null && selectedParticles[1] == null) {
 			system.setParticles(new DynamicParticle[0]);
 		} else if (selectedParticles[0] == null)
@@ -381,7 +381,7 @@ public class DynamicSystemInspector extends JDialog implements PropertyChangeLis
 	 * @param name name of the particle
 	 * @return the particle
 	 */
-	private DynamicParticle getParticle(String name) {
+	DynamicParticle getParticle(String name) {
 		TrackerPanel trackerPanel = frame.getTrackerPanelForID(panelID);
 		return trackerPanel.getTrackByName(DynamicParticle.class, name);
 	}

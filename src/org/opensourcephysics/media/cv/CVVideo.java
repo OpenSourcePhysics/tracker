@@ -25,7 +25,6 @@
  */
 package org.opensourcephysics.media.cv;
 
-import java.awt.Graphics2D;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.image.BufferedImage;
@@ -316,20 +315,24 @@ public class CVVideo extends MovieVideo {
 		playerTimer = new javax.swing.Timer(0, new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				if (!playing) {
-					stop();
-					playerTimer.stop();
-					return;
-				}
-				int n = getFrameNumber();
-				int targetFrameNum = n + 1; 
-				if (videoClip != null) {
-					int stepNum = videoClip.frameToStep(n);
-					targetFrameNum = videoClip.stepToFrame(stepNum + 1);
-				}
-				setTimerDelayAndGoTo(targetFrameNum);
+				runPlayerTimer();
 			}			
 		});
+	}
+
+	protected void runPlayerTimer() {
+		if (!playing) {
+			stop();
+			playerTimer.stop();
+			return;
+		}
+		int n = getFrameNumber();
+		int targetFrameNum = n + 1; 
+		if (videoClip != null) {
+			int stepNum = videoClip.frameToStep(n);
+			targetFrameNum = videoClip.stepToFrame(stepNum + 1);
+		}
+		setTimerDelayAndGoTo(targetFrameNum);
 	}
 
 	private void setTimerDelayAndGoTo(int targetFrameNum) {

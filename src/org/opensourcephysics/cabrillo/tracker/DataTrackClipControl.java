@@ -281,7 +281,7 @@ public class DataTrackClipControl extends JPanel implements PropertyChangeListen
    *
    * @return the index
    */
-  private int getLastDisplayedClipIndex() {
+  protected int getLastDisplayedClipIndex() {
   	int stepCount = dataTrack.getDataClip().getClipLength();
   	VideoPanel vidPanel = dataTrack.getVideoPanel();
   	if (vidPanel==null) return stepCount;

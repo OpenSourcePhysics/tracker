@@ -55,7 +55,7 @@ import org.opensourcephysics.tools.FontSizer;
 public class CoordAxesStep extends Step {
 
 	// instance fields
-	private Origin origin;
+	protected Origin origin;
 	private Handle handle;
 	private boolean originEnabled = true;
 	private boolean handleEnabled = true;

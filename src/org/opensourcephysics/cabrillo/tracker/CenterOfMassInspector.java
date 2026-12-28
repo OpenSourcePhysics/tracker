@@ -188,7 +188,7 @@ public class CenterOfMassInspector extends JDialog implements PropertyChangeList
 	/**
 	 * Updates the center of mass to reflect the current checkbox states.
 	 */
-	private void updateCM() {
+	protected void updateCM() {
 		// get the checkbox array
 		Component[] checkboxes = checkboxPanel.getComponents();
 		for (int i = 0; i < checkboxes.length; i++) {
