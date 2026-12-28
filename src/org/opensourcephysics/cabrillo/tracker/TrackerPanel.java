@@ -2294,15 +2294,6 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 	}
 
 	/**
-	 * Gets the most recent mouse event.
-	 *
-	 * @return the MouseEvent
-	 */
-	protected MouseEvent getMouseEvent() {
-		return mouseEvent;
-	}
-
-	/**
 	 * Gets the popup menu. Overrides DrawingPanel method.
 	 */
 	@Override

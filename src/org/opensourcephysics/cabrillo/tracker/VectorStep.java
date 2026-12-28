@@ -32,6 +32,8 @@ import java.awt.Paint;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.Shape;
+import java.awt.event.InputEvent;
+
 import org.opensourcephysics.display.OSPRuntime.TextLayout;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Rectangle2D;
@@ -462,7 +464,9 @@ public class VectorStep extends Step implements PropertyChangeListener {
 				this.repaint();
 			}
 			// alt or shift down to select tip of very short vectors
-			if (!trackerPanel.getMouseEvent().isAltDown() && !trackerPanel.getMouseEvent().isShiftDown())
+			// 	!trackerPanel.getMouseEvent().isAltDown() && !trackerPanel.getMouseEvent().isShiftDown())
+			// same as ! (ALT | SHIFT)
+			if (!trackerPanel.wasMouseEx(InputEvent.ALT_DOWN_MASK | InputEvent.SHIFT_DOWN_MASK))
 				return handle;
 		}
 		if (tipEnabled) {
