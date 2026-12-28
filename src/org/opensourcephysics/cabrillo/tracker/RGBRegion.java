@@ -1262,7 +1262,7 @@ public class RGBRegion extends TTrack implements MarkingRequired {
 				TPoint pt = tp.getSelectedPoint();
 	    	if (pt != step.position
 	    			&& pt != vertexHandle
-	    			&& !(pt instanceof Crosshair.Handle)) {
+	    			&& !Crosshair.isHandle(pt)) {
 	    		step.polygon.setClosed(true);
 	    		repaint();
     			tp.getTrackBar(false).refresh();

@@ -87,12 +87,16 @@ public class Nudger extends TPoint implements PropertyChangeListener {
 	}
 	
 	private boolean isNudgeable(TrackerPanel tp) {
-		if (tp instanceof WorldTView.WorldPanel) return false;
+		if (tp instanceof WorldTView.WorldPanel)
+			return false;
 		TTrack track = tp.getSelectedTrack();
-		if (track == null || track.isDependent() || track.isLocked()) return false;
+		if (track == null || track.isDependent() || track.isLocked())
+			return false;
 		TPoint pt = tp.getSelectedPoint();
-		if (pt == null) return false;
-		if (pt instanceof Crosshair.Control) return false;		
+		if (pt == null)
+			return false;
+		if (Crosshair.isControl(pt))
+			return false;
 		return true;
 	}
 	

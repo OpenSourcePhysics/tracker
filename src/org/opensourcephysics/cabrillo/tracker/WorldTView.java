@@ -77,7 +77,7 @@ public class WorldTView extends ZoomTView {
 
 	protected static final Icon WORLDVIEW_ICON = Tracker.getResourceIcon("axes.gif", true); //$NON-NLS-1$ ;
 
-	private static final String[] panelProps = new String[] { TrackerPanel.PROPERTY_TRACKERPANEL_SIZE,
+	protected static final String[] panelProps = new String[] { TrackerPanel.PROPERTY_TRACKERPANEL_SIZE,
 			TrackerPanel.PROPERTY_TRACKERPANEL_STEPNUMBER, TrackerPanel.PROPERTY_TRACKERPANEL_VIDEO,
 			TrackerPanel.PROPERTY_TRACKERPANEL_IMAGE, TrackerPanel.PROPERTY_TRACKERPANEL_VIDEOVISIBLE,
 			TrackerPanel.PROPERTY_TRACKERPANEL_MAGNIFICATION, ImageCoordSystem.PROPERTY_COORDS_TRANSFORM,
@@ -317,7 +317,7 @@ public class WorldTView extends ZoomTView {
 		propertyChangeImpl(e);
 	}
 
-	private void propertyChangeImpl(PropertyChangeEvent e) {
+	protected void propertyChangeImpl(PropertyChangeEvent e) {
 		// coming to WorldPanel or WorldView
 		switch (e.getPropertyName()) {
 		case TrackerPanel.PROPERTY_TRACKERPANEL_TRACK:
@@ -358,7 +358,7 @@ public class WorldTView extends ZoomTView {
 		// no worldPanel().propertyChange(e); ? Original did not pass, either
 	}
 
-	private WorldPanel worldPanel() {
+	protected WorldPanel worldPanel() {
 		return (WorldPanel) frame.getTrackerPanelForID(worldPanelID);
 	}
 
@@ -372,7 +372,7 @@ public class WorldTView extends ZoomTView {
 		protected Rectangle scrollRect = new Rectangle();
 		protected WorldTView view;
 		
-		private WorldPanel(TrackerPanel panel) {
+		protected WorldPanel(TrackerPanel panel) {
 			super(panel.frame, panel);
 			mainPanelID = panel.getID();
 			cleanup();

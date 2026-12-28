@@ -582,10 +582,7 @@ public class TTrackBar extends JToolBar implements Disposable, PropertyChangeLis
 			add(c);
 		}
 		// selected point items
-		TPoint p = panel.getSelectedPoint();
-		if (p instanceof Crosshair.Control) {
-			p = ((Crosshair.Control) p).getTarget().getMarkedPoint();
-		}
+		TPoint p = getSelectedPoint(panel);
 		if (p != null) {
 			// a point is selected
 			list = track.getToolbarPointComponents(panel, p);
@@ -762,6 +759,11 @@ public class TTrackBar extends JToolBar implements Disposable, PropertyChangeLis
 		return (frame == null ? null : frame.getTrackerPanelForID(panelID));
 	}
 
+	private static TPoint getSelectedPoint(TrackerPanel panel) {
+		TPoint p = panel.getSelectedPoint();
+		return (Crosshair.isControl(p) ? Crosshair.getMarkedPoint(p) : p);
+	}
+
 	@Override
 	public String toString() {
 		return "[TTrackBar " + panelID + "]";
@@ -824,10 +826,7 @@ public class TTrackBar extends JToolBar implements Disposable, PropertyChangeLis
 		protected void build(TTrack track) {
 			trackNumberEditor.clear();
 			pointNumberEditor.clear();
-			TPoint p = panel.getSelectedPoint();
-			if (p != null && p instanceof Crosshair.Control) {
-				p = ((Crosshair.Control) p).getTarget().getMarkedPoint();
-			}
+			TPoint p = getSelectedPoint(panel);
 			ArrayList<Component> trackComps = track.getToolbarTrackComponents(panel);
 			ArrayList<Component> pointComps = track.getToolbarPointComponents(panel, p);
 			track.stepLabel.setText(stepLabelSpacer + TrackerRes.getString("TTrack.Label.Step")); //$NON-NLS-1$
@@ -980,11 +979,6 @@ public class TTrackBar extends JToolBar implements Disposable, PropertyChangeLis
 					|| trackComps.contains(rgn.editPolygonButton)) {
 				add(rgn.editPolygonButton);
 			}
-		}
-
-		private TPoint getSelectedPoint(TrackerPanel panel) {
-			TPoint p = panel.getSelectedPoint();
-			return (p instanceof Crosshair.Control ? ((Crosshair.Control) p).getTarget().getMarkedPoint() : p);
 		}
 
 		protected void buildCompactForCalibration(Calibration cal,
