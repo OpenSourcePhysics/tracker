@@ -59,7 +59,7 @@ public class LineProfileStep extends Step {
 	protected GridIntersection[][] sweepY; // y-intersections along sweep line 0,1
 	protected TreeSet<Intersection> sorter = new TreeSet<Intersection>(); // used to sort Intersections
 	protected ArrayList<GridVertex> vertices = new ArrayList<GridVertex>(); // GridVertex collection
-	private double sin, cos; // sine and cosine of line profile angle
+	protected double sin, cos; // sine and cosine of line profile angle
 	private double xMin, xMax, yMin, yMax; // borders of the current probe
 	private int leadingIndex; // toggles between 0,1 to leapfrog
 //	private TreeSet<GridSegment> xSegments = new TreeSet<GridSegment>(); // vertical GridSegments

@@ -2593,7 +2593,7 @@ public class PointMass extends TTrack {
 	 * 
 	 * @param newObject
 	 */
-	private void fireDataButDontInvalidateIt() {
+	protected void fireDataButDontInvalidateIt() {
 		// should this be invalidateData(null) ?
 		firePropertyChange(PROPERTY_TTRACK_DATA, null, null); // $NON-NLS-1$
 	}
@@ -3317,7 +3317,7 @@ public class PointMass extends TTrack {
 	 * Sets the position of the currently selected point based on the values in the
 	 * x and y fields.
 	 */
-	private void setXY() {
+	protected void setXY() {
 		double xValue = xField.getValue();
 		double yValue = yField.getValue();
 		TPoint p = tp.getSelectedPoint();
@@ -3341,7 +3341,7 @@ public class PointMass extends TTrack {
 	 * Sets the position of the currently selected point based on the values in the
 	 * magnitude and angle fields.
 	 */
-	private void setMagAngle() {
+	protected void setMagAngle() {
 		double theta = angleField.getValue();
 		double xval = magField.getValue() * Math.cos(theta);
 		double yval = magField.getValue() * Math.sin(theta);
@@ -3362,7 +3362,7 @@ public class PointMass extends TTrack {
 		}
 	}
 
-	private void checkMassUnits(String rawText) {
+	protected void checkMassUnits(String rawText) {
 		String[] split = rawText.split(" "); //$NON-NLS-1$
 		if (split.length > 1) {
 			// find first character not ""
@@ -3391,7 +3391,7 @@ public class PointMass extends TTrack {
 	/**
 	 * Snaps vectors to the origin.
 	 */
-	private void snapToOrigin(String type) {
+	protected void snapToOrigin(String type) {
 		// snap all vectors to the snapPoint at origin
 		TPoint p = tp.getSnapPoint();
 		Step[] steps = null;
@@ -3420,7 +3420,7 @@ public class PointMass extends TTrack {
 	/**
 	 * Snaps vectors to the origin.
 	 */
-	private void snapToPosition(String type) {
+	protected void snapToPosition(String type) {
 		// snap all vectors to the snapPoint
 		Step[] steps = null;
 		Integer panelID = tp.getID();
@@ -3465,7 +3465,7 @@ public class PointMass extends TTrack {
 	/**
 	 * A class to save and load a FrameData.
 	 */
-	private static class FrameDataLoader implements XML.ObjectLoader {
+	protected static class FrameDataLoader implements XML.ObjectLoader {
 
 		@Override
 		public void saveObject(XMLControl control, Object obj) {

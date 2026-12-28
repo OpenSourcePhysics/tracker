@@ -223,7 +223,7 @@ public class VectorSumInspector extends JDialog implements PropertyChangeListene
 	/**
 	 * Updates the vector sum to reflect the current checkbox states.
 	 */
-	private void updateSum() {
+	protected void updateSum() {
 		// get the checkbox array
 		Component[] checkboxes = checkboxPanel.getComponents();
 		for (int i = 0; i < checkboxes.length; i++) {

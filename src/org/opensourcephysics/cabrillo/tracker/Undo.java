@@ -413,10 +413,10 @@ public class Undo {
 	 */
 	protected class TrackEdit extends TEdit {
 
-		String trackName, trackType;
-		boolean isTextColumn = false;
+		protected String trackName, trackType;
+		private boolean isTextColumn = false;
 
-		private TrackEdit(TTrack track, XMLControl control) {
+		protected TrackEdit(TTrack track, XMLControl control) {
 			super(track.tp, track, control);
 			isTextColumn = control.getBoolean("isTextColumn");
 			trackName = track.getName();
@@ -458,10 +458,10 @@ public class Undo {
 	 */
 	protected class StepEdit extends TEdit {
 
-		Step step;
-		String trackType;
+		private Step step;
+		private String trackType;
 
-		private StepEdit(Step step, XMLControl control) {
+		protected StepEdit(Step step, XMLControl control) {
 			super(step.getTrack().tp, step, control);
 			this.step = step;
 			String s = step.getTrack().getClass().getSimpleName();
@@ -493,10 +493,10 @@ public class Undo {
 	 */
 	protected class TrackDisplayEdit extends TEdit {
 
-		String undoName, redoName;
-		String trackName, trackType;
+		private String undoName, redoName;
+		private String trackName, trackType;
 
-		private TrackDisplayEdit(TTrack track, XMLControl control) {
+		protected TrackDisplayEdit(TTrack track, XMLControl control) {
 			super(track.tp, new TrackProperties(track), control);
 			control = new XMLControlElement(undo);
 			TrackProperties props = (TrackProperties) control.loadObject(null);
@@ -558,7 +558,7 @@ public class Undo {
 	 */
 	protected class StepSetEdit extends TEdit {
 
-		private StepSetEdit(StepSet steps, XMLControl control) {
+		protected StepSetEdit(StepSet steps, XMLControl control) {
 			super(steps.panel(), steps, control);
 		}
 
@@ -582,7 +582,7 @@ public class Undo {
 	 */
 	protected class CoordsEdit extends TEdit {
 
-		private CoordsEdit(TrackerPanel panel, XMLControl control) {
+		protected CoordsEdit(TrackerPanel panel, XMLControl control) {
 			super(panel, panel.getCoords(), control);
 		}
 
@@ -606,12 +606,12 @@ public class Undo {
 	 */
 	protected class ImageVideoEdit extends AbstractUndoableEdit {
 
-		String[] paths; // image path
-		int n; // add/remove index
-		int step; // post-removal step number
-		boolean added; // true if original edit was an addImage
+		private String[] paths; // image path
+		private int n; // add/remove index
+		private int step; // post-removal step number
+		private boolean added; // true if original edit was an addImage
 
-		private ImageVideoEdit(TrackerPanel panel, String[] imagePaths, int index, int step, boolean added) {
+		protected ImageVideoEdit(TrackerPanel panel, String[] imagePaths, int index, int step, boolean added) {
 			paths = imagePaths;
 			n = index;
 			this.step = step;
@@ -689,7 +689,7 @@ public class Undo {
 	 */
 	protected class VideoReplace extends TEdit {
 
-		private VideoReplace(TrackerPanel panel, XMLControl control) {
+		protected VideoReplace(TrackerPanel panel, XMLControl control) {
 			super(panel, panel.getPlayer().getVideoClip(), control);
 			redo = getXMLControl(panel.getPlayer().getVideoClip()).toXML();
 		}
@@ -766,8 +766,8 @@ public class Undo {
 	 */
 	protected abstract class TEdit extends AbstractUndoableEdit {
 
-		String undo; // xml string
-		String redo; // xml string
+		protected String undo; // xml string
+		protected String redo; // xml string
 
 		protected TFrame frame;
 		protected Integer panelID;
@@ -834,14 +834,14 @@ public class Undo {
 	 */
 	protected class TrackDelete extends AbstractUndoableEdit {
 
-		String xml;
-		int trackID;
-		String trackType;
-		ArrayList<String> particlesToBoost;
-		ArrayList<String> cmsToJoin;
-		ArrayList<String> attachmentsToRestore;
+		private String xml;
+		private int trackID;
+		private String trackType;
+		private ArrayList<String> particlesToBoost;
+		private ArrayList<String> cmsToJoin;
+		private ArrayList<String> attachmentsToRestore;
 
-		private TrackDelete(TrackerPanel panel, TTrack track) {
+		protected TrackDelete(TrackerPanel panel, TTrack track) {
 			XMLControl control = new XMLControlElement(track);
 			xml = control.toXML();
 			String s = track.getClass().getSimpleName();
@@ -967,9 +967,9 @@ public class Undo {
 	 */
 	protected class TrackClear extends AbstractUndoableEdit {
 
-		List<String> xml;
+		private List<String> xml;
 
-		private TrackClear(TrackerPanel trackerPanel, List<String> xml) {
+		protected TrackClear(TrackerPanel trackerPanel, List<String> xml) {
 			this.xml = xml;
 		}
 
@@ -1005,12 +1005,12 @@ public class Undo {
 	 */
 	protected class FilterDelete extends AbstractUndoableEdit {
 
-		String xml;
-		int i;
-		Filter filter;
-		String filterName;
+		private String xml;
+		private int i;
+		private Filter filter;
+		private String filterName;
 
-		private FilterDelete(TrackerPanel trackerPanel, Filter filter) {
+		protected FilterDelete(TrackerPanel trackerPanel, Filter filter) {
 			super();
 			xml = new XMLControlElement(filter).toXML();
 			i = panel().getVideo().getFilterStack().lastIndexRemoved();
@@ -1084,7 +1084,7 @@ public class Undo {
 
 		List<String> xml;
 
-		private FilterClear(TrackerPanel trackerPanel, List<String> xml) {
+		protected FilterClear(TrackerPanel trackerPanel, List<String> xml) {
 			this.xml = xml;
 		}
 
@@ -1142,11 +1142,11 @@ public class Undo {
 	 */
 	protected class FilterEdit extends TEdit {
 
-		int filterIndex;
-		int frameNumber;
-		String filterType;
+		private int filterIndex;
+		private int frameNumber;
+		private String filterType;
 
-		private FilterEdit(TrackerPanel panel, Filter filter, XMLControl control) {
+		protected FilterEdit(TrackerPanel panel, Filter filter, XMLControl control) {
 			super(panel, filter, control);
 			filterIndex = panel.getVideo().getFilterStack().getFilters().indexOf(filter);
 			frameNumber = panel.getFrameNumber();

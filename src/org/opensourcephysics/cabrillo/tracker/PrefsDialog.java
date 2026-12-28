@@ -1478,7 +1478,7 @@ public class PrefsDialog extends JDialog {
 		prevPointmassFootprint = Tracker.preferredPointMassFootprint;
 	}
 
-	private void revert() {
+	protected void revert() {
 		if (panelID != null)
 			frame.getTrackerPanelForID(panelID).setEnabled(prevEnabled);
 		Tracker.preferredPointMassFootprint = prevPointmassFootprint;
@@ -1512,7 +1512,7 @@ public class PrefsDialog extends JDialog {
 	/**
 	 * Updates the configuration to reflect the current checkbox states.
 	 */
-	private void updateConfig() {
+	protected void updateConfig() {
 		if (panelID == null)
 			return;
 		// get the checkboxes
@@ -1686,7 +1686,7 @@ public class PrefsDialog extends JDialog {
 		new Thread(runner).start();
 	}
 
-	private void refreshTextFields() {
+	protected void refreshTextFields() {
 		// run field
 		int n = (Integer) runSpinner.getValue();
 		if (Tracker.prelaunchExecutables.length > n && Tracker.prelaunchExecutables[n] != null) {
@@ -1729,10 +1729,10 @@ public class PrefsDialog extends JDialog {
 	/**
 	 * Applies and saves the current preferences.
 	 */
-	private void applyPrefs() {
+	protected void applyPrefs() {
 		// look/feel, language, video, hints, font size & decimal separator are set
 		// directly by components
-		
+	
 		TrackerPanel trackerPanel = panelID==null? null:
 			frame.getTrackerPanelForID(panelID);
 		Tracker.showGaps = showGapsCheckbox.isSelected();
@@ -1786,7 +1786,7 @@ public class PrefsDialog extends JDialog {
 	/**
 	 * Saves the current configuration as the default.
 	 */
-	private void saveConfigAsDefault() {
+	protected void saveConfigAsDefault() {
 		Component[] checkboxes = checkPanel.getComponents();
 		Set<String> enabled = new TreeSet<String>();
 		for (int i = 0; i < checkboxes.length; i++) {
@@ -1987,7 +1987,7 @@ public class PrefsDialog extends JDialog {
 	 * @param folder the folder
 	 * @return the size in bytes
 	 */
-	private long getFileSize(File folder) {
+	protected long getFileSize(File folder) {
 		if (folder == null)
 			return 0;
 		long foldersize = 0;

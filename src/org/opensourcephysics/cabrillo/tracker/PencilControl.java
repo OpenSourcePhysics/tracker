@@ -102,25 +102,25 @@ public class PencilControl extends JDialog {
 	protected TFrame frame;
 	protected Integer panelID;
 
-	private PencilDrawer drawer;
+	protected PencilDrawer drawer;
 	private PencilScene selectedScene;
 	private JComboBox<PencilScene> sceneDropdown;
 	private DrawingPanel canvas;
 	private JLabel drawingLabel, captionLabel, framesLabel, toLabel;
 	private JSpinner startFrameSpinner, endFrameSpinner;
-	private JTextField captionField;
-	private JButton newSceneButton, deleteSceneButton;
+	protected JTextField captionField;
+	protected JButton newSceneButton, deleteSceneButton;
 	private JButton undoButton, redoButton, clearAllButton, closeButton, helpButton;
 	private JButton trailButton, arrowButton, ellipseButton;
 	private ColorButton[][] colorButtons;
 	private Dimension canvasSize = new Dimension(120, 90);
 	private boolean refreshing;
 	private PropertyChangeListener stepListener, tabListener, clipListener;
-	private int buttonWidth = 14;
+	protected int buttonWidth = 14;
 	private boolean isVisible;
 	private UndoableEditSupport undoSupport;
 	private UndoManager undoManager;
-	private AbstractAction postCaptionEditAction;
+	protected AbstractAction postCaptionEditAction;
 	private String prevCaptionText;
 	JSpinner fontSizeSpinner;
 	JCheckBox heavyCheckbox;
@@ -151,14 +151,7 @@ public class PencilControl extends JDialog {
 		stepListener = new PropertyChangeListener() {
 			@Override
 			public void propertyChange(PropertyChangeEvent e) {
-				// if selected scene is visible at current frame, do nothing
-				TrackerPanel trackerPanel = frame.getTrackerPanelForID(panelID);
-				if (selectedScene != null && selectedScene.includesFrame(trackerPanel.getFrameNumber()))
-					return;
-				if (isVisible()) {
-					setSelectedScene(drawer.getSceneAtFrame(trackerPanel.getFrameNumber()));
-					refreshGUI();
-				}
+				doStepPropertyChanged();
 			}
 		};
 		TrackerPanel trackerPanel = frame.getTrackerPanelForID(panelID);
@@ -166,14 +159,7 @@ public class PencilControl extends JDialog {
 		tabListener = new PropertyChangeListener() {
 			@Override
 			public void propertyChange(PropertyChangeEvent e) {
-				// TFrame.PROPERTY_TFRAME_TAB
-				if (!frame.isRemovingAll() && e.getNewValue() == trackerPanel) {
-					setVisible(isVisible);
-				} else {
-					boolean vis = isVisible;
-					setVisible(false);
-					isVisible = vis;
-				}
+				doTabPropertyChanged(e, trackerPanel);
 			}
 		};
 		if (frame != null) {
@@ -187,6 +173,28 @@ public class PencilControl extends JDialog {
 			}
 		};
 		trackerPanel.addPropertyChangeListener(VideoClip.PROPERTY_VIDEOCLIP_STEPCOUNT, clipListener); // $NON-NLS-1$
+	}
+
+	protected void doTabPropertyChanged(PropertyChangeEvent e, TrackerPanel trackerPanel) {
+		// TFrame.PROPERTY_TFRAME_TAB
+		if (!frame.isRemovingAll() && e.getNewValue() == trackerPanel) {
+			setVisible(isVisible);
+		} else {
+			boolean vis = isVisible;
+			setVisible(false);
+			isVisible = vis;
+		}
+	}
+
+	protected void doStepPropertyChanged() {
+		// if selected scene is visible at current frame, do nothing
+		TrackerPanel trackerPanel = frame.getTrackerPanelForID(panelID);
+		if (selectedScene != null && selectedScene.includesFrame(trackerPanel.getFrameNumber()))
+			return;
+		if (isVisible()) {
+			setSelectedScene(drawer.getSceneAtFrame(trackerPanel.getFrameNumber()));
+			refreshGUI();
+		}
 	}
 
 	/**
@@ -377,38 +385,13 @@ public class PencilControl extends JDialog {
 			public void keyReleased(KeyEvent e) {
 				if (e.getKeyCode() == KeyEvent.VK_ENTER)
 					return;
-				String text = captionField.getText();
-				if (!selectedScene.isCaptionPositioned && !"".equals(text.trim())) { //$NON-NLS-1$
-					// place caption at center of viewPort
-					TrackerPanel trackerPanel = frame.getTrackerPanelForID(panelID);
-					MainTView mainView = frame.getMainView(trackerPanel);
-					Rectangle rect = mainView.scrollPane.getViewport().getViewRect();
-					int xpix = rect.x + rect.width / 2;
-					int ypix = rect.y + rect.height / 2;
-					double x = trackerPanel.pixToX(xpix);
-					double y = trackerPanel.pixToY(ypix);
-					PencilCaption caption = selectedScene.getCaption();
-					caption.setXY(x, y);
-					caption.setText(text);
-					caption.color = drawer.color;
-					selectedScene.isCaptionPositioned = true;
-				} else {
-					selectedScene.getCaption().setText(text);
-				}
-				captionField.setBackground(Color.YELLOW);
-				refreshGUI();
-				repaintPanel();
+				doCaptionKeyReleased();
 			}
 		});
 		postCaptionEditAction = new AbstractAction() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				String text = selectedScene.getCaption().getText().trim();
-				selectedScene.getCaption().setText(text);
-				postCaptionEdit(selectedScene, prevCaptionText, text);
-				captionField.setBackground(Color.WHITE);
-				prevCaptionText = text;
-				refreshGUI();
+				doPostCaptionEditAction();
 			}
 		};
 		captionField.addActionListener(postCaptionEditAction);
@@ -510,6 +493,39 @@ public class PencilControl extends JDialog {
 		southPanel.add(clearAllButton);
 		southPanel.add(closeButton);
 
+	}
+
+	protected void doPostCaptionEditAction() {
+		String text = selectedScene.getCaption().getText().trim();
+		selectedScene.getCaption().setText(text);
+		postCaptionEdit(selectedScene, prevCaptionText, text);
+		captionField.setBackground(Color.WHITE);
+		prevCaptionText = text;
+		refreshGUI();
+	}
+
+	protected void doCaptionKeyReleased() {
+		String text = captionField.getText();
+		if (!selectedScene.isCaptionPositioned && !"".equals(text.trim())) { //$NON-NLS-1$
+			// place caption at center of viewPort
+			TrackerPanel trackerPanel = frame.getTrackerPanelForID(panelID);
+			MainTView mainView = frame.getMainView(trackerPanel);
+			Rectangle rect = mainView.scrollPane.getViewport().getViewRect();
+			int xpix = rect.x + rect.width / 2;
+			int ypix = rect.y + rect.height / 2;
+			double x = trackerPanel.pixToX(xpix);
+			double y = trackerPanel.pixToY(ypix);
+			PencilCaption caption = selectedScene.getCaption();
+			caption.setXY(x, y);
+			caption.setText(text);
+			caption.color = drawer.color;
+			selectedScene.isCaptionPositioned = true;
+		} else {
+			selectedScene.getCaption().setText(text);
+		}
+		captionField.setBackground(Color.YELLOW);
+		refreshGUI();
+		repaintPanel();
 	}
 
 	private void repaintPanel() {
@@ -731,7 +747,7 @@ public class PencilControl extends JDialog {
 	 * 
 	 * @param scene the scene
 	 */
-	private void goToScene(PencilScene scene) {
+	protected void goToScene(PencilScene scene) {
 		if (scene == null)
 			return;
 		TrackerPanel trackerPanel = frame.getTrackerPanelForID(panelID);
@@ -785,7 +801,7 @@ public class PencilControl extends JDialog {
 		 * 
 		 * @param c the color
 		 */
-		private ColorButton(Color c) {
+		protected ColorButton(Color c) {
 			color = c;
 			setBackground(color);
 			icon = new ColorIcon(color, buttonWidth - 4, 16);
@@ -807,17 +823,8 @@ public class PencilControl extends JDialog {
 
 		@Override
 		public void actionPerformed(ActionEvent e) {
-			if (drawer.color.equals(color))
-				return;
-			drawer.color = color;
-			if (drawer.getSelectedScene() != null) {
-				drawer.getSelectedScene().setColor(color);
-				repaintPanel();
-			}
-			refreshGUI();
-			TrackerPanel trackerPanel = frame.getTrackerPanelForID(panelID);
-			trackerPanel.setMouseCursor(drawer.getPencilCursor());
-			setBorderPainted(true);
+			if (doColorAction(color))
+				setBorderPainted(true);
 		}
 
 	}
@@ -830,7 +837,7 @@ public class PencilControl extends JDialog {
 		/**
 		 * Private constructor
 		 */
-		private SceneDropdownRenderer() {
+		protected SceneDropdownRenderer() {
 			setOpaque(true);
 			setHorizontalAlignment(LEFT);
 			setVerticalAlignment(CENTER);
@@ -1052,6 +1059,20 @@ public class PencilControl extends JDialog {
 			return TrackerRes.getString("PencilControlDialog.CaptionEdit.Redo.Text"); //$NON-NLS-1$
 		}
 
+	}
+
+	public boolean doColorAction(Color color) {
+		if (drawer.color.equals(color))
+			return false;
+		drawer.color = color;
+		if (drawer.getSelectedScene() != null) {
+			drawer.getSelectedScene().setColor(color);
+			repaintPanel();
+		}
+		refreshGUI();
+		TrackerPanel trackerPanel = frame.getTrackerPanelForID(panelID);
+		trackerPanel.setMouseCursor(drawer.getPencilCursor());
+		return true;
 	}
 
 }

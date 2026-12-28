@@ -523,7 +523,7 @@ public class OffsetOrigin extends TTrack implements MarkingRequired {
 	 * Sets the world values of the currently selected point based on the values in
 	 * the x and y fields.
 	 */
-	private void setWorldCoordinatesFromFields() {
+	protected void setWorldCoordinatesFromFields() {
 		if (tp == null)
 			return;
 		OffsetOriginStep step = (OffsetOriginStep) getStep(tp.getFrameNumber());
@@ -540,7 +540,7 @@ public class OffsetOrigin extends TTrack implements MarkingRequired {
 	/**
 	 * Displays the world coordinates of the currently selected step.
 	 */
-	private void displayWorldCoordinates() {
+	protected void displayWorldCoordinates() {
 		int n = tp == null ? 0 : tp.getFrameNumber();
 		OffsetOriginStep step = (OffsetOriginStep) getStep(n);
 		if (step == null) {

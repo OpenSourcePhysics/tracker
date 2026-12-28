@@ -1036,7 +1036,7 @@ public class LineProfile extends TTrack implements MarkingRequired {
 	/**
 	 * A class to save and load a FrameData.
 	 */
-	private static class FrameDataLoader implements XML.ObjectLoader {
+	protected static class FrameDataLoader implements XML.ObjectLoader {
 
 		@Override
 		public void saveObject(XMLControl control, Object obj) {

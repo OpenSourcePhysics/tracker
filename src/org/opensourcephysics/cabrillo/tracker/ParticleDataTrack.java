@@ -88,10 +88,10 @@ public class ParticleDataTrack extends ParticleModel implements DataTrack {
 
 	private DataClip dataClip;
 	private DatasetManager sourceData;
-	private double[] xData = { 0 }, yData = { 0 }, tData = { 0 };
+	protected double[] xData = { 0 }, yData = { 0 }, tData = { 0 };
 	private int stepCounter;
 	private Object dataSource; // may be ParticleDataTrack leader
-	private boolean useDataTime;
+	protected boolean useDataTime;
 	protected String pointName = "", modelName = ""; //$NON-NLS-1$ //$NON-NLS-2$
 	protected ArrayList<ParticleDataTrack> morePoints = new ArrayList<ParticleDataTrack>();
 	private JMenu pointsMenu, linesMenu, allFootprintsMenu;
@@ -105,8 +105,9 @@ public class ParticleDataTrack extends ParticleModel implements DataTrack {
 	protected JCheckBox autoPasteCheckbox;
 	private ActionListener allFootprintsListener, allCircleFootprintsListener;
 	private boolean autoPasteEnabled = false;
-	private int startStep = -1, startFrameTemp = -1;
-	private boolean requiresConversion;
+	private int startStep = -1;
+	protected int startFrameTemp = -1;
+	protected boolean requiresConversion;
 
 	/**
 	 * Public constructor.
@@ -193,9 +194,7 @@ public class ParticleDataTrack extends ParticleModel implements DataTrack {
 			public void actionPerformed(ActionEvent e) {
 				if (refreshing)
 					return;
-				modelFootprintVisible = linesVisibleCheckbox.isSelected();
-				erase();
-				TFrame.repaintT(tp);
+				doLinesVisibleAction();
 			}
 		});
 		linesClosedCheckbox = new JCheckBoxMenuItem();
@@ -204,12 +203,7 @@ public class ParticleDataTrack extends ParticleModel implements DataTrack {
 			public void actionPerformed(ActionEvent e) {
 				if (refreshing)
 					return;
-				Footprint f = getModelFootprint();
-				if (f instanceof MultiLineFootprint) {
-					((MultiLineFootprint) f).setClosed(linesClosedCheckbox.isSelected());
-					erase();
-					TFrame.repaintT(tp);
-				}
+				doLinesClosedAction();
 			}
 		});
 		linesBoldCheckbox = new JCheckBoxMenuItem();
@@ -218,21 +212,40 @@ public class ParticleDataTrack extends ParticleModel implements DataTrack {
 			public void actionPerformed(ActionEvent e) {
 				if (refreshing)
 					return;
-				MultiLineFootprint mlf = (MultiLineFootprint) getModelFootprint();
-				Color c = mlf.getColor();
-				boolean closed = mlf.isClosed();
-				if (linesBoldCheckbox.isSelected()) {
-					getLeader().setModelFootprint("Footprint.BoldMultiLine" + "#" + closed); //$NON-NLS-1$ //$NON-NLS-2$
-				} else {
-					getLeader().setModelFootprint("Footprint.MultiLine" + "#" + closed); //$NON-NLS-1$ //$NON-NLS-2$
-				}
-				getModelFootprint().setColor(c);
-				erase();
-				TFrame.repaintT(tp);
+				doLinesBoldAction();
 			}
 		});
 		allFootprintsMenu = new JMenu();
 
+	}
+
+	protected void doLinesVisibleAction() {
+		modelFootprintVisible = linesVisibleCheckbox.isSelected();
+		erase();
+		TFrame.repaintT(tp);
+	}
+
+	protected void doLinesClosedAction() {
+		Footprint f = getModelFootprint();
+		if (f instanceof MultiLineFootprint) {
+			((MultiLineFootprint) f).setClosed(linesClosedCheckbox.isSelected());
+			erase();
+			TFrame.repaintT(tp);
+		}
+	}
+
+	protected void doLinesBoldAction() {
+		MultiLineFootprint mlf = (MultiLineFootprint) getModelFootprint();
+		Color c = mlf.getColor();
+		boolean closed = mlf.isClosed();
+		if (linesBoldCheckbox.isSelected()) {
+			getLeader().setModelFootprint("Footprint.BoldMultiLine" + "#" + closed); //$NON-NLS-1$ //$NON-NLS-2$
+		} else {
+			getLeader().setModelFootprint("Footprint.MultiLine" + "#" + closed); //$NON-NLS-1$ //$NON-NLS-2$
+		}
+		getModelFootprint().setColor(c);
+		erase();
+		TFrame.repaintT(tp);
 	}
 
 	/**
@@ -267,7 +280,7 @@ public class ParticleDataTrack extends ParticleModel implements DataTrack {
 	 * @param pointData the Data object
 	 * @param control the source XMLControl 
 	 */
-	private ParticleDataTrack(double[][] coreData, ArrayList<Object[]> pointData,
+	protected ParticleDataTrack(double[][] coreData, ArrayList<Object[]> pointData,
 			XMLControl control) {
 		this(control);
 		getDataClip().addPropertyChangeListener(this);
@@ -1883,7 +1896,7 @@ public class ParticleDataTrack extends ParticleModel implements DataTrack {
 	 * @param data  the data array {x, y, t}
 	 * @param reset true to redraw all frames
 	 */
-	private void setCoreData(double[][] data, boolean reset) {
+	protected void setCoreData(double[][] data, boolean reset) {
 		xData = data[0];
 		yData = data[1];
 		tData = data.length > 2 ? data[2] : null;

@@ -47,7 +47,7 @@ public class PencilScene implements Interactive, Trackable, Comparable<PencilSce
     protected Integer panelID;
     
 	private PencilCaption caption;
-	private ArrayList<PencilDrawing> drawings = new ArrayList<PencilDrawing>();
+	protected ArrayList<PencilDrawing> drawings = new ArrayList<PencilDrawing>();
 	private boolean visible = true;
 	private boolean heavy;
 	private double margin;
@@ -354,7 +354,7 @@ public class PencilScene implements Interactive, Trackable, Comparable<PencilSce
   /**
    * A class to save and load PencilScene data in an XMLControl.
    */
-  private static class Loader extends XMLLoader {
+  protected static class Loader extends XMLLoader {
     @Override
     public void saveObject(XMLControl control, Object obj) {
     	PencilScene scene = (PencilScene) obj;

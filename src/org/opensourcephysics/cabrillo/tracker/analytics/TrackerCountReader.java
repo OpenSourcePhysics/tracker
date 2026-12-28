@@ -147,7 +147,7 @@ public class TrackerCountReader extends JFrame {
 		pack();		
 	}
 	
-	private void send() {
+	protected void send() {
 		if (textArea.getForeground().equals(Color.RED.darker())) {
 			String text = textArea.getText().trim();
 			String result = send(launchPHPPath, text);

@@ -241,11 +241,7 @@ public class NumberFormatDialog extends JDialog {
 			@Override
 			public void valueChanged(ListSelectionEvent e) {
 				if (!e.getValueIsAdjusting()) {
-					int[] indices = variableList.getSelectedIndices();
-					showNumberFormatAndSample(indices);
-					String[] vars = getSelectedVariables(indices);
-					trackSelectedVariables.put(trackID, vars);
-					refreshGUI();
+					doVariableChanged();
 				}
 			}
 		});
@@ -283,12 +279,20 @@ public class NumberFormatDialog extends JDialog {
 		refreshGUI();
 	}
 
+	protected void doVariableChanged() {
+			int[] indices = variableList.getSelectedIndices();
+			showNumberFormatAndSample(indices);
+			String[] vars = getSelectedVariables(indices);
+			trackSelectedVariables.put(trackID, vars);
+			refreshGUI();
+	}
+
 	/**
 	 * Applies a pattern to selected variables, tracks and/or dimensions.
 	 *
 	 * @param pattern the pattern
 	 */
-	private void applyPattern(String pattern) {
+	protected void applyPattern(String pattern) {
 		if (pattern.equals(prevPattern))
 			return;
 		if (pattern.indexOf(noPattern) > -1)
@@ -635,33 +639,7 @@ public class NumberFormatDialog extends JDialog {
 		final Action resetAction = new AbstractAction() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				TTrack track = TTrack.getTrack(trackID);
-				
-				// reset default patterns in trackerPanel.formatPatterns
-				TrackerPanel trackerPanel = frame.getTrackerPanelForID(panelID);
-				TTrack.restorePatterns(trackerPanel);
-
-				// reset track formats
-				ArrayList<TTrack> tracks = track.tp.getTracks();
-				for (TTrack next : tracks) {
-					TreeMap<String, String> patterns = prevTrackPatterns.get(next);
-					if (patterns != null) {
-						boolean fireEvent = false;
-						ArrayList<String> names = TTrack.getAllVariables(next.ttype);
-						for (String name : names) {
-							fireEvent = next.setFormatPattern(name, patterns.get(name)) || fireEvent;
-							if (fireEvent) {
-								next.firePropertyChange(TTrack.PROPERTY_TTRACK_DATA, null, null); // $NON-NLS-1$
-							}
-						}
-					}
-				}
-				OSPRuntime.setPreferredDecimalSeparator(prevDecimalSeparator);
-				track.tp.anglesInRadians = prevAnglesInRadians;
-				showNumberFormatAndSample(variableList.getSelectedIndices());
-				prevPattern = ""; //$NON-NLS-1$
-				formatsChanged = false;
-				refreshGUI();
+				doRevertAction();
 			}
 		};
 		revertButton.addActionListener(resetAction);
@@ -707,15 +685,7 @@ public class NumberFormatDialog extends JDialog {
 			public void actionPerformed(ActionEvent e) {
 				if ("refresh".equals(trackDropdown.getName())) //$NON-NLS-1$
 					return;
-				Object[] item = (Object[]) trackDropdown.getSelectedItem();
-				if (item != null) {
-					TrackerPanel trackerPanel = frame.getTrackerPanelForID(panelID);
-					TTrack t = trackerPanel.getTrackByName(TTrack.class, (String) item[1]);
-					if (t != null) {
-						setTrack(t);
-						refreshGUI();
-					}
-				}
+				doTrackDropdownAction();
 			}
 		});
 
@@ -732,32 +702,7 @@ public class NumberFormatDialog extends JDialog {
 		patternField.addKeyListener(new KeyAdapter() {
 			@Override
 			public void keyPressed(KeyEvent e) {
-				final boolean revert = e.getKeyCode() != KeyEvent.VK_ENTER && e.getKeyCode() != KeyEvent.VK_0
-						&& e.getKeyCode() != KeyEvent.VK_E && e.getKeyCode() != KeyEvent.VK_RIGHT
-						&& e.getKeyCode() != KeyEvent.VK_LEFT && e.getKeyCode() != KeyEvent.VK_BACK_SPACE
-						&& e.getKeyCode() != KeyEvent.VK_DELETE && e.getKeyCode() != KeyEvent.VK_PERIOD
-						&& e.getKeyCode() != KeyEvent.VK_COMMA;
-
-				if (e.getKeyCode() == KeyEvent.VK_ENTER) {
-					patternField.setBackground(Color.white);
-					if (TTrack.getTrack(trackID) != null) {
-						showNumberFormatAndSample(variableList.getSelectedIndices());
-					} else {
-						showNumberFormatAndSample(patternField.getText(), false);
-					}
-				} else {
-					patternField.setBackground(Color.yellow);
-					// apply new pattern
-					Runnable runner = new Runnable() {
-						@Override
-						public void run() {
-							if (revert)
-								patternField.setText(prevPattern);
-							applyPattern(patternField.getText());
-						}
-					};
-					SwingUtilities.invokeLater(runner);
-				}
+				processPatternKeyPressesd(e.getKeyCode());
 			}
 
 		});
@@ -790,24 +735,7 @@ public class NumberFormatDialog extends JDialog {
 		Action decimalSeparatorAction = new AbstractAction() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				String separator;
-				if (periodDecimalButton.isSelected()) {
-					separator = String.valueOf(OSPRuntime.DECIMAL_SEPARATOR_PERIOD); //$NON-NLS-1$
-				} else if (commaDecimalButton.isSelected()) {
-					separator = String.valueOf(OSPRuntime.DECIMAL_SEPARATOR_COMMA); //$NON-NLS-1$
-				} else {
-					separator = null;
-				}
-				OSPRuntime.setPreferredDecimalSeparator(separator);
-				sampleField.refreshDecimalSeparators(true);
-				showNumberFormatAndSample(variableList.getSelectedIndices());
-				TrackerPanel trackerPanel = frame.getTrackerPanelForID(panelID);
-				trackerPanel.refreshDecimalSeparators();
-				if ((prevDecimalSeparator != null && !prevDecimalSeparator.equals(separator))
-						|| (separator != null && !separator.equals(prevDecimalSeparator))) {
-					formatsChanged = true;
-				}
-				refreshGUI();
+				doDecimalSeparatorAction();
 			}
 		};
 		defaultDecimalButton = new JRadioButton();
@@ -871,6 +799,107 @@ public class NumberFormatDialog extends JDialog {
 		buttonPanel.add(closeButton);
 		south.add(buttonPanel, BorderLayout.SOUTH);
 		pack();
+	}
+
+	protected void doRevertAction() {
+		TTrack track = TTrack.getTrack(trackID);
+		
+		// reset default patterns in trackerPanel.formatPatterns
+		TrackerPanel trackerPanel = frame.getTrackerPanelForID(panelID);
+		TTrack.restorePatterns(trackerPanel);
+
+		// reset track formats
+		ArrayList<TTrack> tracks = track.tp.getTracks();
+		for (TTrack next : tracks) {
+			TreeMap<String, String> patterns = prevTrackPatterns.get(next);
+			if (patterns != null) {
+				boolean fireEvent = false;
+				ArrayList<String> names = TTrack.getAllVariables(next.ttype);
+				for (String name : names) {
+					fireEvent = next.setFormatPattern(name, patterns.get(name)) || fireEvent;
+					if (fireEvent) {
+						next.firePropertyChange(TTrack.PROPERTY_TTRACK_DATA, null, null); // $NON-NLS-1$
+					}
+				}
+			}
+		}
+		OSPRuntime.setPreferredDecimalSeparator(prevDecimalSeparator);
+		track.tp.anglesInRadians = prevAnglesInRadians;
+		showNumberFormatAndSample(variableList.getSelectedIndices());
+		prevPattern = ""; //$NON-NLS-1$
+		formatsChanged = false;
+		refreshGUI();
+	}
+
+	protected void doTrackDropdownAction() {
+		Object[] item = (Object[]) trackDropdown.getSelectedItem();
+		if (item != null) {
+			TrackerPanel trackerPanel = frame.getTrackerPanelForID(panelID);
+			TTrack t = trackerPanel.getTrackByName(TTrack.class, (String) item[1]);
+			if (t != null) {
+				setTrack(t);
+				refreshGUI();
+			}
+		}
+	}
+
+	protected void processPatternKeyPressesd(int keyCode) {
+		boolean revert = true;
+		switch (keyCode) {
+		case KeyEvent.VK_0:
+		case KeyEvent.VK_E:
+		case KeyEvent.VK_RIGHT:
+		case KeyEvent.VK_LEFT:
+		case KeyEvent.VK_BACK_SPACE:
+		case KeyEvent.VK_DELETE:
+		case KeyEvent.VK_PERIOD:
+		case KeyEvent.VK_COMMA:
+			revert = false;
+	    default:
+	    	boolean doRevert = revert;
+			patternField.setBackground(Color.yellow);
+			// apply new pattern
+			Runnable runner = new Runnable() {
+				@Override
+				public void run() {
+					if (doRevert)
+						patternField.setText(prevPattern);
+					applyPattern(patternField.getText());
+				}
+			};
+			SwingUtilities.invokeLater(runner);
+
+			break;
+		case KeyEvent.VK_ENTER:
+			patternField.setBackground(Color.white);
+			if (TTrack.getTrack(trackID) != null) {
+				showNumberFormatAndSample(variableList.getSelectedIndices());
+			} else {
+				showNumberFormatAndSample(patternField.getText(), false);
+			}
+			break;
+		}
+	}
+
+	protected void doDecimalSeparatorAction() {
+		String separator;
+		if (periodDecimalButton.isSelected()) {
+			separator = String.valueOf(OSPRuntime.DECIMAL_SEPARATOR_PERIOD); //$NON-NLS-1$
+		} else if (commaDecimalButton.isSelected()) {
+			separator = String.valueOf(OSPRuntime.DECIMAL_SEPARATOR_COMMA); //$NON-NLS-1$
+		} else {
+			separator = null;
+		}
+		OSPRuntime.setPreferredDecimalSeparator(separator);
+		sampleField.refreshDecimalSeparators(true);
+		showNumberFormatAndSample(variableList.getSelectedIndices());
+		TrackerPanel trackerPanel = frame.getTrackerPanelForID(panelID);
+		trackerPanel.refreshDecimalSeparators();
+		if ((prevDecimalSeparator != null && !prevDecimalSeparator.equals(separator))
+				|| (separator != null && !separator.equals(prevDecimalSeparator))) {
+			formatsChanged = true;
+		}
+		refreshGUI();
 	}
 
 	/**
@@ -973,7 +1002,7 @@ public class NumberFormatDialog extends JDialog {
 	 *
 	 * @param selectedIndices the indices of the selected variables in the list
 	 */
-	private void showNumberFormatAndSample(int[] selectedIndices) {
+	protected void showNumberFormatAndSample(int[] selectedIndices) {
 		TTrack track = TTrack.getTrack(trackID);
 		if (selectedIndices == null || selectedIndices.length == 0) {
 			showNumberFormatAndSample("", false); //$NON-NLS-1$

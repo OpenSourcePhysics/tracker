@@ -67,7 +67,7 @@ public class ModelBuilder extends FunctionTool {
 	// GUI
 	
 	private JLabel startFrameLabel, endFrameLabel, boosterLabel;
-	private ModelFrameSpinner startFrameSpinner, endFrameSpinner;
+	protected ModelFrameSpinner startFrameSpinner, endFrameSpinner;
 	private JComboBox<FTObject> boosterDropdown;
 	private JComboBox<String> solverDropdown;
 
@@ -139,30 +139,7 @@ public class ModelBuilder extends FunctionTool {
 		boosterDropdown.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				if (!boosterDropdown.isEnabled())
-					return;
-				FunctionPanel panel = getSelectedPanel();
-				if (panel != null) {
-					ParticleModel part = ((ModelFunctionPanel) panel).model;
-					if (!(part instanceof DynamicParticle))
-						return;
-					DynamicParticle model = (DynamicParticle) part;
-
-					FTObject item = (FTObject) boosterDropdown.getSelectedItem();
-					if (item != null) {
-						PointMass target = (PointMass) item.track; // null if "none" selected
-						model.setBooster(target);
-						if (target != null) {
-							Step step = trackerPanel.getSelectedStep();
-							if (step != null && step instanceof PositionStep) {
-								PointMass pm = (PointMass) step.getTrack();
-								if (pm == target) {
-									model.setStartFrame(step.getFrameNumber());
-								}
-							}
-						}
-					}
-				}
+				doBoosterAction(trackerPanel);
 			}
 		});
 
@@ -181,19 +158,7 @@ public class ModelBuilder extends FunctionTool {
 		solverDropdown.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				if (!solverDropdown.isEnabled() || solverDropdown.getSelectedIndex() < 0)
-					return;
-				ModelFunctionPanel modelpanel = (ModelFunctionPanel)getSelectedPanel();
-				String solver = solverClassNames[solverDropdown.getSelectedIndex()];
-				if (solver != null && modelpanel.model instanceof DynamicParticle) {
-					DynamicParticle dyna = (DynamicParticle)modelpanel.model;
-					try { // load the solver class
-						Class<?> solverClass = Class.forName(solver);
-						dyna.setSolver(solverClass);
-					} catch (Exception ex2) {
-						/** empty block */
-					}
-				}
+				doSolverAction();
 			}
 		});
 
@@ -202,18 +167,65 @@ public class ModelBuilder extends FunctionTool {
 		setHelpAction(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				if (frame != null) {
-					ModelFunctionPanel panel = (ModelFunctionPanel) getSelectedPanel();
-					if (panel instanceof ParticleDataTrackFunctionPanel) {
-						frame.showHelp("datatrack", 0); //$NON-NLS-1$
-					} else if (panel.model instanceof DynamicSystem) {
-						frame.showHelp("system", 0); //$NON-NLS-1$
-					} else {
-						frame.showHelp("particle", 0); //$NON-NLS-1$
+				doHelpAction();
+			}
+		});
+	}
+
+	protected void doBoosterAction(TrackerPanel trackerPanel) {
+		if (!boosterDropdown.isEnabled())
+			return;
+		FunctionPanel panel = getSelectedPanel();
+		if (panel != null) {
+			ParticleModel part = ((ModelFunctionPanel) panel).model;
+			if (!(part instanceof DynamicParticle))
+				return;
+			DynamicParticle model = (DynamicParticle) part;
+
+			FTObject item = (FTObject) boosterDropdown.getSelectedItem();
+			if (item != null) {
+				PointMass target = (PointMass) item.track; // null if "none" selected
+				model.setBooster(target);
+				if (target != null) {
+					Step step = trackerPanel.getSelectedStep();
+					if (step != null && step instanceof PositionStep) {
+						PointMass pm = (PointMass) step.getTrack();
+						if (pm == target) {
+							model.setStartFrame(step.getFrameNumber());
+						}
 					}
 				}
 			}
-		});
+		}
+	}
+
+	protected void doSolverAction() {
+		if (!solverDropdown.isEnabled() || solverDropdown.getSelectedIndex() < 0)
+			return;
+		ModelFunctionPanel modelpanel = (ModelFunctionPanel)getSelectedPanel();
+		String solver = solverClassNames[solverDropdown.getSelectedIndex()];
+		if (solver != null && modelpanel.model instanceof DynamicParticle) {
+			DynamicParticle dyna = (DynamicParticle)modelpanel.model;
+			try { // load the solver class
+				Class<?> solverClass = Class.forName(solver);
+				dyna.setSolver(solverClass);
+			} catch (Exception ex2) {
+				/** empty block */
+			}
+		}
+	}
+
+	protected void doHelpAction() {
+		if (frame != null) {
+			ModelFunctionPanel panel = (ModelFunctionPanel) getSelectedPanel();
+			if (panel instanceof ParticleDataTrackFunctionPanel) {
+				frame.showHelp("datatrack", 0); //$NON-NLS-1$
+			} else if (panel.model instanceof DynamicSystem) {
+				frame.showHelp("system", 0); //$NON-NLS-1$
+			} else {
+				frame.showHelp("particle", 0); //$NON-NLS-1$
+			}
+		}
 	}
 
 	@Override
@@ -306,26 +318,26 @@ public class ModelBuilder extends FunctionTool {
 		if (refreshingLayout)
 			return;
 		refreshingLayout = true;
-//		setVisible(false);
 		SwingUtilities.invokeLater(new Runnable() {
 
 			@Override
 			public void run() {
-				refreshingLayout = false;
-				refreshGUI();
-				validate();
-				Dimension dim = getSize();
-				dim.width = Math.max(dim.width, getToolbar().getMinimumSize().width);
-
-				int height = Toolkit.getDefaultToolkit().getScreenSize().height;
-				height = Math.min((int) (0.9 * height), (int) (550 * (1 + fontLevel / 4.0)));
-				dim.height = height;
-				setSize(dim);
-//				setVisible(true);
-//				TFrame.repaintT(ModelBuilder.this);
+				runRefreshLayout();
 			}
 		});
 
+	}
+
+	protected void runRefreshLayout() {
+		refreshingLayout = false;
+		refreshGUI();
+		validate();
+		Dimension dim = getSize();
+		dim.width = Math.max(dim.width, getToolbar().getMinimumSize().width);
+		int height = Toolkit.getDefaultToolkit().getScreenSize().height;
+		height = Math.min((int) (0.9 * height), (int) (550 * (1 + fontLevel / 4.0)));
+		dim.height = height;
+		setSize(dim);
 	}
 
 	/**
