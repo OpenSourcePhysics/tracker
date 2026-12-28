@@ -63,6 +63,7 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Function;
@@ -2005,7 +2006,6 @@ public class TrackerIO extends VideoIO {
 			}
 			if (frame != null)
 				frame.loadedFiles.add(nonURIPath);
-			System.err.println("TracerIO.AsyncLoader.setupLoader for " + path);
 			if (!ResourceLoader.isHTTP(path)) {
 				// Cannot load local path containing "&"
 				if (path.contains("&")) {
@@ -2280,11 +2280,7 @@ public class TrackerIO extends VideoIO {
 					break;
 				}
 			}
-			for (String next : newTreeSet(contents.keySet())) {
-				
-				
-				
-				
+			for (String next : contents.keySet()) {
 				if (next.endsWith(".trk")) { //$NON-NLS-1$
 					String s = ResourceLoader.getURIPath(path + "!/" + next); //$NON-NLS-1$
 					trkFiles.add(s);
@@ -2406,14 +2402,6 @@ public class TrackerIO extends VideoIO {
 				}
 			}
 			return PROGRESS_COMPLETE;
-		}
-
-		private TreeSet<String> newTreeSet(Set<String> keySet) {
-			TreeSet<String> set = new TreeSet<>();
-			for (String key: keySet) {
-				set.add(key);
-			}
-			return set;
 		}
 
 		private int loadTRK(int progress) {
