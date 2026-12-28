@@ -148,7 +148,7 @@ public class TrackerCameraServer {
 		}
 	}
 
-	private static class RootHandler implements HttpHandler {
+	protected static class RootHandler implements HttpHandler {
 		@Override
 		public void handle(HttpExchange exchange) throws IOException {
 			String path = exchange.getRequestURI().getPath();
@@ -160,7 +160,7 @@ public class TrackerCameraServer {
 		}
 	}
 
-	private static class CapturePageHandler implements HttpHandler {
+	protected static class CapturePageHandler implements HttpHandler {
 		@Override
 		public void handle(HttpExchange exchange) throws IOException {
 			byte[] content = loadResourceBytes("ES6/tracker-capture.html");
@@ -171,7 +171,7 @@ public class TrackerCameraServer {
 		}
 	}
 
-	private static class ScriptHandler implements HttpHandler {
+	protected static class ScriptHandler implements HttpHandler {
 		@Override
 		public void handle(HttpExchange exchange) throws IOException {
 			byte[] content = loadResourceBytes("ES6/tracker-mp4-import.js");
@@ -183,7 +183,7 @@ public class TrackerCameraServer {
 		}
 	}
 
-	private static class StatusHandler implements HttpHandler {
+	protected static class StatusHandler implements HttpHandler {
 		@Override
 		public void handle(HttpExchange exchange) throws IOException {
 			byte[] json = "{\"status\":\"ok\"}".getBytes(StandardCharsets.UTF_8);
@@ -191,7 +191,7 @@ public class TrackerCameraServer {
 		}
 	}
 
-	private static class UploadHandler implements HttpHandler {
+	protected static class UploadHandler implements HttpHandler {
 		@Override
 		public void handle(HttpExchange exchange) throws IOException {
 			if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
@@ -239,7 +239,7 @@ public class TrackerCameraServer {
 		}
 	}
 
-	private static void dispatchImportMP4(String id, byte[] data) {
+	protected static void dispatchImportMP4(String id, byte[] data) {
 		SwingUtilities.invokeLater(() -> {
 			try {
 				Object target = currentTarget;
@@ -280,7 +280,7 @@ public class TrackerCameraServer {
 		});
 	}
 
-	private static void dispatchImportImages(String id, byte[][] data, double fps) {
+	protected static void dispatchImportImages(String id, byte[][] data, double fps) {
 		SwingUtilities.invokeLater(() -> {
 			try {
 				Object target = currentTarget;
@@ -334,11 +334,11 @@ public class TrackerCameraServer {
 		}
 	}
 
-	private static void sendPlainTextResponse(HttpExchange exchange, int statusCode, String text) throws IOException {
+	protected static void sendPlainTextResponse(HttpExchange exchange, int statusCode, String text) throws IOException {
 		sendResponse(exchange, statusCode, "text/plain; charset=utf-8", text.getBytes(StandardCharsets.UTF_8));
 	}
 
-	private static void sendResponse(HttpExchange exchange, int statusCode, String contentType, byte[] data) throws IOException {
+	protected static void sendResponse(HttpExchange exchange, int statusCode, String contentType, byte[] data) throws IOException {
 		exchange.getResponseHeaders().set("Content-Type", contentType);
 		exchange.sendResponseHeaders(statusCode, data.length);
 		try (OutputStream os = exchange.getResponseBody()) {
@@ -346,7 +346,7 @@ public class TrackerCameraServer {
 		}
 	}
 
-	private static Map<String, String> parseQuery(String query) {
+	protected static Map<String, String> parseQuery(String query) {
 		Map<String, String> map = new HashMap<>();
 		if (query == null || query.isEmpty()) return map;
 		for (String param : query.split("&")) {
@@ -366,7 +366,7 @@ public class TrackerCameraServer {
 		return map;
 	}
 
-	private static byte[] readAllBytes(InputStream in) throws IOException {
+	protected static byte[] readAllBytes(InputStream in) throws IOException {
 		try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
 			byte[] buf = new byte[8192];
 			int n;
@@ -404,7 +404,7 @@ public class TrackerCameraServer {
 		}
 	}
 
-	private static String getDefaultCaptureHtml() {
+	protected static String getDefaultCaptureHtml() {
 		return "<!DOCTYPE html>\n" +
 			"<html lang=\"en\">\n" +
 			"<head>\n" +
