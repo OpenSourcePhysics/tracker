@@ -702,11 +702,9 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 	private MouseEvent getTranslatedEvent(MouseEvent e) {
 		// return a copy of the event with target screen position
 		Point p = getScreenPosition(panel());
-		System.err.println("CH.getTE " + (panel() == e.getSource()) + " " + p + " " + e);
 		e = new MouseEvent(panel(), e.getID(), e.getWhen(), e.getModifiersEx(), p.x, // target x position
 				p.y, // target y position
 				e.getClickCount(), e.isPopupTrigger(), e.getButton());
-		System.err.println(e);
 		return e;
 	}
 
@@ -733,7 +731,6 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 	protected void doMouseDragged() {
 		if (markedPoint != null) {
 			// markedPoint could have been dragged by TMouseHandler
-			System.err.println("CH drag " + markedPoint + " " + getX() + " " + getY());
 			markedPoint.setXY(getX(), getY());
 			markedPoint.showCoordinates(panel());
 		}
@@ -822,7 +819,6 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 	@Override
 	public void setLocation(double x, double y) {
 		super.setLocation(x, y);
-		System.err.println("CH.setLoc " + this);
 	}
 
 }
