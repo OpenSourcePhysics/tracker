@@ -67,7 +67,6 @@ public class TMouseHandler implements InteractiveMouseHandler {
 	Point frameLoc = new Point(); // starting position of frame for frame drag
 	Dimension frameDim = new Dimension(); // starting size of frame for frame resize
 	Crosshair crosshair;
-	//boolean markedByCrosshair;
 	boolean ignoreMouseEvent;
 
 	static {
@@ -108,10 +107,6 @@ public class TMouseHandler implements InteractiveMouseHandler {
 			PencilDrawer.getDrawer(trackerPanel).handleMouseAction(e);
 			return;
 		}
-
-		KeyboardFocusManager focuser = KeyboardFocusManager.getCurrentKeyboardFocusManager();
-		Component focusOwner = focuser.getFocusOwner();
-		// BH! Do we always have to do this?
 
 		AutoTracker autoTracker = trackerPanel.getAutoTracker(false);
 		if (autoTracker != null && autoTracker.getTrack() == null)
@@ -252,9 +247,7 @@ public class TMouseHandler implements InteractiveMouseHandler {
 					OSPRuntime.beep("TMouseHandler track " + track + " is locked");
 					return;
 				}
-//				if (!markedByCrosshair) {
-					moveSelectedPoint(e, trackerPanel);
-//				}
+				moveSelectedPoint(e, trackerPanel);
 			} else if (!Tracker.isZoomInCursor(trackerPanel.getCursor())
 					&& !Tracker.isZoomOutCursor(trackerPanel.getCursor())) {
 				processMouseAction(trackerPanel, e.getX(), e.getY());
@@ -267,6 +260,8 @@ public class TMouseHandler implements InteractiveMouseHandler {
 			break;
 		case InteractivePanel.MOUSE_ENTERED:
 			// request focus from owners other than text fields
+			KeyboardFocusManager focuser = KeyboardFocusManager.getCurrentKeyboardFocusManager();
+			Component focusOwner = focuser.getFocusOwner();
 			if (focusOwner != null && !(focusOwner instanceof JTextComponent)) {
 				trackerPanel.requestFocusInWindow();
 			}
@@ -274,7 +269,6 @@ public class TMouseHandler implements InteractiveMouseHandler {
 	}
 
 	private void processMouseReleased(TrackerPanel trackerPanel, MouseEvent e) {
-//		markedByCrosshair = false;
 		if (isResizingFrame) {
 			isResizingFrame = false;
 			trackerPanel.setMouseCursor(Cursor.getDefaultCursor());
@@ -520,7 +514,6 @@ public class TMouseHandler implements InteractiveMouseHandler {
 	private void markPoint(TrackerPanel trackerPanel, MouseEvent e, AutoTracker autoTracker) {
 		double xx = trackerPanel.getMouseX();
 		double yy = trackerPanel.getMouseY();
-//		markedByCrosshair = false;//OSPRuntime.isJS && Crosshair.isControl(iad);
 		iad = null;
 		boolean autotrackEneabled = trackerPanel.isEnabled("track.autotrack");
 		boolean autotrackTrigger = autotrackEneabled

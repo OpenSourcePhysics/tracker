@@ -537,8 +537,7 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 	private JPopupMenu getPopup() {
 		popup.removeAll();
 		// add items
-		closeItem.setText(TrackerRes.getString("Dialog.Button.Close")); //$NON-NLS-1$
-		;
+		closeItem.setText(TrackerRes.getString("Crosshair.Popup.Menuitem.Hide")); //$NON-NLS-1$
 		popup.add(closeItem);
 		return popup;
 	}
