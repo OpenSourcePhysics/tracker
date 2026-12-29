@@ -67,7 +67,7 @@ public class TMouseHandler implements InteractiveMouseHandler {
 	Point frameLoc = new Point(); // starting position of frame for frame drag
 	Dimension frameDim = new Dimension(); // starting size of frame for frame resize
 	Crosshair crosshair;
-	boolean markedByCrosshair;
+	//boolean markedByCrosshair;
 	boolean ignoreMouseEvent;
 
 	static {
@@ -252,9 +252,9 @@ public class TMouseHandler implements InteractiveMouseHandler {
 					OSPRuntime.beep("TMouseHandler track " + track + " is locked");
 					return;
 				}
-				if (!markedByCrosshair) {
+//				if (!markedByCrosshair) {
 					moveSelectedPoint(e, trackerPanel);
-				}
+//				}
 			} else if (!Tracker.isZoomInCursor(trackerPanel.getCursor())
 					&& !Tracker.isZoomOutCursor(trackerPanel.getCursor())) {
 				processMouseAction(trackerPanel, e.getX(), e.getY());
@@ -274,7 +274,7 @@ public class TMouseHandler implements InteractiveMouseHandler {
 	}
 
 	private void processMouseReleased(TrackerPanel trackerPanel, MouseEvent e) {
-		markedByCrosshair = false;
+//		markedByCrosshair = false;
 		if (isResizingFrame) {
 			isResizingFrame = false;
 			trackerPanel.setMouseCursor(Cursor.getDefaultCursor());
@@ -520,7 +520,7 @@ public class TMouseHandler implements InteractiveMouseHandler {
 	private void markPoint(TrackerPanel trackerPanel, MouseEvent e, AutoTracker autoTracker) {
 		double xx = trackerPanel.getMouseX();
 		double yy = trackerPanel.getMouseY();
-		markedByCrosshair = OSPRuntime.isJS && Crosshair.isControl(iad);
+//		markedByCrosshair = false;//OSPRuntime.isJS && Crosshair.isControl(iad);
 		iad = null;
 		boolean autotrackEneabled = trackerPanel.isEnabled("track.autotrack");
 		boolean autotrackTrigger = autotrackEneabled
