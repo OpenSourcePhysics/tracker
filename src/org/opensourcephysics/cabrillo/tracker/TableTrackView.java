@@ -2835,10 +2835,10 @@ public class TableTrackView extends TrackView {
 			boolean vis = !isVisible();
 			if (!isPositioned) {
 				isPositioned = true;
-				// position dialog immediately to left of columnsDialogButton
+				// position dialog immediately below columnsDialogButton
 				Point p = columnsDialogButton.getLocationOnScreen();
-				int w = getWidth();
-				setLocation(p.x - w, p.y);
+				int h = columnsDialogButton.getHeight();
+				setLocation(p.x, p.y + h);
 				if (vis) {
 					refresh(frame.getTrackerPanelForID(panelID).getFrameNumber(), DataTable.MODE_TRACK_STATE);
 				}
