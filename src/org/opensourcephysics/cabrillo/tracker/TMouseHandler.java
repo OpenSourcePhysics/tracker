@@ -520,10 +520,14 @@ public class TMouseHandler implements InteractiveMouseHandler {
 		double xx = trackerPanel.getMouseX();
 		double yy = trackerPanel.getMouseY();
 		iad = null;
-		boolean autotrackEneabled = trackerPanel.isEnabled("track.autotrack");
-		boolean autotrackTrigger = autotrackEneabled
-				&& (AutoTracker.isAutoTrackTrigger(e) && selectedTrack.isAutoTrackable()
-				&& trackerPanel.getVideo() != null);
+		boolean autotrackEnabled = trackerPanel.isEnabled("track.autotrack");
+		boolean autotrackTrigger = autotrackEnabled 
+				&& selectedTrack.isAutoTrackable()
+				&& trackerPanel.getVideo() != null 
+				&& (AutoTracker.isAutoTrackTrigger(e)
+						|| (crosshair != null 
+							&& autoTracker != null 
+							&& autoTracker.getWizard().isVisible()));
 		KeyFrameData keyFrameData = (autotrackTrigger ? getActiveKeyFrame(autoTracker) : null);
 		// create step
 		frameNumber = trackerPanel.getFrameNumber();
@@ -584,12 +588,14 @@ public class TMouseHandler implements InteractiveMouseHandler {
 				case TTrack.TYPE_PERSPECTIVE:
 				case TTrack.TYPE_PROTRACTOR:
 					if (autoTracker.getOrCreateFrameData(frameNumber).getKeyFrameData() == null) {
-							target.setXY(xx, yy);
-						}
+						target.setXY(xx, yy);
+					}
 					break;
 				}
 			}
 			if (autoTracker.addKeyFrame(target, xx, yy)) {
+				if (crosshair != null)
+					crosshair.setVisible(false);
 				trackerPanel.refreshTrackBar();
 			}
 			else {

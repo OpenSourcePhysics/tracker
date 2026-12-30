@@ -4,6 +4,7 @@ import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Image;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
@@ -27,6 +28,7 @@ import javax.swing.Timer;
 import org.opensourcephysics.display.DrawingPanel;
 import org.opensourcephysics.display.Interactive;
 import org.opensourcephysics.media.core.TPoint;
+import org.opensourcephysics.tools.ResourceLoader;
 
 /**
  * This is a marking tool that applies mouse or touch track-marking actions to a
@@ -39,9 +41,9 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 	private static Color paleBody, body, paleWhite, moreWhite, paleGray, darkGray;
 	private static int outerR = 90, innerR = 30;
 	private static int dialRadialWidth = 20, dialDegreeWidth = 90;
-	private static int nudgeW = 25, nudgeR = 18, nudgeOffset = 1, centerR = 4, markerR = 12;
+	private static int nudgeW = 25, nudgeR = 18, nudgeOffset = 1, centerR = 4, markerR = 16;
 	private static Path2D nudgeTriangle;
-//	private static Ellipse2D markerTarget;
+	private static Image autoTrackImage;
 	static {
 		paleBody = new Color(200, 200, 200, 40);
 		body = new Color(200, 200, 200, 80);
@@ -55,8 +57,8 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 		nudgeTriangle.lineTo(-nudgeW / 2, nudgeW / 2);
 		nudgeTriangle.lineTo(nudgeW / 2, nudgeW / 2);
 		nudgeTriangle.closePath();
-//    // markerTarget is at origin
-//    markerTarget = new Ellipse2D.Double(-3, -3, 6, 6);
+		String imageFile = "/org/opensourcephysics/cabrillo/tracker/resources/images/autotrack_off.gif"; //$NON-NLS-1$
+		autoTrackImage = ResourceLoader.getImage(imageFile);
 	}
 	private static final double TO_RADIANS = Math.PI / 180;
 	private static final int UP = 0, RIGHT = 1, DOWN = 2, LEFT = 3;
@@ -87,6 +89,7 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 	private JMenuItem closeItem;
 	private Timer noDragTimer;
 	protected boolean noDragging;
+	private Image markerImage;
 
 	public Crosshair(TrackerPanel panel) {
 		panelID = panel.getID();
@@ -214,6 +217,8 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 		TTrack track = tp.getSelectedTrack();
 		Color strokeColor = track == null ? Color.WHITE : track.getColor();
 		Point p = getScreenPosition(tp);
+		AutoTracker at = tp.getAutoTracker(false);
+		markerImage = at != null && at.getWizard().isVisible()? autoTrackImage: null;
 
 		// refresh ring path and fill it
 		outerCircle.setFrameFromCenter(p.x, p.y, p.x - outerR, p.y - outerR);
@@ -228,14 +233,26 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 		if (isOn) {
 			// draw marker circle and target if track is selected
 			if (track != null && !track.isDependent() && !track.isLocked()) {
-				markerCircle.setFrameFromCenter(p.x, p.y + innerR + markerR + 6, p.x - markerR,
-						p.y + innerR + 2 * markerR + 6);
-				g2d.setColor(Nudger.fillColor);
+				markerCircle.setFrameFromCenter(p.x, p.y + innerR + markerR + 2, p.x - markerR,
+						p.y + innerR + 2 * markerR + 2);
+				g2d.setColor(paleGray);
 				g2d.fill(markerCircle);
 				g2d.setColor(strokeColor);
 				g2d.setStroke(width1);
 				g2d.setStroke(Nudger.stroke);
 				g2d.draw(markerCircle);
+				
+        // if autotrack image is not null, paint it centered in markerCircle
+        if (markerImage != null) {
+            int imgW = markerImage.getWidth(null);
+            int imgH = markerImage.getHeight(null);
+            if (imgW > 0 && imgH > 0) {
+                int imgX = (int) Math.round(markerCircle.getCenterX() - imgW / 2.0);
+                int imgY = (int) Math.round(markerCircle.getCenterY() - imgH / 2.0);
+                g2d.drawImage(markerImage, imgX, imgY, null);
+            }
+        }
+
 			}
 
 			// draw dial and video if video is not null and visible
@@ -492,6 +509,9 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 			TPoint p = tp.getSelectedPoint();
 			if (p == handle || p == marker)
 				tp.setSelectedPoint(null);
+			markedPoint = null;
+			isMarking = false;
+			noDragging = false;
 		}
 		TFrame.repaintT(tp);
 	}
@@ -781,7 +801,6 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 			return;
 		}
 
-		Crosshair target = Crosshair.this;
 		// reset markedPoint
 		setMarkedPoint(null);
 		if (dialSector.contains(e.getX(), e.getY())) {
@@ -802,18 +821,18 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 			}
 			return;
 		} 
-		doNudge(target, e.getX(), e.getY());
+		doNudge(this, e.getX(), e.getY());
 	}
 
-	protected void doNudge(Crosshair target, int x, int y) {
+	protected void doNudge(Crosshair crosshair, int x, int y) {
 		if (upCircle.contains(x, y)) {
-			nudge(target, UP);
+			nudge(crosshair, UP);
 		} else if (rightCircle.contains(x, y)) {
-			nudge(target, RIGHT);
+			nudge(crosshair, RIGHT);
 		} else if (downCircle.contains(x, y)) {
-			nudge(target, DOWN);
+			nudge(crosshair, DOWN);
 		} else if (leftCircle.contains(x, y)) {
-			nudge(target, LEFT);
+			nudge(crosshair, LEFT);
 		}
 	}
 
@@ -830,8 +849,7 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 	}
 
 	@Override
-	public void setLocation(double x, double y) {
-		super.setLocation(x, y);
+	public String toString() {
+		return "Crosshair";
 	}
-
 }
