@@ -1017,7 +1017,7 @@ public class CircleFitter extends TTrack {
 		private boolean isAsync;
 		private int sleepTime;
 
-		protected RefreshState(CircleFitter circleFitter) {
+		private RefreshState(CircleFitter circleFitter) {
 			isAsync = refreshAsync;
 			sleepTime = (isAsync ? 1 : 0);
 			cf = circleFitter;
@@ -1030,17 +1030,17 @@ public class CircleFitter extends TTrack {
 			stateHelper = null;
 		}
 
-		protected void clearVariables() {
+		private void clearVariables() {
 			clip = null;
 			framesToRefresh.clear();
 		}
 
-		protected void start() {
+		private void start() {
 			stateHelper.setState(STATE_INIT);
 			stateLoop();
 		}
 
-		protected void reset() {
+		private void reset() {
 			if (myThread != null && myThread.isAlive()) {
 				resetRefresh = true;
 			} else {

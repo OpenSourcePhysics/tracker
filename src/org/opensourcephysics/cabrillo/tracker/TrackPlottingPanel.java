@@ -492,7 +492,7 @@ public class TrackPlottingPanel extends PlottingPanel implements Tool {
 				public void setVisible(boolean vis) {
 					super.setVisible(vis);
 					if (!vis)
-						getZoomBox().hide();
+						zoomBox.hide();
 				}
 			};
 			setPopupMenu(popup);
@@ -1258,7 +1258,7 @@ public class TrackPlottingPanel extends PlottingPanel implements Tool {
 		player.addPropertyChangeListener(VideoPlayer.PROPERTY_VIDEOPLAYER_STEPNUMBER, playerListener); //$NON-NLS-1$
 	}
 
-	protected TrackerPanel getPlotPanel() {
+	private TrackerPanel getPlotPanel() {
 		return plotTrackView.frame.getTrackerPanelForID(plotTrackView.panelID);
 	}
 

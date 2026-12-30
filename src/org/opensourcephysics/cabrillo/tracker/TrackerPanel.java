@@ -236,9 +236,9 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 		return panelID;
 	}
 	
-	protected int maximizedView = TView.VIEW_UNSET;
+	private int maximizedView = TView.VIEW_UNSET;
 	private double defaultImageBorder;
-	protected String description = ""; //$NON-NLS-1$
+	private String description = ""; //$NON-NLS-1$
 	protected TPoint selectedPoint;
 	protected Step selectedStep;
 	protected Integer selectingPanelID;
@@ -1633,7 +1633,7 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 				boolean ignore = autoTracker != null && autoTracker.getWizard().isVisible()
 						&& (point instanceof AutoTracker.Corner || point instanceof AutoTracker.Handle
 								|| point instanceof AutoTracker.Target);
-				boolean isCrosshair = Crosshair.isControl(point);
+				boolean isCrosshair = (point instanceof Crosshair.Control);
 				if (!ignore && !isCrosshair)
 					setSelectedTrack(null);
 				if (isCrosshair) {
@@ -2650,11 +2650,9 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 					setMessage(TrackerRes.getString(msg));
 			} else
 				setMessage(""); //$NON-NLS-1$
-		} else if (Crosshair.isControl(iad)) {
+		} else if (iad instanceof Crosshair.Control) {
 			setMouseCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-			// display the crosshair message
-			String msg = Crosshair.getMessage(iad);
-			setMessage(Tracker.showHints? msg: "");
+			setMessage(Tracker.showHints? Crosshair.getMessage(iad): "");
 		} else if (iad instanceof Nudger) {
 			setMouseCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 			setMessage(Tracker.showHints? TrackerRes.getString("Nudger.Tooltip"): "");
@@ -2829,7 +2827,7 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 			point.setScreenPosition(p.x, p.y, this, e);
 		}
 		if (selectedPoint != null) {
-			if (Crosshair.isHandle(selectedPoint)) {
+			if (selectedPoint instanceof Crosshair.Handle) {
 				Crosshair.handle(selectedPoint, e, dx, dy);
 			} else {
 				Point p = selectedPoint.getScreenPosition(this);
@@ -3417,7 +3415,7 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 			if (ia != null) return ia;
 		}
 		ia = super.getInteractive();
-		if (Crosshair.isOn(ia))
+		if (ia instanceof Crosshair.Control && Crosshair.isOn(ia))
 				return ia;
 		if (track != null) {
 			Interactive o = null;
@@ -4078,7 +4076,7 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 		try {
 			Interactive iad = getInteractive();
 			// see if crosshair has been clicked
-			if (Crosshair.isControl(iad)) {
+			if (iad instanceof Crosshair.Control) {
 				return Crosshair.getPopop(iad);
 			}
 			// for TPoints, try to find the track

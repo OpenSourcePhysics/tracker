@@ -125,7 +125,13 @@ public class TViewChooser extends JPanel implements PropertyChangeListener, OSPR
 		toolbar.addMouseListener(new MouseAdapter() {
 			@Override
 			public void mousePressed(MouseEvent e) {
-				doMousePressed(e);
+				toolbar.requestFocusInWindow();
+				if (e.getClickCount() == 2) {
+					maximizeButton.doClick(0);
+				}
+				if (OSPRuntime.isPopupTrigger(e)) {
+					showToolbarPopup(e.getX(), e.getY());
+				}
 			}
 		});
 		toolbar.setBorder(BorderFactory.createEtchedBorder());
@@ -156,16 +162,6 @@ public class TViewChooser extends JPanel implements PropertyChangeListener, OSPR
 		viewChooserChooseViewButton = new TStickyPopupButton(frame, panelID, "view" + (type + 1));
 		viewChooserChooseViewButton.setHorizontalTextPosition(TButton.LEFT);
 		setSelectedViewType(type);
-	}
-
-	protected void doMousePressed(MouseEvent e) {
-		toolbar.requestFocusInWindow();
-		if (e.getClickCount() == 2) {
-			maximizeButton.doClick(0);
-		}
-		if (OSPRuntime.isPopupTrigger(e)) {
-			showToolbarPopup(e.getX(), e.getY());
-		}
 	}
 
 	protected void refreshMaximizeButton() {

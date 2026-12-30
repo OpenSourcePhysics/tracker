@@ -321,7 +321,7 @@ public class RGBRegion extends TTrack implements MarkingRequired {
 
 	}
 	
-	protected void refreshShapeSize(IntegerField field) {
+	private void refreshShapeSize(IntegerField field) {
 		if (field.getBackground() == Color.yellow) {
 			setShapeSize(tp.getFrameNumber(), widthField.getIntValue(), heightField.getIntValue());						
 		}
@@ -1169,7 +1169,7 @@ public class RGBRegion extends TTrack implements MarkingRequired {
 	 * Sets the position of the current step based on the values in the x and y
 	 * fields.
 	 */
-	protected void setPositionFromFields() {
+	private void setPositionFromFields() {
 		double xValue = xField.getValue();
 		double yValue = yField.getValue();
 		int n = tp.getFrameNumber();
@@ -1262,7 +1262,7 @@ public class RGBRegion extends TTrack implements MarkingRequired {
 				TPoint pt = tp.getSelectedPoint();
 	    	if (pt != step.position
 	    			&& pt != vertexHandle
-	    			&& !Crosshair.isHandle(pt)) {
+	    			&& !(pt instanceof Crosshair.Handle)) {
 	    		step.polygon.setClosed(true);
 	    		repaint();
     			tp.getTrackBar(false).refresh();
@@ -1573,7 +1573,7 @@ public class RGBRegion extends TTrack implements MarkingRequired {
 	/**
 	 * A class to save and load a FrameData.
 	 */
-	protected static class FrameDataLoader implements XML.ObjectLoader {
+	private static class FrameDataLoader implements XML.ObjectLoader {
 
 		@Override
 		public void saveObject(XMLControl control, Object obj) {

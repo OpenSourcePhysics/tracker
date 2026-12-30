@@ -139,12 +139,12 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 	protected static int maxLineLength = 30, minWidth = 350;
 
 	protected ExportVideoDialog videoExporter;
-	protected TFrame frame;
-	protected Integer panelID;
+	private TFrame frame;
+	private Integer panelID;
 	protected XMLControl control;
-	protected Iterator<Export> exportIterator;
-	protected File lastTRZ = new File("");
-	protected ExportJob job;
+	private Iterator<Export> exportIterator;
+	private File lastTRZ = new File("");
+	private ExportJob job;
 
 	/**
 	 * A class to contain the export operation for a specific file, particularly
@@ -1558,7 +1558,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 	/**
 	 * Refreshes the visible components of this dialog.
 	 */
-	protected void refreshGUI() {
+	private void refreshGUI() {
 		// refresh strings
 		String title = TrackerRes.getString("ZipResourceDialog.Title"); //$NON-NLS-1$
 		setTitle(title);
@@ -1662,7 +1662,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 	/**
 	 * Refreshes the thumbnail image based on the current ThumbnailDialog settings.
 	 */
-	protected void refreshThumbnailImage() {
+	private void refreshThumbnailImage() {
 		TrackerPanel trackerPanel = frame.getTrackerPanelForID(panelID);
 		ThumbnailDialog thumbnailDialog = ThumbnailDialog.getDialog(trackerPanel, false);
 		BufferedImage image = thumbnailDialog.getThumbnail();
@@ -1680,7 +1680,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 	/**
 	 * Refreshes the Description GUI
 	 */
-	protected void refreshDescriptionGUI() {
+	private void refreshDescriptionGUI() {
 		String title = TrackerRes.getString("ZipResourceDialog.Label.Description"); //$NON-NLS-1$
 		descriptionLabel.setText(title + ":"); //$NON-NLS-1$
 
@@ -1863,7 +1863,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 	/**
 	 * Refreshes the Videos GUI
 	 */
-	protected void refreshVideosGUI() {
+	private void refreshVideosGUI() {
 		String title = TrackerRes.getString("ZipResourceDialog.Border.Title.Video"); //$NON-NLS-1$
 		videoLabel.setText(title + ":"); //$NON-NLS-1$
 		String info = ""; //$NON-NLS-1$
@@ -1911,7 +1911,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 	/**
 	 * Refreshes the Metadata GUI
 	 */
-	protected void refreshMetadataGUI() {
+	private void refreshMetadataGUI() {
 		String title = TrackerRes.getString("ExportZipDialog.Label.Metadata.Text"); //$NON-NLS-1$
 		metaLabel.setText(title + ":"); //$NON-NLS-1$
 
@@ -1978,7 +1978,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 	/**
 	 * Refreshes the SupportFiles GUI
 	 */
-	protected void refreshSupportFilesGUI() {
+	private void refreshSupportFilesGUI() {
 		String title = TrackerRes.getString("ExportZipDialog.Border.Title.SupportFiles"); //$NON-NLS-1$
 		supportFilesLabel.setText(title + ":"); //$NON-NLS-1$
 
@@ -2003,7 +2003,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 	/**
 	 * Refreshes the Advanced GUI
 	 */
-	protected void refreshAdvancedGUI() {
+	private void refreshAdvancedGUI() {
 		String title = TrackerRes.getString("ExportZipDialog.Label.Advanced.Text"); //$NON-NLS-1$
 		advancedLabel.setText(title + ":"); //$NON-NLS-1$
 
@@ -2036,7 +2036,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 	/**
 	 * Refreshes the file list.
 	 */
-	protected void refreshFileList() {
+	private void refreshFileList() {
 		fileListModel.clear();
 		fileNames.clear();
 		for (File next : addedFiles) {
@@ -2050,7 +2050,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 	/**
 	 * Refreshes the format dropdown.
 	 */
-	protected void refreshFormatDropdown() {
+	private void refreshFormatDropdown() {
 		TrackerIO.refreshVideoFormats();
 		String selected = TrackerIO.getVideoFormat(preferredExtension);
 		formatDropdown.removeAllItems();
@@ -2068,7 +2068,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 	 * 
 	 * @param htmlFile the file to read
 	 */
-	protected void refreshFieldsFromHTML(File htmlFile) {
+	private void refreshFieldsFromHTML(File htmlFile) {
 		String html = ResourceLoader.getString(htmlFile.getAbsolutePath());
 		if (html == null)
 			return;
@@ -2362,7 +2362,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 	 * 
 	 * @param job the ExortJob containing the list of files to be zipped
 	 */
-	protected void saveZipAction(ExportJob job) {
+	private void saveZipAction(ExportJob job) {
 		// use ThumbnailDialog to write image to temp folder and add to zip list
 		TrackerPanel trackerPanel = frame.getTrackerPanelForID(panelID);
 		ThumbnailDialog dialog = ThumbnailDialog.getDialog(trackerPanel, false);
@@ -2564,7 +2564,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 	 * @param control XMLControl for a TrackerPanel
 	 * @return the list
 	 */
-	protected ArrayList<String> getHTMLPaths(XMLControl control) {
+	private ArrayList<String> getHTMLPaths(XMLControl control) {
 		ArrayList<String> pageViews = new ArrayList<String>(); // html pages used in page views
 		// extract page view HTML paths
 		String xml = control.toXML();
@@ -2624,7 +2624,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 	 * @param job      the list of files to be zipped
 	 * @return the relative path to the copy, or null if failed
 	 */
-	protected String copyAndAddHTMLPage(String htmlPath, ExportJob job) {
+	private String copyAndAddHTMLPage(String htmlPath, ExportJob job) {
 		// read html text
 		String html = null;
 		Resource res = ResourceLoader.getResource(htmlPath);
@@ -2702,7 +2702,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 	 * @param post     a String that follows the path
 	 * @return the modified text
 	 */
-	protected String substitutePathInText(String text, String prevPath, String newPath, String pre, String post) {
+	private String substitutePathInText(String text, String prevPath, String newPath, String pre, String post) {
 		if (prevPath.equals(newPath))
 			return text;
 		int i = text.indexOf(pre + prevPath + post);
@@ -2817,7 +2817,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 		return path + ".trk"; //$NON-NLS-1$
 	}
 
-	protected String getVideoTarget(String trkName, String extension) {
+	private String getVideoTarget(String trkName, String extension) {
 		String vidDir = getTempDirectory() + videoSubdirectory;
 		new File(vidDir).mkdirs();
 		String videoName = XML.stripExtension(trkName) + "." + extension; //$NON-NLS-1$
@@ -2834,7 +2834,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 
 	private String tempDir;
 
-	protected String getTempDirectory() {
+	private String getTempDirectory() {
 		if (tempDir == null)
 			tempDir = new File(System.getProperty("java.io.tmpdir"), "tracker" + new Random().nextInt()).toString()
 					+ File.separator;
@@ -3005,8 +3005,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 
 			@Override
 			public void focusLost(FocusEvent e) {
-				EntryField field = (EntryField) e.getSource();
-				doFieldFocusLost(field);
+				doFieldFocusLost((EntryField) e.getSource());
 			}
 		};
 
@@ -3031,7 +3030,6 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 			if (fire)
 				field.fireActionPerformed();
 		}
-
 	}
 
 	/**
@@ -3130,28 +3128,24 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 		Runnable runner1 = new Runnable() {
 			@Override
 			public void run() {
-				runOpenNewZip(path);
+				int response = javax.swing.JOptionPane.showConfirmDialog(frame,
+						TrackerRes.getString("ZipResourceDialog.Complete.Message1") //$NON-NLS-1$
+								+ " \"" + XML.getName(path) + "\".\n" //$NON-NLS-1$ //$NON-NLS-2$
+								+ TrackerRes.getString("ZipResourceDialog.Complete.Message2"), //$NON-NLS-1$
+						TrackerRes.getString("ZipResourceDialog.Complete.Title"), //$NON-NLS-1$
+						javax.swing.JOptionPane.YES_NO_OPTION, javax.swing.JOptionPane.QUESTION_MESSAGE);
+				if (response == javax.swing.JOptionPane.YES_OPTION) {
+					Runnable runner = new Runnable() {
+						@Override
+						public void run() {
+							frame.doOpenExportedAndUpdateLibrary(path);
+						}
+					};
+					SwingUtilities.invokeLater(runner);
+				}
 			}
 		};
 		SwingUtilities.invokeLater(runner1);
-	}
-
-	protected void runOpenNewZip(String path) {
-		int response = javax.swing.JOptionPane.showConfirmDialog(frame,
-				TrackerRes.getString("ZipResourceDialog.Complete.Message1") //$NON-NLS-1$
-						+ " \"" + XML.getName(path) + "\".\n" //$NON-NLS-1$ //$NON-NLS-2$
-						+ TrackerRes.getString("ZipResourceDialog.Complete.Message2"), //$NON-NLS-1$
-				TrackerRes.getString("ZipResourceDialog.Complete.Title"), //$NON-NLS-1$
-				javax.swing.JOptionPane.YES_NO_OPTION, javax.swing.JOptionPane.QUESTION_MESSAGE);
-		if (response == javax.swing.JOptionPane.YES_OPTION) {
-			Runnable runner = new Runnable() {
-				@Override
-				public void run() {
-					frame.doOpenExportedAndUpdateLibrary(path);
-				}
-			};
-			SwingUtilities.invokeLater(runner);
-		}
 	}
 
 }

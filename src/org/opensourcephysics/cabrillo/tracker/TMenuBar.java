@@ -960,7 +960,82 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 				new AbstractAction(TrackerRes.getString("TMenuBar.MenuItem.EditVideoFrames")) { //$NON-NLS-1$
 					@Override
 					public void actionPerformed(ActionEvent e) {
-						doEditVideoAction(p);
+						Video video = p.getVideo();
+						if (video != null && video instanceof ImageVideo) {
+							boolean edit = video_editVideoItem.isSelected();
+							ImageVideo iVideo = (ImageVideo) video;
+							if (!edit) {
+								// convert video to non-editable?
+								try {
+									int n = p.getFrameNumber();
+									iVideo.setEditable(false);
+									iVideo.setFrameNumber(n);
+//									p.getPlayer().setStepNumber(n);
+									refresh("menuItem.editVideoFrames !edit");
+									TToolBar.refreshMemoryButton(p);
+								} catch (Exception e1) {
+									OSPRuntime.beep("exception occurred: " + e1);
+								}
+							} else {
+								// estimate memory required to load images
+								BufferedImage image = iVideo.getImage();
+								DataBuffer buff = image.getRaster().getDataBuffer();
+								long bytes = buff.getSize() * DataBuffer.getDataTypeSize(buff.getDataType()) / 8;
+								bytes = (long) (bytes * iVideo.getFrameCount() / (1024 * 1024));
+								// compare with available memory
+								long[] memory = OSPRuntime.getMemory();
+								long availableMemory = memory[1] - memory[0];
+								int response = javax.swing.JOptionPane.YES_OPTION;
+								if (bytes > availableMemory) {
+									String mem = " ("+bytes+"MB needed, ";
+									// warn user that memory requirements may be large
+									String message = TrackerRes.getString("TMenuBar.Dialog.RequiresMemory.Message1")
+											+ mem + availableMemory + "MB available)"; //$NON-NLS-1$
+									message += "\n" + TrackerRes.getString("TMenuBar.Dialog.RequiresMemory.Message2"); //$NON-NLS-1$ //$NON-NLS-2$
+									response = javax.swing.JOptionPane.showConfirmDialog(frame,
+											message, TrackerRes.getString("TMenuBar.Dialog.RequiresMemory.Title"), //$NON-NLS-1$
+											javax.swing.JOptionPane.OK_CANCEL_OPTION,
+											javax.swing.JOptionPane.INFORMATION_MESSAGE);
+								}
+
+								if (response == javax.swing.JOptionPane.YES_OPTION) {
+									boolean error = false;
+									// convert video to editable
+									try {
+										int n = p.getFrameNumber();
+										iVideo.setEditable(true);
+										iVideo.setFrameNumber(n);
+//									p.getPlayer().setStepNumber(n);
+										refresh("memory_issue");
+										TToolBar.refreshMemoryButton(p);
+									} catch (Exception ex) {
+										OSPRuntime.beep("TMenuBar exception " + ex);
+										error = true;
+									} catch (Error er) {
+										OSPRuntime.beep("TMenuBar error " + er);
+										error = true;
+										throw (er);
+									} finally {
+										if (error) {
+											// try to revert to non-editable
+											try {
+												int n = p.getFrameNumber();
+												iVideo.setEditable(false);
+												iVideo.setFrameNumber(n);
+//											p.getPlayer().setStepNumber(n);
+											} catch (Exception ex) {
+											} catch (Error er) {
+											}
+											System.gc();
+											refresh("memory error");
+											TToolBar.refreshMemoryButton(p);
+										}
+									}
+								} else { // user canceled
+									video_editVideoItem.setSelected(false);
+								}
+							}
+						}
 					}
 				});
 
@@ -1126,85 +1201,6 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 		video_captureItem.addActionListener(actions.get("captureVideo")); //$NON-NLS-1$
 		video_captureItem.setIcon(TToolBar.cameraIcon);
 		add(videoMenu);
-	}
-
-	protected void doEditVideoAction(TrackerPanel p) {
-		Video video = p.getVideo();
-		if (video != null && video instanceof ImageVideo) {
-			boolean edit = video_editVideoItem.isSelected();
-			ImageVideo iVideo = (ImageVideo) video;
-			if (!edit) {
-				// convert video to non-editable?
-				try {
-					int n = p.getFrameNumber();
-					iVideo.setEditable(false);
-					iVideo.setFrameNumber(n);
-//					p.getPlayer().setStepNumber(n);
-					refresh("menuItem.editVideoFrames !edit");
-					TToolBar.refreshMemoryButton(p);
-				} catch (Exception e1) {
-					OSPRuntime.beep("exception occurred: " + e1);
-				}
-			} else {
-				// estimate memory required to load images
-				BufferedImage image = iVideo.getImage();
-				DataBuffer buff = image.getRaster().getDataBuffer();
-				long bytes = buff.getSize() * DataBuffer.getDataTypeSize(buff.getDataType()) / 8;
-				bytes = (long) (bytes * iVideo.getFrameCount() / (1024 * 1024));
-				// compare with available memory
-				long[] memory = OSPRuntime.getMemory();
-				long availableMemory = memory[1] - memory[0];
-				int response = javax.swing.JOptionPane.YES_OPTION;
-				if (bytes > availableMemory) {
-					String mem = " ("+bytes+"MB needed, ";
-					// warn user that memory requirements may be large
-					String message = TrackerRes.getString("TMenuBar.Dialog.RequiresMemory.Message1")
-							+ mem + availableMemory + "MB available)"; //$NON-NLS-1$
-					message += "\n" + TrackerRes.getString("TMenuBar.Dialog.RequiresMemory.Message2"); //$NON-NLS-1$ //$NON-NLS-2$
-					response = javax.swing.JOptionPane.showConfirmDialog(frame,
-							message, TrackerRes.getString("TMenuBar.Dialog.RequiresMemory.Title"), //$NON-NLS-1$
-							javax.swing.JOptionPane.OK_CANCEL_OPTION,
-							javax.swing.JOptionPane.INFORMATION_MESSAGE);
-				}
-
-				if (response == javax.swing.JOptionPane.YES_OPTION) {
-					boolean error = false;
-					// convert video to editable
-					try {
-						int n = p.getFrameNumber();
-						iVideo.setEditable(true);
-						iVideo.setFrameNumber(n);
-//					p.getPlayer().setStepNumber(n);
-						refresh("memory_issue");
-						TToolBar.refreshMemoryButton(p);
-					} catch (Exception ex) {
-						OSPRuntime.beep("TMenuBar exception " + ex);
-						error = true;
-					} catch (Error er) {
-						OSPRuntime.beep("TMenuBar error " + er);
-						error = true;
-						throw (er);
-					} finally {
-						if (error) {
-							// try to revert to non-editable
-							try {
-								int n = p.getFrameNumber();
-								iVideo.setEditable(false);
-								iVideo.setFrameNumber(n);
-//							p.getPlayer().setStepNumber(n);
-							} catch (Exception ex) {
-							} catch (Error er) {
-							}
-							System.gc();
-							refresh("memory error");
-							TToolBar.refreshMemoryButton(p);
-						}
-					}
-				} else { // user canceled
-					video_editVideoItem.setSelected(false);
-				}
-			}
-		}
 	}
 
 	private void createTracksMenu(int keyMask) {

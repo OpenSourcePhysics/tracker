@@ -63,7 +63,7 @@ public class WorldGrid implements Trackable {
 	int[] minMaxIndices = new int[4];
 	boolean showMajorX = true, showMinorX = true, showMajorY = true, showMinorY = true;
 	private int alpha = defaultAlpha;
-	protected Color lineColor = defaultColor;
+	private Color lineColor = defaultColor;
 	private boolean visible;
 
 	public WorldGrid() {

@@ -88,19 +88,19 @@ public class ExportDataDialog extends JDialog {
 
 	private static String fullPrecisionPattern = "0.000000E0";
 	private static File lastSaved = new File("");
-	protected static Color buttonColor = Color.WHITE;
+	private static Color buttonColor = Color.WHITE;
 	// map of PanelID to BitSet of selected tracks
 	private static HashMap<Integer, BitSet> selectedTracksBSMap;
 	// map of trackType to list of all column names
-	protected static HashMap<Class<? extends TTrack>, ArrayList<String>> allColumnsMap;
+	private static HashMap<Class<? extends TTrack>, ArrayList<String>> allColumnsMap;
 	// map of trackType to BitSet of selected columns
 	private static HashMap<Class<? extends TTrack>, BitSet> selectedColumnsBSMap;
 	// map of PanelID to Boolean userHasSetData
-	protected static HashMap<Integer, Boolean> userHasSetDataMap;
+	private static HashMap<Integer, Boolean> userHasSetDataMap;
 
 	protected Integer panelID;
-	protected ArrayList<Integer> allTracks = new ArrayList<Integer>();
-	protected TFrame frame;
+	private ArrayList<Integer> allTracks = new ArrayList<Integer>();
+	private TFrame frame;
 	private JButton saveAsButton, closeButton, copyButton;
 	private JComponent tracksPanel, columnsPanel, delimiterPanel, formatPanel;
 	private MyButton tracksButton, columnsButton, delimiterButton, formatButton;
@@ -108,11 +108,11 @@ public class ExportDataDialog extends JDialog {
 	private ColumnsDialog columnsDialog;
 	private JPopupMenu popup;
 	private NumberField.NumberFormatter defaultFormatter;
-	protected Class<? extends TTrack> trackType;
+	private Class<? extends TTrack> trackType;
 	private boolean asFormatted = true;
 	private int firstTextColumnIndex = -1;
 	private int firstSelectedTextColumnIndex = -1;
-	protected ActionListener checkboxListener = (e) -> {
+	private ActionListener checkboxListener = (e) -> {
 		showColumnsDialogAction(Integer.parseInt(e.getActionCommand()));
 	};
 
@@ -298,7 +298,7 @@ public class ExportDataDialog extends JDialog {
 		}
 	}
 
-	protected void selectTrack(TTrack track, boolean selected) {
+	private void selectTrack(TTrack track, boolean selected) {
 		BitSet selectedTracksBS = getSelectedTracksBitSet(panelID);
 		selectedTracksBS.set(track.getID(), selected);
 		if (selectedTracksBS.isEmpty()) {
@@ -306,12 +306,10 @@ public class ExportDataDialog extends JDialog {
 		} else if (selectedTracksBS.cardinality() == 1) {
 			track = TTrack.getTrack(selectedTracksBS.nextSetBit(0));
 			trackType = getTrackType(track);
-		} else {
+		} else if (trackType == CenterOfMass.class) {
 			// if previous trackType was cm, check new track
-			if (trackType == CenterOfMass.class) {
-				trackType = getTrackType(track);
-				// changes trackType to PointMass.class if non-cm type track was added
-			}
+			// changes trackType to PointMass.class if non-cm type track was added
+			trackType = getTrackType(track);
 		}
 	}
 
@@ -350,7 +348,7 @@ public class ExportDataDialog extends JDialog {
 		}
 	}
 
-	protected BitSet getSelectedTracksBitSet(Integer panelID) {
+	private BitSet getSelectedTracksBitSet(Integer panelID) {
 		if (selectedTracksBSMap == null)
 			selectedTracksBSMap = new HashMap<Integer, BitSet>();
 		BitSet selected = selectedTracksBSMap.get(panelID);
@@ -361,7 +359,7 @@ public class ExportDataDialog extends JDialog {
 		return selected;
 	}
 
-	protected BitSet getSelectedColumnsBitSet(Class<? extends TTrack> type) {
+	private BitSet getSelectedColumnsBitSet(Class<? extends TTrack> type) {
 		if (selectedColumnsBSMap == null)
 			selectedColumnsBSMap = new HashMap<Class<? extends TTrack>, BitSet>();
 		BitSet namesBS = selectedColumnsBSMap.get(type);
@@ -372,7 +370,7 @@ public class ExportDataDialog extends JDialog {
 		return namesBS;
 	}
 
-	protected TTrack getFirstSelectedTrack() {
+	private TTrack getFirstSelectedTrack() {
 		BitSet selectedTracksBS = getSelectedTracksBitSet(panelID);
 		return selectedTracksBS.isEmpty() ? null : TTrack.getTrack(selectedTracksBS.nextSetBit(0));
 	}
@@ -461,7 +459,8 @@ public class ExportDataDialog extends JDialog {
 			p.y += columnsButton.getHeight();
 			columnsDialog.setLocation(p);
 			columnsDialog.setVisible(true);
-		} else { // set names BitSet
+		} else {
+			// set names BitSet
 			boolean add = columnsDialog.checkBoxes[num].isSelected();
 			// trackType should always be non-null here
 			BitSet namesBS = getSelectedColumnsBitSet(trackType);
@@ -471,14 +470,17 @@ public class ExportDataDialog extends JDialog {
 		}
 	}
 
-	protected Class<? extends TTrack> getTrackType(TTrack track) {
-		return PointMass.class.isAssignableFrom(track.getClass())
-				? track.getClass() == CenterOfMass.class || track.getClass() == DynamicSystem.class ? CenterOfMass.class
-						: PointMass.class
-				: Vector.class.isAssignableFrom(track.getClass()) ? Vector.class : track.getClass();
+	private Class<? extends TTrack> getTrackType(TTrack track) {
+		Class<? extends TTrack> c = track.getClass();
+		return (PointMass.class.isAssignableFrom(c)
+				? (c == CenterOfMass.class || c == DynamicSystem.class 
+						? CenterOfMass.class : PointMass.class)
+				: Vector.class.isAssignableFrom(c) 
+						? Vector.class 
+				: c);
 	}
 
-	protected void saveAsAction() {
+	private void saveAsAction() {
 		JFileChooser chooser = TrackerIO.getChooser();
 		chooser.setSelectedFile(lastSaved); // $NON-NLS-1$
 		File[] files = TrackerIO.getChooserFilesAsync(frame, "save data", null); //$NON-NLS-1$
@@ -789,7 +791,7 @@ public class ExportDataDialog extends JDialog {
 		return Arrays.copyOf(p, dataset.getIndex());
 	}
 
-	protected JPopupMenu getDelimiterMenu() {
+	private JPopupMenu getDelimiterMenu() {
 		popup.removeAll();
 		// standard delimiters
 		for (String key : TrackerIO.getDelimiters().keySet()) {
@@ -832,7 +834,7 @@ public class ExportDataDialog extends JDialog {
 		return popup;
 	}
 
-	protected JPopupMenu getFormatMenu() {
+	private JPopupMenu getFormatMenu() {
 		popup.removeAll();
 		String form = TrackerRes.getString("TableTrackView.MenuItem.Formatted");
 		String unform = TrackerRes.getString("TableTrackView.MenuItem.Unformatted");
@@ -855,7 +857,7 @@ public class ExportDataDialog extends JDialog {
 	/**
 	 * Refreshes the visible components of this dialog.
 	 */
-	protected void refreshGUI() {
+	private void refreshGUI() {
 		// refresh title, titled borders and buttons
 		String title = TrackerRes.getString("ExportDataDialog.Title"); //$NON-NLS-1$
 		setTitle(title);
@@ -1160,12 +1162,12 @@ public class ExportDataDialog extends JDialog {
 	private class ColumnsDialog extends JDialog {
 
 		private JPanel contentPane;
-		protected JCheckBox[] checkBoxes;
+		private JCheckBox[] checkBoxes;
 		private JPanel columnsPanel;
 		private JButton okButton;
 		private TitledBorder instructions;
 
-		protected ColumnsDialog() {
+		private ColumnsDialog() {
 			super(frame, true);
 			createGUI();
 		}
@@ -1235,7 +1237,7 @@ public class ExportDataDialog extends JDialog {
 			refreshDisplay();
 		}
 
-		protected void rebuild() {
+		private void rebuild() {
 			FontSizer.setFonts(this);
 			setResizable(true);
 			refreshCheckboxes(); // also refreshes display and GUI

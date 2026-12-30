@@ -424,11 +424,7 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 		return null;
 	}
 
-	static boolean isHandle(Interactive p) {
-		return (p instanceof Handle);
-	}
-
-	static boolean isControl(Interactive p) {
+	private static boolean isControl(Interactive p) {
 		return (p instanceof Control);
 	}
 
@@ -455,9 +451,14 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 		return (c != null && c.isOn());
 	}
 
+	/**
+	 * assumes p has been checked to be a Control
+	 * 
+	 * @param p
+	 * @return  marked point
+	 */
 	static TPoint getMarkedPoint(Interactive p) {
-		Crosshair c = getTarget(p);
-		return (c == null ? null : c.getMarkedPoint());
+		return getTarget(p).getMarkedPoint();
 	}
 
 	boolean contains(MouseEvent e) {
@@ -704,7 +705,7 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 		e = new MouseEvent(panel(), e.getID(), e.getWhen(), e.getModifiersEx(), p.x, // target x position
 				p.y, // target y position
 				e.getClickCount(), e.isPopupTrigger(), e.getButton());
-		return e;
+ 		return e;
 	}
 
 	protected void setMarkedPointPositionRelative(double dx, double dy) {

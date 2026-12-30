@@ -119,7 +119,10 @@ public class TMouseHandler implements InteractiveMouseHandler {
 			selectedTrack = trackerPanel.getSelectedTrack();
 			frameNumber = trackerPanel.getFrameNumber();
 			iad = trackerPanel.getInteractive();
-			crosshair = Crosshair.getTarget(iad);		
+			if (iad instanceof Crosshair.Control) {
+				crosshair = Crosshair.getTarget(iad);
+			}
+			
 			// to display hints, call setCursorForMarking even if crosshair is marking
 			marking = trackerPanel.setCursorForMarking(e.isShiftDown(), e);
 			

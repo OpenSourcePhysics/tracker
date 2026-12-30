@@ -592,7 +592,7 @@ public class Upgrader {
 		}
 	}
 
-	protected void closeUpgradeDialog() {
+	private void closeUpgradeDialog() {
 		if (upgradeDialog != null) {
 			upgradeDialog.setVisible(false);
 			upgradeDialog.dispose();
@@ -682,7 +682,7 @@ public class Upgrader {
 	 * 
 	 * @param taret the target that failed
 	 */
-	protected void showDownloadFailure(String target) {
+	private void showDownloadFailure(String target) {
 		String message = TrackerRes.getString("Upgrader.Dialog.DownloadFailed.Message")
 				+ " " + target;
 		JOptionPane.showMessageDialog(frame, message, 
@@ -690,7 +690,7 @@ public class Upgrader {
 				JOptionPane.ERROR_MESSAGE);
 	}
 
-	protected boolean isAlive(Process process) {
+	private boolean isAlive(Process process) {
 		try {
 			process.exitValue();
 			return false;

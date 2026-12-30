@@ -52,7 +52,6 @@ import javax.swing.border.TitledBorder;
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
 import javax.swing.event.HyperlinkEvent;
-import javax.swing.event.HyperlinkEvent.EventType;
 import javax.swing.event.HyperlinkListener;
 
 import org.opensourcephysics.desktop.OSPDesktop;
@@ -61,8 +60,8 @@ import org.opensourcephysics.media.core.VideoPlayer;
 import org.opensourcephysics.tools.FontSizer;
 
 /**
- * Dialog that selects and configures the {@link MotionFilter} applied to point
- * mass positions.
+ * Dialog that selects and configures the {@link MotionFilter} applied to point mass
+ * positions.
  *
  * @author D Brown, using Tracker Filter contribution
  */
@@ -73,7 +72,7 @@ public class MotionFilterDialog extends JDialog {
 	private static final String FILTER_MOVING_AVG = "ma"; //$NON-NLS-1$
 	private static final String FILTER_BUTTERWORTH = "butter"; //$NON-NLS-1$
 	private static final String FILTER_SAV_GOLAY = "sg"; //$NON-NLS-1$
-
+	
 	private String urlButterworth = "https://en.wikipedia.org/wiki/Butterworth_filter";
 	private String urlSG = "https://en.wikipedia.org/wiki/Savitzky%E2%80%93Golay_filter";
 	private String urlZeroPhase = "https://community.sw.siemens.com/s/article/butterworth-filter-regular-and-zero-phase";
@@ -89,8 +88,9 @@ public class MotionFilterDialog extends JDialog {
 	private JTextPane infoPane;
 	private NumberField rmsField;
 
+
 	private JPanel choices, params, upper, rmsReadout;
-	protected JSpinner maWindowSpinner;
+	private JSpinner maWindowSpinner;
 	private JSpinner butterOrderSpinner, butterCutoffSpinner;
 	private JLabel butterRateLabel, rmsLabel;
 	private JSpinner sgWindowSpinner, sgPolySpinner;
@@ -124,7 +124,7 @@ public class MotionFilterDialog extends JDialog {
 	private void createGUI() {
 		JPanel contentPane = new JPanel(new BorderLayout());
 		setContentPane(contentPane);
-
+		
 		choices = new JPanel(new GridLayout(4, 1, 0, 0));
 		params = new JPanel(new GridLayout(4, 1, 0, 0));
 		upper = new JPanel(new GridLayout(1, 2, 0, 0));
@@ -137,12 +137,16 @@ public class MotionFilterDialog extends JDialog {
 		choices.setBorder(BorderFactory.createCompoundBorder(empty, choiceBorder));
 		paramsBorder = BorderFactory.createTitledBorder(""); //$NON-NLS-1$
 		params.setBorder(BorderFactory.createCompoundBorder(empty, paramsBorder));
-
+		
 		ButtonGroup group = new ButtonGroup();
 		Action chooser = new AbstractAction() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				doChooserAction(e);
+				if (updating) return;
+				refreshParams(e.getActionCommand());
+				upper.revalidate();
+				applyCurrent();
+				refreshInfo();
 			}
 		};
 
@@ -155,7 +159,7 @@ public class MotionFilterDialog extends JDialog {
 		choices.add(maButton);
 		choices.add(sgButton);
 		choices.add(butterButton);
-
+		
 		maWindowSpinner = new MySpinner(new SpinnerNumberModel(5, 3, 99, 2));
 		maWindowSpinner.addChangeListener(applyOnChange());
 		sgWindowSpinner = new MySpinner(new SpinnerNumberModel(7, 5, 99, 2));
@@ -174,10 +178,20 @@ public class MotionFilterDialog extends JDialog {
 		infoPane.setEditable(false);
 		infoPane.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
 		infoPane.addHyperlinkListener(new HyperlinkListener() {
-			@Override
-			public void hyperlinkUpdate(HyperlinkEvent e) {
-				doHyperLinkUpdate(e.getEventType(), e.getURL().toString());
-			}
+	    @Override
+	    public void hyperlinkUpdate(HyperlinkEvent e) {
+	        if (e.getEventType() == HyperlinkEvent.EventType.ACTIVATED) {
+	          OSPDesktop.browse(e.getURL().toString());
+	        }
+	        else if (e.getEventType() == HyperlinkEvent.EventType.ENTERED) {	        	
+	        		infoPane.setToolTipText(butterButton.isSelected()? 
+	        			e.getURL().toString():
+	        			sgButton.isSelected()? urlSG: null);
+	        }
+	        else if (e.getEventType() == HyperlinkEvent.EventType.EXITED) {
+	        	infoPane.setToolTipText(null);
+	        }
+	    }
 		});
 		JScrollPane infoScroll = new JScrollPane(infoPane);
 		infoPane.setText(TrackerRes.getString("FilterDialog.SavitzkyGolay.Description")); //$NON-NLS-1$
@@ -209,26 +223,6 @@ public class MotionFilterDialog extends JDialog {
 		refreshGUI();
 	}
 
-	protected void doHyperLinkUpdate(EventType eventType, String url) {
-		if (eventType == HyperlinkEvent.EventType.ACTIVATED) {
-			OSPDesktop.browse(url);
-		} else if (eventType == HyperlinkEvent.EventType.ENTERED) {
-			infoPane.setToolTipText(
-					butterButton.isSelected() ? url : sgButton.isSelected() ? urlSG : null);
-		} else if (eventType == HyperlinkEvent.EventType.EXITED) {
-			infoPane.setToolTipText(null);
-		}
-	}
-
-	protected void doChooserAction(ActionEvent e) {
-		if (updating)
-			return;
-		refreshParams(e.getActionCommand());
-		upper.revalidate();
-		applyCurrent();
-		refreshInfo();
-	}
-
 	private JRadioButton makeRadio(ButtonGroup g, Action a, String cmd) {
 		JRadioButton b = new JRadioButton();
 		b.setActionCommand(cmd);
@@ -236,14 +230,14 @@ public class MotionFilterDialog extends JDialog {
 		g.add(b);
 		return b;
 	}
-
+	
 	private JPanel getRMSReadout() {
 		if (rmsReadout == null) {
 			rmsReadout = new JPanel(new BorderLayout());
 			Box box = Box.createHorizontalBox();
 			box.add(Box.createHorizontalGlue());
 			JLabel label = new JLabel(TrackerRes.getString("FilterDialog.Readout.RMS")); //$NON-NLS-1$
-			label.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 8));
+			label.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 8));		
 			box.add(label);
 			rmsLabel = new JLabel();
 			box.add(rmsLabel);
@@ -256,7 +250,7 @@ public class MotionFilterDialog extends JDialog {
 		Box box = Box.createHorizontalBox();
 		box.add(Box.createHorizontalGlue());
 		JLabel label = new JLabel(TrackerRes.getString("FilterDialog.Param.Window")); //$NON-NLS-1$
-		label.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 8));
+		label.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 8));		
 		box.add(label);
 		box.add(maWindowSpinner);
 		JPanel p = new JPanel(new BorderLayout());
@@ -270,70 +264,66 @@ public class MotionFilterDialog extends JDialog {
 		Box box = Box.createHorizontalBox();
 		box.add(Box.createHorizontalGlue());
 		JLabel label = new JLabel(TrackerRes.getString("FilterDialog.Param.Order")); //$NON-NLS-1$
-		label.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 8));
+		label.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 8));		
 		box.add(label);
 		box.add(butterOrderSpinner);
 		p1.add(box, BorderLayout.CENTER);
-
+		
 		JPanel p2 = new JPanel(new BorderLayout());
 		box = Box.createHorizontalBox();
 		box.add(Box.createHorizontalGlue());
 		label = new JLabel(TrackerRes.getString("FilterDialog.Param.Cutoff")); //$NON-NLS-1$
-		label.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 8));
+		label.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 8));		
 		box.add(label);
 		box.add(butterCutoffSpinner);
 		p2.add(box, BorderLayout.CENTER);
-
+	
 		JPanel p3 = new JPanel(new BorderLayout());
 		box = Box.createHorizontalBox();
 		box.add(Box.createHorizontalGlue());
 		label = new JLabel(TrackerRes.getString("FilterDialog.Param.SampleRate")); //$NON-NLS-1$
-		label.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 8));
+		label.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 8));		
 		box.add(label);
 		box.add(butterRateLabel);
 		p3.add(box, BorderLayout.CENTER);
-
-		return new JPanel[] { p1, p2, p3 };
+		
+		return new JPanel[] {p1, p2, p3};
 	}
-
+	
 	private JPanel[] getSavitzkyGolayPanels() {
 		JPanel p1 = new JPanel(new BorderLayout());
 		Box box = Box.createHorizontalBox();
 		box.add(Box.createHorizontalGlue());
 		JLabel label = new JLabel(TrackerRes.getString("FilterDialog.Param.Window")); //$NON-NLS-1$
-		label.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 8));
+		label.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 8));		
 		box.add(label);
 		box.add(sgWindowSpinner);
 		p1.add(box, BorderLayout.CENTER);
 		FontSizer.setFont(p1);
-
+		
 		JPanel p2 = new JPanel(new BorderLayout());
 		box = Box.createHorizontalBox();
 		box.add(Box.createHorizontalGlue());
 		label = new JLabel(TrackerRes.getString("FilterDialog.Param.PolyOrder")); //$NON-NLS-1$
-		label.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 8));
+		label.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 8));		
 		box.add(label);
 		box.add(sgPolySpinner);
 		p2.add(box, BorderLayout.CENTER);
 		FontSizer.setFont(p2);
-
-		return new JPanel[] { p1, p2 };
+		
+		return new JPanel[] {p1, p2};
 	}
+
 
 	private ChangeListener applyOnChange() {
 		return new ChangeListener() {
 			@Override
 			public void stateChanged(ChangeEvent e) {
-				doChange();
+				if (updating) return;
+				applyCurrent();
+				refreshInfo();
 			}
 		};
-	}
-
-	protected void doChange() {
-		if (updating)
-			return;
-		applyCurrent();
-		refreshInfo();
 	}
 
 	private double estimateSampleRateHz() {
@@ -341,22 +331,19 @@ public class MotionFilterDialog extends JDialog {
 			TrackerPanel panel = frame.getTrackerPanelForID(panelID);
 			VideoPlayer player = panel.getPlayer();
 			double meanMs = player.getMeanStepDuration();
-			if (meanMs > 0)
-				return 1000.0 / meanMs;
-		} catch (Exception ignored) {
-		}
+			if (meanMs > 0) return 1000.0 / meanMs;
+		} catch (Exception ignored) {}
 		return 30.0;
 	}
 
 	private void applyCurrent() {
-		if (targetMasses.isEmpty())
-			return;
+		if (targetMasses.isEmpty()) return;
 		MotionFilter f = buildFilterFromUI();
 		for (FilteredPointMass m : targetMasses) {
 			m.getFormatMap();
 			m.setMotionFilter(f == null ? null : f.copy());
 			rmsField.setValue(m.getRMSDev());
-			rmsLabel.setText(rmsField.getText()); // $NON-NLS-1$
+			rmsLabel.setText(rmsField.getText()); //$NON-NLS-1$
 		}
 	}
 
@@ -376,12 +363,12 @@ public class MotionFilterDialog extends JDialog {
 		}
 		return null;
 	}
-
+	
 	private void refreshParams(String filterName) {
 		if (filterName == null)
 			filterName = FILTER_NONE;
 		params.removeAll();
-		switch (filterName) {
+		switch(filterName) {
 		case FILTER_NONE:
 			params.add(new JPanel());
 			params.add(new JPanel());
@@ -406,7 +393,7 @@ public class MotionFilterDialog extends JDialog {
 			params.add(panels[0]);
 			params.add(panels[1]);
 			params.add(new JPanel());
-			params.add(getRMSReadout());
+			params.add(getRMSReadout());	
 		}
 		FontSizer.setFonts(params, FontSizer.getLevel());
 
@@ -418,9 +405,9 @@ public class MotionFilterDialog extends JDialog {
 		// FilterDialog.Title.Text
 		String title = TrackerRes.getString("FilterDialog.Title.Text");
 		TTrack source = TTrack.getTrack(targetMasses.get(0).sourceID);
-		setTitle(title + " \"" + source.getName() + "\""); //$NON-NLS-1$ //$NON-NLS-2$
-		choiceBorder.setTitle(TrackerRes.getString("FilterDialog.TitledBorder.Choose") + ":"); //$NON-NLS-1$
-		paramsBorder.setTitle(TrackerRes.getString("FilterDialog.TitledBorder.Params") + ":"); //$NON-NLS-1$
+		setTitle(title+" \""+source.getName()+"\""); //$NON-NLS-1$ //$NON-NLS-2$
+		choiceBorder.setTitle(TrackerRes.getString("FilterDialog.TitledBorder.Choose")+":"); //$NON-NLS-1$
+		paramsBorder.setTitle(TrackerRes.getString("FilterDialog.TitledBorder.Params")+":"); //$NON-NLS-1$
 		okButton.setText(TrackerRes.getString("Dialog.Button.OK")); //$NON-NLS-1$
 		cancelButton.setText(TrackerRes.getString("Dialog.Button.Cancel")); //$NON-NLS-1$
 		noneButton.setText(TrackerRes.getString("FilterDialog.None.Name")); //$NON-NLS-1$
@@ -435,18 +422,18 @@ public class MotionFilterDialog extends JDialog {
 	private void refreshInfo() {
 		infoPane.setContentType("text/html");
 		int fontSize = Math.round(Math.round(FontSizer.getFactor() * htmlFontSize));
-		String s = "<html><body style='font-family: Arial; font-size: " + fontSize + "pt;'>";
+		String s = "<html><body style='font-family: Arial; font-size: "+fontSize+"pt;'>";
 		if (noneButton.isSelected()) {
 			s += TrackerRes.getString("FilterDialog.None.Description"); //$NON-NLS-1$
 		} else if (maButton.isSelected()) {
 			s += TrackerRes.getString("FilterDialog.MovingAverage.Description"); //$NON-NLS-1$
 		} else if (butterButton.isSelected()) {
 			s += TrackerRes.getString("FilterDialog.Butterworth.Description"); //$NON-NLS-1$
-			s += " For more, see <a href='" + urlButterworth + "'>Wikipedia</a>"; //$NON-NLS-1$
-			s += " or <a href='" + urlZeroPhase + "'>Zero-phase</a>"; //$NON-NLS-1$
+			s += " For more, see <a href='"+urlButterworth+"'>Wikipedia</a>"; //$NON-NLS-1$
+			s += " or <a href='"+urlZeroPhase+"'>Zero-phase</a>"; //$NON-NLS-1$
 		} else if (sgButton.isSelected()) {
 			s += TrackerRes.getString("FilterDialog.SavitzkyGolay.Description"); //$NON-NLS-1$
-			s += " For more, see <a href='" + urlSG + "'>Wikipedia</a>";
+			s += " For more, see <a href='"+urlSG+"'>Wikipedia</a>";
 		}
 		s += "</body></html>";
 		infoPane.setText(s);
@@ -456,12 +443,12 @@ public class MotionFilterDialog extends JDialog {
 		updating = true;
 		try {
 			FilteredPointMass fpm = targetMasses.isEmpty() ? null : targetMasses.get(0);
-			MotionFilter current = fpm == null ? null : fpm.getMotionFilter();
-			prevFilter = current == null ? null : current.copy();
+			MotionFilter current = fpm == null? null : fpm.getMotionFilter();
+			prevFilter = current == null ? null : current.copy();			
 			loadParamsForFilter(current);
 			if (fpm != null) {
 				rmsField.setValue(fpm.getRMSDev());
-				rmsLabel.setText(rmsField.getText()); // $NON-NLS-1$
+				rmsLabel.setText(rmsField.getText()); //$NON-NLS-1$
 			}
 		} finally {
 			updating = false;
@@ -474,7 +461,8 @@ public class MotionFilterDialog extends JDialog {
 		if (f == null) {
 			noneButton.setSelected(true);
 			refreshParams(FILTER_NONE);
-		} else if (f instanceof MovingAverageFilter) {
+		}
+		else if (f instanceof MovingAverageFilter) {
 			MovingAverageFilter ma = (MovingAverageFilter) f;
 			maWindowSpinner.setValue(ma.getWindow());
 			maButton.setSelected(true);
@@ -496,7 +484,7 @@ public class MotionFilterDialog extends JDialog {
 		}
 	}
 
-	protected void revert() {
+	private void revert() {
 		for (FilteredPointMass m : targetMasses) {
 			m.setMotionFilter(prevFilter == null ? null : prevFilter.copy());
 		}
@@ -526,7 +514,7 @@ public class MotionFilterDialog extends JDialog {
 
 		FontSizer.setFonts(choiceBorder, level);
 		FontSizer.setFonts(paramsBorder, level);
-
+		
 		// set preferred size
 		int w = (int) (320 * (1 + level * .35));
 		int h = (int) (140 * (1 + level * .35));
@@ -540,18 +528,18 @@ public class MotionFilterDialog extends JDialog {
 		frame = null;
 		super.dispose();
 	}
-
+	
 	class MySpinner extends JSpinner {
-
+		
 		public MySpinner(SpinnerNumberModel model) {
 			super(model);
 		}
-
+		
 		@Override
 		public Dimension getMaximumSize() {
 			return getPreferredSize();
 		}
-
+		
 		@Override
 		public Dimension getPreferredSize() {
 			if (this == maWindowSpinner)

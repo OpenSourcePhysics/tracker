@@ -37,8 +37,8 @@ import org.opensourcephysics.controls.XMLControl;
  */
 public class SavitzkyGolayFilter implements MotionFilter {
 
-	protected int window;
-	protected int polyOrder;
+	private int window;
+	private int polyOrder;
 
 	public SavitzkyGolayFilter() {
 		this(7, 2);

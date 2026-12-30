@@ -1148,7 +1148,7 @@ abstract public class ParticleModel extends PointMass {
 		return functionPanel.getUserFunctionEditor();
 	}
 
-	protected void positionModelBuilder() {
+	private void positionModelBuilder() {
 		if (inspectorX != Integer.MIN_VALUE && inspectorX != Integer.MAX_VALUE) {
 			// trackerPanel will select this track when getModelBuilder() is called
 			// only if loader has set the showModelBuilder flag (so refreshing is false)

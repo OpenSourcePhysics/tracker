@@ -413,7 +413,7 @@ public class CircleFootprint implements Footprint, Cloneable {
 
 	private class CircleDialog extends JDialog {
 
-		protected Integer panelID;
+		private Integer panelID;
 
 		int trackID;
 		JSpinner spinner;

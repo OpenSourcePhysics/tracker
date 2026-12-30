@@ -257,7 +257,7 @@ public class TapeMeasure extends InputTrack  implements MarkingRequired {
 		});
 	}
 
-	protected void commitMagField() {
+	private void commitMagField() {
 		if (tp == null)
 			return;
 		int n = tp.getFrameNumber();
@@ -301,7 +301,7 @@ public class TapeMeasure extends InputTrack  implements MarkingRequired {
 		}
 	}
 
-	protected void commitAngleField() {
+	private void commitAngleField() {
 		if (tp == null)
 			return;
 		int n = tp.getFrameNumber();
@@ -1302,7 +1302,7 @@ public class TapeMeasure extends InputTrack  implements MarkingRequired {
 	/**
 	 * Displays the world coordinates of the currently selected step.
 	 */
-	protected void displayState() {
+	private void displayState() {
 		int n = tp == null ? 0 : tp.getFrameNumber();
 		TapeStep step = (TapeStep) getStep(n);
 		if (step != null) {
@@ -1584,7 +1584,7 @@ public class TapeMeasure extends InputTrack  implements MarkingRequired {
 	/**
 	 * A class to save and load a FrameData.
 	 */
-	protected static class FrameDataLoader implements XML.ObjectLoader {
+	private static class FrameDataLoader implements XML.ObjectLoader {
 
 		@Override
 		public void saveObject(XMLControl control, Object obj) {

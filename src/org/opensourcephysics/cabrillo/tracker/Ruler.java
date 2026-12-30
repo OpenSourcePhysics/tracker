@@ -356,9 +356,9 @@ public abstract class Ruler {
 	
 	// ______________________ inner Handle class ________________________
 
-	protected class Handle extends TPoint {
+	class Handle extends TPoint {
 		
-		protected Handle() {
+		private Handle() {
 			super(0, 0);
 		}
 

@@ -603,7 +603,7 @@ public class TapeStep extends Step {
 	 * @param theta the angle in radians
 	 * @param p the axis of rotate
 	 */
-	protected void setTapeAngle(double theta, TPoint p) {
+	private void setTapeAngle(double theta, TPoint p) {
 		if (tape.isLocked() || tape.tp == null)
 			return;
 		// change tape angle

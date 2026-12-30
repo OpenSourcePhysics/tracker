@@ -50,7 +50,7 @@ public class CenterOfMass extends PointMass {
 	 * a temporary indicator that the loaded control has masses that need to be
 	 * updated.
 	 */
-	protected ArrayList<String> massNames = new ArrayList<String>();
+	private ArrayList<String> massNames = new ArrayList<String>();
 	protected JMenuItem inspectorItem;
 	protected CenterOfMassInspector inspector;
 
