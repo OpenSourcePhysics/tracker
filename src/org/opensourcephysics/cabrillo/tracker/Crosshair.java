@@ -60,7 +60,6 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 	}
 	private static final double TO_RADIANS = Math.PI / 180;
 	private static final int UP = 0, RIGHT = 1, DOWN = 2, LEFT = 3;
-	protected static boolean noDragging;
 
 	protected boolean nudging;
 	protected Handle handle;
@@ -87,6 +86,7 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 	private JPopupMenu popup;
 	private JMenuItem closeItem;
 	private Timer noDragTimer;
+	protected boolean noDragging;
 
 	public Crosshair(TrackerPanel panel) {
 		panelID = panel.getID();
@@ -434,25 +434,25 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 	}
 
 	static void handle(TPoint selectedPoint, InputEvent e, double dx, double dy) {
-		((Crosshair.Handle)selectedPoint).getTarget().handle(e, dx, dy);
+		((Crosshair.Handle)selectedPoint).getCrosshair().handle(e, dx, dy);
 	}
 
-	static Crosshair getTarget(Interactive p) {
-		return (isControl(p) ? ((Control) p).getTarget() : null);
+	static Crosshair getCrosshair(Interactive p) {
+		return (isControl(p) ? ((Control) p).getCrosshair() : null);
 	}
 
 	static String getMessage(Interactive p) {
-		Crosshair c = getTarget(p);
+		Crosshair c = getCrosshair(p);
 		return (c == null ? null : c.getMessage());
 	}
 
 	static JPopupMenu getPopop(Interactive p) {
-		Crosshair c = getTarget(p);
+		Crosshair c = getCrosshair(p);
 		return (c == null ? null : c.getPopup());
 	}
 
 	static boolean isOn(Interactive p) {
-		Crosshair c = getTarget(p);
+		Crosshair c = getCrosshair(p);
 		return (c != null && c.isOn());
 	}
 
@@ -463,7 +463,7 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 	 * @return  marked point
 	 */
 	static TPoint getMarkedPoint(Interactive p) {
-		return getTarget(p).getMarkedPoint();
+		return getCrosshair(p).getMarkedPoint();
 	}
 
 	boolean contains(MouseEvent e) {
@@ -625,7 +625,7 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 
 	protected class Control extends TPoint {
 
-		Crosshair getTarget() {
+		Crosshair getCrosshair() {
 			return Crosshair.this;
 		}
 		

@@ -111,7 +111,7 @@ public class TMouseHandler implements InteractiveMouseHandler {
 		AutoTracker autoTracker = trackerPanel.getAutoTracker(false);
 		if (autoTracker != null && autoTracker.getTrack() == null)
 			autoTracker.setTrack(trackerPanel.getSelectedTrack());
-		crosshair = null; 
+//		crosshair = null; 
 		switch (trackerPanel.getMouseAction()) {
 
 		// request focus and identify TPoints when moving mouse
@@ -119,9 +119,7 @@ public class TMouseHandler implements InteractiveMouseHandler {
 			selectedTrack = trackerPanel.getSelectedTrack();
 			frameNumber = trackerPanel.getFrameNumber();
 			iad = trackerPanel.getInteractive();
-			if (iad instanceof Crosshair.Control) {
-				crosshair = Crosshair.getTarget(iad);
-			}
+			crosshair = Crosshair.getCrosshair(iad);
 			
 			// to display hints, call setCursorForMarking even if crosshair is marking
 			marking = trackerPanel.setCursorForMarking(e.isShiftDown(), e);
@@ -175,7 +173,7 @@ public class TMouseHandler implements InteractiveMouseHandler {
 			selectedTrack = trackerPanel.getSelectedTrack();
 			frameNumber = trackerPanel.getFrameNumber();
 			iad = trackerPanel.getInteractive();
-			crosshair = Crosshair.getTarget(iad);
+			crosshair = Crosshair.getCrosshair(iad);
 			if (crosshair != null && crosshair.isNudging())
 				return;
 			
@@ -251,7 +249,7 @@ public class TMouseHandler implements InteractiveMouseHandler {
 					return;
 				}
 				// drag selected point unless Crosshair says otherwise
-				if (!Crosshair.noDragging) {
+				if (crosshair == null || !crosshair.noDragging) {
 					moveSelectedPoint(e, trackerPanel);
 				}
 			} else if (!Tracker.isZoomInCursor(trackerPanel.getCursor())
@@ -263,6 +261,7 @@ public class TMouseHandler implements InteractiveMouseHandler {
 			break;
 		case InteractivePanel.MOUSE_RELEASED:
 			processMouseReleased(trackerPanel, e);
+			crosshair = null;
 			break;
 		case InteractivePanel.MOUSE_ENTERED:
 			// request focus from owners other than text fields
