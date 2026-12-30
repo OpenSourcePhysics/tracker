@@ -40,7 +40,7 @@ import org.opensourcephysics.tools.FontSizer;
 public class OffsetOriginStep extends Step {
 
   // instance fields
-  protected OffsetOrigin offset;
+  private OffsetOrigin offset;
   private Position p;
   protected double worldX, worldY;
 

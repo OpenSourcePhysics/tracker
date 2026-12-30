@@ -63,7 +63,7 @@ public class PlotTrackView extends TrackView {
 
 	// data model	
 	protected DatasetManager datasetManager;
-	protected boolean isCustom;
+	private boolean isCustom;
 	protected boolean xAxesLinked;
 	private int selectedPlot;
 
@@ -80,7 +80,7 @@ public class PlotTrackView extends TrackView {
 	/**
 	 * for toolbarComponents
 	 */
-	protected JCheckBox linkCheckBox;
+	private JCheckBox linkCheckBox;
 
 	private boolean liveUpdates = true;
 
@@ -449,7 +449,7 @@ public class PlotTrackView extends TrackView {
 
 	}
 
-	protected JPopupMenu rebuildPlotsPopup() {
+	private JPopupMenu rebuildPlotsPopup() {
 
 		ActionListener plotCountSetter = new ActionListener() {
 			@Override

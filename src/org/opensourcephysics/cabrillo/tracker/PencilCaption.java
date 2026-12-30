@@ -245,7 +245,7 @@ public class PencilCaption extends InteractiveTextLine {
 	/**
 	 * A class to save and load PencilScene data in an XMLControl.
 	 */
-	protected static class Loader extends XMLLoader {
+	private static class Loader extends XMLLoader {
 		@Override
 		public void saveObject(XMLControl control, Object obj) {
 			PencilCaption caption = (PencilCaption) obj;

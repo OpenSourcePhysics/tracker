@@ -752,7 +752,7 @@ public class Vector extends TTrack {
 	 * Sets the components of the currently selected vector based on the values in
 	 * the x and y fields.
 	 */
-	protected void setXYComponents() {
+	private void setXYComponents() {
 		TPoint p = tp.getSelectedPoint();
 		VectorStep step = (VectorStep) getStep(p, tp);
 		if (step != null) {
@@ -776,7 +776,7 @@ public class Vector extends TTrack {
 	 * Sets the components of the currently selected vector based on the values in
 	 * the mag and angle fields.
 	 */
-	protected void setMagnitudeAngle() {
+	private void setMagnitudeAngle() {
 		double theta = angleField.getValue();
 		double xval = magField.getValue() * Math.cos(theta);
 		double yval = magField.getValue() * Math.sin(theta);
@@ -822,7 +822,7 @@ public class Vector extends TTrack {
 	/**
 	 * A class to save and load a FrameData.
 	 */
-	protected static class FrameDataLoader implements XML.ObjectLoader {
+	private static class FrameDataLoader implements XML.ObjectLoader {
 
 		@Override
 		public void saveObject(XMLControl control, Object obj) {

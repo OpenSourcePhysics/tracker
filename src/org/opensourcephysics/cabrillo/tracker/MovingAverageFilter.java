@@ -36,7 +36,7 @@ import org.opensourcephysics.controls.XMLControl;
  */
 public class MovingAverageFilter implements MotionFilter {
 
-	protected int window;
+	private int window;
 
 	public MovingAverageFilter() {
 		this(5);

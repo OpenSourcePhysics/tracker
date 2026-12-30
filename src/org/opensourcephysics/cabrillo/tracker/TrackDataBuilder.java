@@ -47,10 +47,10 @@ public class TrackDataBuilder extends FunctionTool {
 
 	private static Icon openIcon, saveIcon;
 
-	protected TFrame frame;
+	private TFrame frame;
 	private Integer panelID;
-	protected JButton loadButton, saveButton, autoloadButton;
-	protected AutoloadManager autoloadManager;
+	private JButton loadButton, saveButton, autoloadButton;
+	private AutoloadManager autoloadManager;
 
 	/**
 	 * Constructor.
@@ -83,13 +83,9 @@ public class TrackDataBuilder extends FunctionTool {
 
 			@Override
 			public void run() {
-				setVisibleSuper(visible);
+				TrackDataBuilder.super.setVisible(visible);			
 			}
 		});
-	}
-
-	protected void setVisibleSuper(boolean visible) {
-		super.setVisible(visible);			
 	}
 
 	@Override

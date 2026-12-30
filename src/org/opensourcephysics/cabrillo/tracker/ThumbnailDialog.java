@@ -333,7 +333,8 @@ public class ThumbnailDialog extends JDialog {
 		closeButton.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				doCloseButttonAction();
+				setVisible(false);
+				firePropertyChange("accepted", null, null); //$NON-NLS-1$
 			}
 		});
 		// buttonbar
@@ -341,11 +342,6 @@ public class ThumbnailDialog extends JDialog {
 		contentPane.add(buttonbar, BorderLayout.SOUTH);
 		buttonbar.add(saveAsButton);
 		buttonbar.add(closeButton);
-	}
-
-	protected void doCloseButttonAction() {
-		setVisible(false);
-		firePropertyChange("accepted", null, null); //$NON-NLS-1$
 	}
 
 	/**
@@ -411,7 +407,7 @@ public class ThumbnailDialog extends JDialog {
 	/**
 	 * Refreshes the size dropdown.
 	 */
-	protected void refreshSizeDropdown() {
+	private void refreshSizeDropdown() {
 		isRefreshing = true;
 		Object selectedItem = sizeDropdown.getSelectedItem();
 		sizeDropdown.removeAllItems();

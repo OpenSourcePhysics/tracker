@@ -275,12 +275,12 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 	protected static boolean isPortraitOrientation;
 	private static boolean isLayoutChanged;
 	protected static boolean isLayoutAdaptive;
-	protected static boolean loadFailed;
+	private static boolean loadFailed;
 
 	public static boolean haveExportDialog;
 	public static boolean haveThumbnailDialog;
 
-	protected static boolean allowOnlyOneTool;
+	private static boolean allowOnlyOneTool;
 
 	// instance fields
 
@@ -320,7 +320,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 	private JPopupMenu popup = new JPopupMenu();
 	private JMenuItem closeItem;
 	private DefaultMenuBar defaultMenuBar;
-	protected JMenu recentMenu;
+	private JMenu recentMenu;
 	private JTabbedPane tabbedPane;
 
 	protected Action saveNotesAction;
@@ -337,7 +337,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 	private boolean alwaysListenToClipboard;
 
 	private Notes notes;
-	protected JPanel frameContentPane;
+	private JPanel frameContentPane;
 
 	/**
 	 * Constructs an empty TFrame.
@@ -820,7 +820,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 		});
 	}
 
-	protected void checkMemTest() {
+	private void checkMemTest() {
 		/** @j2sIgnore */
 		{ // TEST_BH
 			System.gc();
@@ -838,7 +838,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 
 	}
 
-	protected void hideNotes() {
+	private void hideNotes() {
 		if (notesVisible()) {
 			notes.setVisible(false);
 		}
@@ -2410,7 +2410,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 		addWindowFocusListener(new WindowAdapter() {
 			@Override
 			public void windowGainedFocus(WindowEvent e) {
-				notifyWindowFocused();
+				firePropertyChange(PROPERTY_TFRAME_WINDOWFOCUS, null, null); // $NON-NLS-1$
 			}
 		});
 		// create notes actions and dialog
@@ -2459,26 +2459,17 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 		tabbedPane.addMouseListener(new MouseAdapter() {
 			@Override
 			public void mousePressed(MouseEvent e) {
-				doMousePressed(e);
+				TrackerPanel panel = getSelectedPanel();
+				if (panel == null || !panel.isEnabled("file.close")) //$NON-NLS-1$
+					return;
+				if (OSPRuntime.isPopupTrigger(e)) {
+					closeItem.setText(TrackerRes.getString("TActions.Action.Close") + " \"" //$NON-NLS-1$ //$NON-NLS-2$
+							+ tabbedPane.getTitleAt(getSelectedTab()) + "\""); //$NON-NLS-1$
+					FontSizer.setFonts(popup, FontSizer.getLevel());
+					popup.show(tabbedPane, e.getX(), e.getY());
+				}
 			}
 		});
-	}
-
-	protected void doMousePressed(MouseEvent e) {
-		TrackerPanel panel = getSelectedPanel();
-		if (panel == null || !panel.isEnabled("file.close")) //$NON-NLS-1$
-			return;
-		if (OSPRuntime.isPopupTrigger(e)) {
-			closeItem.setText(TrackerRes.getString("TActions.Action.Close") + " \"" //$NON-NLS-1$ //$NON-NLS-2$
-					+ tabbedPane.getTitleAt(getSelectedTab()) + "\""); //$NON-NLS-1$
-			FontSizer.setFonts(popup, FontSizer.getLevel());
-			popup.show(tabbedPane, e.getX(), e.getY());
-		}
-	}
-
-	protected void notifyWindowFocused() {
-		// TODO Auto-generated method stub
-		firePropertyChange(PROPERTY_TFRAME_WINDOWFOCUS, null, null);
 	}
 
 	protected Notes getNotes() {
@@ -2947,7 +2938,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 		}
 	}
 
-	protected Integer getSelectedPanelID() {
+	private Integer getSelectedPanelID() {
 		TrackerPanel panel = getSelectedPanel();
 		return (panel == null ? null : panel.getID());
 	}
@@ -3327,8 +3318,8 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 		}
 	}
 
-	protected class DefaultMenuBar extends DeactivatingMenuBar {
-		protected DefaultMenuBar() {
+	public class DefaultMenuBar extends DeactivatingMenuBar {
+		DefaultMenuBar() {
 			int keyMask = Toolkit.getDefaultToolkit().getMenuShortcutKeyMask();
 			// file menu
 			JMenu fileMenu = new JMenu(TrackerRes.getString("TMenuBar.Menu.File")); //$NON-NLS-1$
@@ -3501,21 +3492,21 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 	 * @author hansonr
 	 *
 	 */
-	protected class Notes {
+	private class Notes {
 
-		protected JDialog dialog;
+		private JDialog dialog;
 		private JTextPane textPane;
-		protected JButton cancelDialogButton, closeDialogButton;
-		protected JCheckBox displayWhenLoadedCheckbox;
+		private JButton cancelDialogButton, closeDialogButton;
+		private JCheckBox displayWhenLoadedCheckbox;
 		private int thisFontLevel;
 		private Integer panelID;
-		protected boolean wasVisible;
+		private boolean wasVisible;
 
-		protected Notes() {
+		private Notes() {
 			createNotesGUI();
 		}
 
-		protected void dispose() {
+		private void dispose() {
 			WindowListener[] a = dialog.getWindowListeners();
 			for (int i = a.length; --i >= 0;)
 				dialog.removeWindowListener(a[i]);
@@ -3552,7 +3543,12 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 			textPane.addKeyListener(new KeyAdapter() {
 				@Override
 				public void keyPressed(KeyEvent e) {
-					doKeyPressed();
+					TrackerPanel trackerPanel = getSelectedPanel();
+					if (!trackerPanel.isEnabled("notes.edit")) //$NON-NLS-1$
+						return;
+					textPane.setBackground(YELLOW);
+					closeDialogButton.setText(TrackerRes.getString("PrefsDialog.Button.Save")); //$NON-NLS-1$
+					cancelDialogButton.setEnabled(true);
 				}
 			});
 			textPane.addFocusListener(new FocusAdapter() {
@@ -3600,16 +3596,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 			dialog.pack();
 		}
 
-		protected void doKeyPressed() {
-			TrackerPanel trackerPanel = getSelectedPanel();
-			if (!trackerPanel.isEnabled("notes.edit")) //$NON-NLS-1$
-				return;
-			textPane.setBackground(YELLOW);
-			closeDialogButton.setText(TrackerRes.getString("PrefsDialog.Button.Save")); //$NON-NLS-1$
-			cancelDialogButton.setEnabled(true);
-		}
-
-		protected void save() {
+		private void save() {
 			if (textPane.getBackground() == Color.WHITE)
 				return;
 			String desc = textPane.getText();
@@ -3632,7 +3619,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 
 		boolean needPosition = true;
 
-		protected void setVisible(boolean b) {
+		private void setVisible(boolean b) {
 			if (b && needPosition) {
 				needPosition = false;
 				TrackerPanel trackerPanel = getTrackerPanelForID(panelID);
@@ -3663,11 +3650,11 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 			dialog.setVisible(b);
 		}
 
-		protected boolean isVisible() {
+		private boolean isVisible() {
 			return dialog.isVisible();
 		}
 
-		protected void updateDialog(TrackerPanel panel) {
+		private void updateDialog(TrackerPanel panel) {
 			// notesDialog will be present
 			textPane.setEditable(panel.isEnabled("notes.edit"));
 			saveNotesAction.actionPerformed(null);
@@ -3696,12 +3683,12 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 			refreshTextAndFonts();
 		}
 
-		protected JDialog getDialog() {
+		private JDialog getDialog() {
 			refreshTextAndFonts();
 			return dialog;
 		}
 
-		protected void refreshTextAndFonts() {
+		private void refreshTextAndFonts() {
 			cancelDialogButton.setText(TrackerRes.getString("Dialog.Button.Cancel")); //$NON-NLS-1$
 			closeDialogButton.setText(TrackerRes.getString("Dialog.Button.Close")); //$NON-NLS-1$
 			displayWhenLoadedCheckbox.setText(TrackerRes.getString("TFrame.NotesDialog.Checkbox.ShowByDefault")); //$NON-NLS-1$
@@ -3713,7 +3700,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 			}
 		}
 
-		protected void setDialog(TrackerPanel panel, WindowListener infoListener) {
+		private void setDialog(TrackerPanel panel, WindowListener infoListener) {
 			panelID = panel.getID();
 			dialog.removeWindowListener(infoListener);
 			dialog.addWindowListener(infoListener);
@@ -3823,8 +3810,8 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 
 	private TrackerPanel[] _apanels = new TrackerPanel[MAX_PID];
 	private TMenuBar[] _amenubars = new TMenuBar[MAX_PID];
-	protected TTrackBar[] _atrackbars = new TTrackBar[MAX_PID];
-	protected TToolBar[] _atoolbars = new TToolBar[MAX_PID];
+	private TTrackBar[] _atrackbars = new TTrackBar[MAX_PID];
+	private TToolBar[] _atoolbars = new TToolBar[MAX_PID];
 	private Timer memoryTimer;
 
 	{
@@ -3899,7 +3886,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 
 	private AdaptiveWindowManager aitest;
 
-	protected AdaptiveWindowManager getWindowManager() {
+	private AdaptiveWindowManager getWindowManager() {
 		return (aitest == null ? aitest = new AdaptiveWindowManager() : aitest);
 	}
 
@@ -3946,12 +3933,12 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 			return maximized;
 		}
 
-		protected void refreshDataWindowChecks() {
+		private void refreshDataWindowChecks() {
 			if (currentMenuBar != null)
 				currentMenuBar.refreshDataWindowChecks();
 		}
 
-		protected Rectangle jsInitAdaptive(Rectangle screenRect) {
+		private Rectangle jsInitAdaptive(Rectangle screenRect) {
 			isLayoutAdaptive = true;
 			setUndecorated(true);
 				// DB when this is set in Java the frame doesn't maximize fully!
@@ -3960,7 +3947,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 				return getAdaptiveBounds(true, OSPRuntime.cssCursor);
 		}
 
-		protected void setDataToolVisibility(Window tool, boolean toolVisible) {
+		private void setDataToolVisibility(Window tool, boolean toolVisible) {
 			
 			if (allowOnlyOneTool) {
 				selectDataWindow(toolVisible ? tool : null);
@@ -3985,7 +3972,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 		 * @return 
 		 * 
 		 */
-		protected boolean checkMaximizedSizeChanged() {
+		private boolean checkMaximizedSizeChanged() {
 			if (OSPRuntime.isJS) {
 				Dimension size = getSize();
 				if (size.equals(lastSize))
@@ -4004,7 +3991,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 			return true;
 		}
 
-		protected void toggleMaximized() {
+		private void toggleMaximized() {
 			if (!maximized) {
 				prevFrameSize = getBounds();
 			}
@@ -4012,7 +3999,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 			getAdaptiveBounds(false, false);
 		}
 
-		protected Rectangle getAdaptiveBounds(boolean isInit, boolean doMaximize) {
+		private Rectangle getAdaptiveBounds(boolean isInit, boolean doMaximize) {
 			
 			if (doMaximize) {
 				// running on iPad/iPhone
@@ -4074,7 +4061,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 			return rect;
 		}
 
-		protected void selectDataWindow(Window selected) {
+		private void selectDataWindow(Window selected) {
 			if (selected != null) {
 				closeLibraryBrowserIfIsJS();
 			}
@@ -4093,7 +4080,7 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 				refreshDataWindowChecks();
 		}
 
-		protected void fitDataWindow(Window window) {
+		private void fitDataWindow(Window window) {
 			Rectangle viewport = OSPRuntime.jsutil.getMaximumViewport(2, 2);
 			Rectangle bounds = window.getBounds();
 			int width = Math.min(bounds.width, viewport.width);
@@ -4234,44 +4221,47 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 	 * @author hanso
 	 *
 	 */
-	protected static class LibraryLoader {
-		protected LibraryBrowser libraryBrowser;
+	private static class LibraryLoader {
+		private LibraryBrowser libraryBrowser;
 		private TFrame frame;
 
-		protected void clearMessage() {
+		private void clearMessage() {
 			libraryBrowser.setMessage(null, null);
 		}
 
-	    protected void showBrowser() {
+	    private void showBrowser() {
 			libraryBrowser.setVisible(true);			
 		}
 
-		protected LibraryBrowser getBrowser() {
+		private LibraryBrowser getBrowser() {
 			return libraryBrowser;
 		}
 
-		protected void setFontLevel(int level) {
+//		private void refreshSelectedNode() {
+//			libraryBrowser.refreshSelectedNode();
+//		}
+
+		private void setFontLevel(int level) {
 			libraryBrowser.setFontLevel(level);
 		}
 
-		protected void openPath(String path) {
+		private void openPath(String path) {
 			libraryBrowser.open(path);
 		}
 
-		protected void jsCloseBrowser() {
+		private void jsCloseBrowser() {
 			if (OSPRuntime.isJS && libraryBrowser.isVisible()) {
 				libraryBrowser.setVisible(false);
 			}
 		}
 		
-		protected void cancelLoading() {
+		private void cancelLoading() {
 			libraryBrowser.cancelLoading();
 		}
 
-		protected boolean exit() {
+		private boolean exit() {
 			return libraryBrowser.exit();
 		}
-		
 		LibraryLoader(TFrame frame) {
 			this.frame = frame;
 			try {

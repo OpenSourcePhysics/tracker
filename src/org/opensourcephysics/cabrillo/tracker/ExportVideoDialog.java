@@ -286,7 +286,10 @@ public class ExportVideoDialog extends JDialog {
 		saveAsButton.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				doSaveAction();
+				VideoType format = TrackerIO.videoFormats.get(formatDropdown.getSelectedItem());
+				Dimension size = sizes.get(sizeDropdown.getSelectedItem());
+				render(format, size, !OSPRuntime.isJS, null, null);
+				TrackerIO.selectedVideoFormat = (String) formatDropdown.getSelectedItem();
 			}
 		});
 		closeButton = new JButton();
@@ -308,13 +311,6 @@ public class ExportVideoDialog extends JDialog {
 		clipPropertiesLabel.setHorizontalAlignment(JLabel.CENTER);
 		clipPropertiesLabel.setBorder(BorderFactory.createEmptyBorder(4, 8, 2, 8));
 		contentPane.add(clipPropertiesLabel, BorderLayout.NORTH);
-	}
-
-	protected void doSaveAction() {
-		VideoType format = TrackerIO.videoFormats.get(formatDropdown.getSelectedItem());
-		Dimension size = sizes.get(sizeDropdown.getSelectedItem());
-		render(format, size, !OSPRuntime.isJS, null, null);
-		TrackerIO.selectedVideoFormat = (String) formatDropdown.getSelectedItem();
 	}
 
 	/**
@@ -414,7 +410,7 @@ public class ExportVideoDialog extends JDialog {
 	/**
 	 * Refreshes the size and content dropdowns.
 	 */
-	protected void refreshDropdowns() {
+	private void refreshDropdowns() {
 		isRefreshing = true;
 		JComponent view = views.get(viewDropdown.getSelectedItem());
 		TrackerPanel panel = frame.getTrackerPanelForID(panelID);

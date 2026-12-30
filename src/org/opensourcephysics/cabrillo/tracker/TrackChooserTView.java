@@ -140,33 +140,26 @@ public abstract class TrackChooserTView extends TView {
 			@Override
 			public void mousePressed(MouseEvent e) {
 				if (OSPRuntime.isPopupTrigger(e)) {
-					showPopupMenu(e.getX(), e.getY());
+					JPopupMenu popup = new JPopupMenu();
+					JMenuItem helpItem = new JMenuItem(TrackerRes.getString("Dialog.Button.Help") + "..."); //$NON-NLS-1$ //$NON-NLS-2$
+					helpItem.addActionListener(new ActionListener() {
+						@Override
+						public void actionPerformed(ActionEvent e) {
+							if (TrackChooserTView.this.getViewType() == TView.VIEW_TABLE) {
+								frame.showHelp("datatable", 0); //$NON-NLS-1$
+							} else {
+								frame.showHelp("plot", 0); //$NON-NLS-1$
+							}
+						}
+					});
+					popup.add(helpItem);
+					FontSizer.setFonts(popup, FontSizer.getLevel());
+					popup.show(noData, e.getX(), e.getY());
 				}
 			}
 		});
 		viewTypeLabel = new JLabel();		
 		viewTypeLabel.setBorder(BorderFactory.createEmptyBorder(2, 6, 2, 0));
-	}
-
-	protected void showPopupMenu(int x, int y) {
-		JPopupMenu popup = new JPopupMenu();
-		JMenuItem helpItem = new JMenuItem(TrackerRes.getString("Dialog.Button.Help") + "..."); //$NON-NLS-1$ //$NON-NLS-2$
-		helpItem.addActionListener(new ActionListener() {
-			@Override
-			public void actionPerformed(ActionEvent e) {
-				if (TrackChooserTView.this.getViewType() == TView.VIEW_TABLE) {
-					frame.showHelp("datatable", 0); //$NON-NLS-1$
-				} else {
-					frame.showHelp("plot", 0); //$NON-NLS-1$
-				}
-			}
-		});
-		popup.add(helpItem);
-		FontSizer.setFonts(popup, FontSizer.getLevel());
-		popup.show(noData, x, y);
-
-		// TODO Auto-generated method stub
-		
 	}
 
 	protected void dropDownAction() {

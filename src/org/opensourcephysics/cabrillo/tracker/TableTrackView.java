@@ -171,10 +171,10 @@ public class TableTrackView extends TrackView {
 	protected int colCount;
 	protected int datasetCount;
 	private Map<String, Integer> htNames;
-	protected String[] aNames;
+	private String[] aNames;
 	protected boolean dialogLastVisible;
 	private boolean showAllColumns;
-	protected int varCount; // colCount without DataFunctions or TextColumns
+	private int varCount; // colCount without DataFunctions or TextColumns
 
 	/**
 	 * set to false during loading
@@ -188,7 +188,7 @@ public class TableTrackView extends TrackView {
 	private boolean refreshed = false;
 	private int leadCol;
 
-	final protected Font font = new JTextField().getFont();
+	final private Font font = new JTextField().getFont();
 	final private Map<String, TableCellRenderer> degreeRenderers = new HashMap<String, TableCellRenderer>();
 
 	final protected ArrayList<String> textColumnNames = new ArrayList<String>();
@@ -236,7 +236,7 @@ public class TableTrackView extends TrackView {
 	private JMenu copyDataMenu;
 	private JMenuItem copyDataRawItem, copyDataFormattedItem;
 	private JMenu setDelimiterMenu;
-	protected JMenuItem includeHeadersItem;
+	private JMenuItem includeHeadersItem;
 	private JMenuItem copyImageItem, snapshotItem, printItem, helpItem;
 
 	/**
@@ -583,7 +583,7 @@ public class TableTrackView extends TrackView {
 		columnsDialog.refreshGUI();
 	}
 
-	protected void refreshGapsButton() {
+	private void refreshGapsButton() {
 		TTrack track = getTrack();
 		if (track.ttype == TTrack.TYPE_POINTMASS) {
 			PointMass p = (PointMass) track;
@@ -1099,7 +1099,7 @@ public class TableTrackView extends TrackView {
 	 *
 	 * @return double[] of selected values
 	 */
-	protected double[] getSelectedIndepVarValues() {
+	private double[] getSelectedIndepVarValues() {
 		Double[] d = selectedIndepVarValues.toArray(new Double[0]);
 		double[] vals = new double[d.length];
 		for (int i = 0; i < d.length; i++) {
@@ -1113,7 +1113,7 @@ public class TableTrackView extends TrackView {
 	 *
 	 * @param vals the values to select
 	 */
-	protected void setSelectedIndepVarValues(double[] vals) {
+	private void setSelectedIndepVarValues(double[] vals) {
 		if (dataTable.getRowCount() < 1) {
 			return;
 		}
@@ -1790,7 +1790,7 @@ public class TableTrackView extends TrackView {
 		goToStepTimeout = null;
 	}
 
-	protected void goToStep(TrackerPanel panel, int stepNumber, int frameNumber) {
+	private void goToStep(TrackerPanel panel, int stepNumber, int frameNumber) {
 		cancelGoToStep();
 		long request = goToStepRequest;
 		TTrack track = getTrack();
@@ -2119,7 +2119,7 @@ public class TableTrackView extends TrackView {
 	/**
 	 * A class to provide textColumn data for the dataTable.
 	 */
-	protected class TextColumnTableModel extends DataTable.OSPTableModel {
+	private class TextColumnTableModel extends DataTable.OSPTableModel {
 		@Override
 		public String getColumnName(int col) {
 			String result = "unknown";
@@ -2548,7 +2548,7 @@ public class TableTrackView extends TrackView {
 		}
 	}
 
-	protected ColumnsDialog getOrCreateColumnsDialog(TTrack track) {
+	private ColumnsDialog getOrCreateColumnsDialog(TTrack track) {
 		if (frame != null) {
 			if (columnsDialog == null)
 				columnsDialog = new ColumnsDialog(frame, track);
@@ -2597,19 +2597,19 @@ public class TableTrackView extends TrackView {
 		}
 	}
 
-	protected class ColumnsDialog extends JDialog {
+	private class ColumnsDialog extends JDialog {
 
 		// GUI
 
 		private JScrollPane columnsScroller;
-		protected JToggleButton[] checkBoxes;
+		private JToggleButton[] checkBoxes;
 		private JPanel columnsPanel;
 
 		private JLabel trackLabel;
-		protected JButton defineButton, closeButton, textColumnButton;
+		private JButton defineButton, closeButton, textColumnButton;
 		private JPanel buttonPanel;
 
-		protected TTrack track;
+		private TTrack track;
 		private boolean isPositioned;
 
 		@Override
@@ -2634,13 +2634,13 @@ public class TableTrackView extends TrackView {
 		private boolean haveGUI;
 		private ComponentListener myFollower;
 
-		protected ColumnsDialog(TFrame frame, TTrack track) {
+		private ColumnsDialog(TFrame frame, TTrack track) {
 			super(frame, false);
 			this.track = track;
 			rebuild(track);
 		}
 
-		protected void doCheckBoxAction(int i) {
+		private void doCheckBoxAction(int i) {
 			if (checkBoxes[i] instanceof JRadioButton) {
 				checkBoxes[i].setSelected(true); // needed so doesn't toggle on/off
 				if (myDatasetIndex > -1 && myDatasetIndex != i)
@@ -2729,7 +2729,7 @@ public class TableTrackView extends TrackView {
 			trackLabel.setHorizontalAlignment(SwingConstants.CENTER);
 		}
 
-		protected void refreshButtonPanel() {
+		private void refreshButtonPanel() {
 			// refresh button panel
 			buttonPanel.removeAll();
 			TrackerPanel trackerPanel = frame.getTrackerPanelForID(panelID);
@@ -2740,7 +2740,7 @@ public class TableTrackView extends TrackView {
 			buttonPanel.add(closeButton);
 		}
 
-		protected void refreshGUI() {
+		private void refreshGUI() {
 			if (!haveGUI)
 				return;
 			FontSizer.setFonts(buttonPanel);
@@ -2757,7 +2757,7 @@ public class TableTrackView extends TrackView {
 		/**
 		 * Refreshes the column visibility checkboxes.
 		 */
-		protected void refreshCheckboxes() {
+		private void refreshCheckboxes() {
 			if (!haveGUI)
 				createGUI();
 			refreshButtonPanel();
@@ -2803,14 +2803,14 @@ public class TableTrackView extends TrackView {
 			refreshGUI();
 		}
 
-		protected void setPortPosition() {
+		private void setPortPosition() {
 			JViewport port = columnsScroller.getViewport();
 			Dimension dim = port.getViewSize();
 			int offset = port.getExtentSize().height;
 			port.setViewPosition(new Point(0, dim.height - offset));
 		}
 
-		protected void rebuild(TTrack track) {
+		private void rebuild(TTrack track) {
 			FontSizer.setFonts(this);
 			this.track = track;
 			setResizable(true);

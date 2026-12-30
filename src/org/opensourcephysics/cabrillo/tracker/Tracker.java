@@ -256,7 +256,7 @@ public class Tracker {
 	static Set<String> defaultConfig;
 	
 	private static String[] mainArgs;
-	protected static JFrame splash;
+	private static JFrame splash;
 	
 	private static Icon trackerLogoIcon;
 	private static JProgressBar progressBar;
@@ -520,7 +520,10 @@ public class Tracker {
 
 	private static boolean trackerInitialized;
 
-	protected TFrame frame;
+	/**
+	 * 
+	 */
+	private TFrame frame;
 
 	private boolean headless;
 
@@ -1466,7 +1469,7 @@ public class Tracker {
 			aboutXuggleAction.setEnabled(!OSPRuntime.isJS && MovieFactory.ENGINE_XUGGLE.equals(engine));
 	}
 
-	protected static void showAboutOnlineRuntime() {
+	private static void showAboutOnlineRuntime() {
 		String swingJSVersion = OSPRuntime.getSwingJSVersion();
 		String message = "Tracker Online\nVideo engine: JavaScript / HTML5\nSwingJS: " + swingJSVersion //$NON-NLS-1$
 				+ "\nBrowser: " + OSPRuntime.getUserAgent().replace(") ", ")\n"); //$NON-NLS-1$
@@ -2931,8 +2934,8 @@ public class Tracker {
 
 	// BH ? Allow in SwingJS?
 
-	static protected Collection<String> dataFunctionControlStrings = new HashSet<String>();
-	static protected Map<String, ArrayList<XMLControl>> dataFunctionControls = new TreeMap<String, ArrayList<XMLControl>>();
+	static private Collection<String> dataFunctionControlStrings = new HashSet<String>();
+	static private Map<String, ArrayList<XMLControl>> dataFunctionControls = new TreeMap<String, ArrayList<XMLControl>>();
 
 	public static boolean haveDataFunctions() {
 		return (!allowDataFunctionControls ? false

@@ -102,7 +102,7 @@ public class TTrackBar extends JToolBar implements Disposable, PropertyChangeLis
 	protected TButton selectButton;
 	protected JLabel emptyLabel = new JLabel();
 	protected JPopupMenu selectPopup;
-	protected TFrame frame;
+	private TFrame frame;
 	private Integer panelID;
 
 	/**
@@ -657,7 +657,7 @@ public class TTrackBar extends JToolBar implements Disposable, PropertyChangeLis
 		super.paint(g);
 	}
 
-	protected void updateSize(JComponent jc) {
+	private void updateSize(JComponent jc) {
 		int w = jc.getPreferredSize().width;
 		jc.setMaximumSize(null);
 		jc.setPreferredSize(null);
@@ -759,9 +759,9 @@ public class TTrackBar extends JToolBar implements Disposable, PropertyChangeLis
 		return (frame == null ? null : frame.getTrackerPanelForID(panelID));
 	}
 
-	protected static TPoint getSelectedPoint(TrackerPanel panel) {
+	private static TPoint getSelectedPoint(TrackerPanel panel) {
 		TPoint p = panel.getSelectedPoint();
-		return (Crosshair.isControl(p) ? Crosshair.getMarkedPoint(p) : p);
+		return (p instanceof Crosshair.Control ? Crosshair.getMarkedPoint(p) : p);
 	}
 
 	@Override
@@ -776,7 +776,7 @@ public class TTrackBar extends JToolBar implements Disposable, PropertyChangeLis
 
 	class Compact {
 
-		protected NumberFieldPanel trackNumberEditor, pointNumberEditor;
+		private NumberFieldPanel trackNumberEditor, pointNumberEditor;
 
 		protected TButton trackNumberEditorButton, pointNumberEditorButton;
 		private String stepLabelSpacer = "        ";
@@ -801,7 +801,7 @@ public class TTrackBar extends JToolBar implements Disposable, PropertyChangeLis
 //			pointNumberEditorButton.setSelected(true);
 		}
 
-		protected void setPanel(TrackerPanel trackerPanel) {
+		private void setPanel(TrackerPanel trackerPanel) {
 			panel = trackerPanel;
 			NumberFieldPanel[] nf = new NumberFieldPanel[2];
 			trackerPanel.getNumberFieldPanels(nf);
@@ -1135,7 +1135,7 @@ public class TTrackBar extends JToolBar implements Disposable, PropertyChangeLis
 				refresher.run();
 		}
 
-		protected void refreshNumberEditor(NumberFieldPanel editor) {
+		private void refreshNumberEditor(NumberFieldPanel editor) {
 			TrackerPanel panel = (trackNumberEditorButton == null ? null : panel());
 			if (editor == null || panel == null)
 				return;
