@@ -2614,12 +2614,12 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 						// refreshGUI a second time before positioning
 						clearTextPaneSize(); // forces GUI to lay out and measure text
 						refreshGUIAsync();
-						// place near top right corner of frame
+						// place at bottom right corner of frame
 						Dimension screen = Toolkit.getDefaultToolkit().getScreenSize();
 						Point frameLoc = frame.getLocationOnScreen();
-						int w = wizard.getWidth() + 8;
+						int w = wizard.getWidth() + 4;
 						int x = Math.min(screen.width - w, frameLoc.x + frame.getWidth() - w);
-						int y = frameLoc.y + 90;
+						int y = frameLoc.y + frame.getHeight() - wizard.getHeight() - 4;
 						setLocation(x, y);
 						isPositioned = true;
 						setVisible(vis);
