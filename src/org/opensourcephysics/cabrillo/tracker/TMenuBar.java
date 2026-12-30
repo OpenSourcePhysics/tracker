@@ -1990,7 +1990,8 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 				TableTrackView view = dataViews.get(key);
 				view.refreshCopyDataMenu(edit_copyDataMenu);
 				String text = edit_copyDataMenu.getText();
-				edit_copyDataMenu.setText(text + " (" + key + ")"); //$NON-NLS-1$ //$NON-NLS-2$
+				edit_copyDataMenu.setText(text + " (" 
+				+ TrackerRes.getString("TMenuBar.Menu.Window") +" "+ key + ")"); //$NON-NLS-1$ //$NON-NLS-2$
 			} else {
 				edit_copyDataMenu.setText(TrackerRes.getString("TableTrackView.Action.CopyData")); //$NON-NLS-1$
 				for (int key : dataViews.keySet()) {
@@ -1998,7 +1999,8 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 					JMenu menu = new JMenu();
 					edit_copyDataMenu.add(view.refreshCopyDataMenu(menu));
 					String text = menu.getText();
-					menu.setText(text + " (" + key + ")"); //$NON-NLS-1$ //$NON-NLS-2$
+					menu.setText(text + " (" 
+							+ TrackerRes.getString("TMenuBar.Menu.Window") +" "+ key + ")"); //$NON-NLS-1$ //$NON-NLS-2$
 				}
 			}
 			FontSizer.setMenuFonts(edit_copyDataMenu);
@@ -2139,7 +2141,8 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 						TableTrackView view = dataViews.get(key);
 						view.refreshCopyDataMenu(edit_copyDataMenu);
 						String text = edit_copyDataMenu.getText();
-						edit_copyDataMenu.setText(text + " (" + key + ")"); //$NON-NLS-1$ //$NON-NLS-2$
+						edit_copyDataMenu.setText(text + " (" 
+								+ TrackerRes.getString("TMenuBar.Menu.Window") +" "+ key + ")"); //$NON-NLS-1$ //$NON-NLS-2$
 					}
 				}
 				if (copyImageEnabled) { // $NON-NLS-1$
