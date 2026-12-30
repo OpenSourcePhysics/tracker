@@ -374,10 +374,8 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 					TrackerRes.getString("AutoTracker.Dialog.OutOfBounds.Title"), //$NON-NLS-1$
 					JOptionPane.WARNING_MESSAGE, (ev) -> {
 					});
-
 			return false;
 		}
-
 		searchCenter.setLocation(x, y);
 		searchCorner.setLocation(x + defaultSearchSize[0], y + defaultSearchSize[1]);
 		KeyFrameData keyFrameData = new KeyFrameData(p, mask, target);
@@ -386,8 +384,6 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		refreshSearchRect();
 		refreshKeyFrame(keyFrameData, true);
 		getWizard().setVisible(true);
-//    getWizard().refreshGUI();
-//    search(false, false); // don't skip this frame and don't keep stepping
 		if (wizard.oneDCheckbox.isSelected()) {
 			moveOriginToFirstKeyFrame();
 		}
@@ -486,9 +482,11 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		TrackerPanel trackerPanel = frame.getTrackerPanelForID(panelID);
 		
 		if (!wizard.fastCheckbox.isSelected()
-				&& trackerPanel.isAutoRefresh()) try {
-			Thread.sleep(msTimeDelay);
-		} catch (InterruptedException e) { 
+				&& trackerPanel.isAutoRefresh()) {
+			try {
+				Thread.sleep(msTimeDelay);
+			} catch (InterruptedException e) { 
+			}
 		}
 		trackerPanel.setSelectedTrack(track);
 		int n = trackerPanel.getFrameNumber();

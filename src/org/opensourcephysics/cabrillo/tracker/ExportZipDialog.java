@@ -202,20 +202,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 				listener = new PropertyChangeListener() {
 					@Override
 					public void propertyChange(PropertyChangeEvent e) {
-						videoTarget = null; // set videoTarget to null if video_cancelled
-						exporter.removePropertyChangeListener(ExportVideoDialog.PROPERTY_EXPORTVIDEO_VIDEOSAVED,
-								listener); // $NON-NLS-1$
-						exporter.removePropertyChangeListener(ExportVideoDialog.PROPERTY_EXPORTVIDEO_VIDEOCANCELED,
-								listener); // $NON-NLS-1$
-						if (e.getPropertyName().equals(ExportVideoDialog.PROPERTY_EXPORTVIDEO_VIDEOSAVED)) { // $NON-NLS-1$
-							// videoPath is new value from event (different from original path for image
-							// videos)
-							videoTarget = e.getNewValue().toString();
-							finalizeExport();
-							nextExport(job);
-						} else {
-							exportCanceled();
-						}
+						doPropertyChanged(e);
 					}
 				};
 				exporter.addPropertyChangeListener(ExportVideoDialog.PROPERTY_EXPORTVIDEO_VIDEOSAVED, listener); // $NON-NLS-1$
@@ -251,6 +238,23 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 			finalizeExport();
 			nextExport(job);
 
+		}
+
+		protected void doPropertyChanged(PropertyChangeEvent e) {
+			videoTarget = null; // set videoTarget to null if video_cancelled
+			exporter.removePropertyChangeListener(ExportVideoDialog.PROPERTY_EXPORTVIDEO_VIDEOSAVED,
+					listener); // $NON-NLS-1$
+			exporter.removePropertyChangeListener(ExportVideoDialog.PROPERTY_EXPORTVIDEO_VIDEOCANCELED,
+					listener); // $NON-NLS-1$
+			if (e.getPropertyName().equals(ExportVideoDialog.PROPERTY_EXPORTVIDEO_VIDEOSAVED)) { // $NON-NLS-1$
+				// videoPath is new value from event (different from original path for image
+				// videos)
+				videoTarget = e.getNewValue().toString();
+				finalizeExport();
+				nextExport(job);
+			} else {
+				exportCanceled();
+			}
 		}
 
 		protected void finalizeExport() {
@@ -1353,9 +1357,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 		authorField.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				refreshMetadataGUI();
-				frame.getTrackerPanelForID(panelID).author = authorField.getText().trim();
-				authorField.requestFocusInWindow();
+				doAuthorAction();
 			}
 		});
 		JToolBar authorbar = new JToolBar();
@@ -1545,6 +1547,12 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 		supportFilesPanel.addMouseListener(openCloseListener);
 		advancedPanel.addMouseListener(openCloseListener);
 
+	}
+
+	protected void doAuthorAction() {
+		refreshMetadataGUI();
+		frame.getTrackerPanelForID(panelID).author = authorField.getText().trim();
+		authorField.requestFocusInWindow();
 	}
 
 	/**
@@ -2997,17 +3005,7 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 
 			@Override
 			public void focusLost(FocusEvent e) {
-				EntryField field = (EntryField) e.getSource();
-				boolean fire = field.getBackground() == Color.yellow;
-				if (field.getDefaultText() != null && "".equals(field.getText())) { //$NON-NLS-1$
-					field.setText(field.getDefaultText());
-					field.setForeground(field.getEmptyForeground());
-				} else {
-					field.setForeground(defaultForeground);
-				}
-				field.setBackground(Color.white);
-				if (fire)
-					field.fireActionPerformed();
+				doFieldFocusLost((EntryField) e.getSource());
 			}
 		};
 
@@ -3020,6 +3018,18 @@ public class ExportZipDialog extends JDialog implements PropertyChangeListener {
 			}
 		};
 
+		protected static void doFieldFocusLost(EntryField field) {
+			boolean fire = field.getBackground() == Color.yellow;
+			if (field.getDefaultText() != null && "".equals(field.getText())) { //$NON-NLS-1$
+				field.setText(field.getDefaultText());
+				field.setForeground(field.getEmptyForeground());
+			} else {
+				field.setForeground(defaultForeground);
+			}
+			field.setBackground(Color.white);
+			if (fire)
+				field.fireActionPerformed();
+		}
 	}
 
 	/**

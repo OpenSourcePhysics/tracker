@@ -236,9 +236,9 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 		return panelID;
 	}
 	
-	protected int maximizedView = TView.VIEW_UNSET;
+	private int maximizedView = TView.VIEW_UNSET;
 	private double defaultImageBorder;
-	protected String description = ""; //$NON-NLS-1$
+	private String description = ""; //$NON-NLS-1$
 	protected TPoint selectedPoint;
 	protected Step selectedStep;
 	protected Integer selectingPanelID;
@@ -2652,9 +2652,7 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 				setMessage(""); //$NON-NLS-1$
 		} else if (iad instanceof Crosshair.Control) {
 			setMouseCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-			// display the crosshair message
-			String msg = Crosshair.getMessage(iad);
-			setMessage(Tracker.showHints? msg: "");
+			setMessage(Tracker.showHints? Crosshair.getMessage(iad): "");
 		} else if (iad instanceof Nudger) {
 			setMouseCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 			setMessage(Tracker.showHints? TrackerRes.getString("Nudger.Tooltip"): "");
@@ -3417,7 +3415,7 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 			if (ia != null) return ia;
 		}
 		ia = super.getInteractive();
-		if (Crosshair.isOn(ia))
+		if (ia instanceof Crosshair.Control && Crosshair.isOn(ia))
 				return ia;
 		if (track != null) {
 			Interactive o = null;
