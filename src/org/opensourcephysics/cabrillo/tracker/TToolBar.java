@@ -1715,22 +1715,8 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
   	return n-1;
 	}
 	
-
-
-//	@Override
-//	public void addNotify() {
-//		super.addNotify();
-//		if (OSPRuntime.isJS)
-//			AIPatch.installWindowDrag(frame, this);
-//	}
-
 	private void rebuild(int overflow) {
 		
-//		boolean prev = noButtonIcons;
-//		noButtonIcons = frame.getSize().width < small;
-//		if (prev != noButtonIcons) {
-//			panel().getPlayer().refresh();
-//		}
 		if (OSPRuntime.isMobile()) {
 			if (mobile == null)
 				mobile = new Mobile();

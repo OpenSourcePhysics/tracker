@@ -67,7 +67,6 @@ public class TMouseHandler implements InteractiveMouseHandler {
 	Point frameLoc = new Point(); // starting position of frame for frame drag
 	Dimension frameDim = new Dimension(); // starting size of frame for frame resize
 	Crosshair crosshair;
-	boolean markedByCrosshair;
 	boolean ignoreMouseEvent;
 
 	static {
@@ -109,14 +108,10 @@ public class TMouseHandler implements InteractiveMouseHandler {
 			return;
 		}
 
-		KeyboardFocusManager focuser = KeyboardFocusManager.getCurrentKeyboardFocusManager();
-		Component focusOwner = focuser.getFocusOwner();
-		// BH! Do we always have to do this?
-
 		AutoTracker autoTracker = trackerPanel.getAutoTracker(false);
 		if (autoTracker != null && autoTracker.getTrack() == null)
 			autoTracker.setTrack(trackerPanel.getSelectedTrack());
-		crosshair = null; 
+//		crosshair = null; 
 		switch (trackerPanel.getMouseAction()) {
 
 		// request focus and identify TPoints when moving mouse
@@ -124,9 +119,7 @@ public class TMouseHandler implements InteractiveMouseHandler {
 			selectedTrack = trackerPanel.getSelectedTrack();
 			frameNumber = trackerPanel.getFrameNumber();
 			iad = trackerPanel.getInteractive();
-			if (iad instanceof Crosshair.Control) {
-				crosshair = ((Crosshair.Control)iad).getTarget();
-			}
+			crosshair = Crosshair.getCrosshair(iad);
 			
 			// to display hints, call setCursorForMarking even if crosshair is marking
 			marking = trackerPanel.setCursorForMarking(e.isShiftDown(), e);
@@ -180,11 +173,10 @@ public class TMouseHandler implements InteractiveMouseHandler {
 			selectedTrack = trackerPanel.getSelectedTrack();
 			frameNumber = trackerPanel.getFrameNumber();
 			iad = trackerPanel.getInteractive();
-			if (iad instanceof Crosshair.Control) {
-				crosshair = ((Crosshair.Control)iad).getTarget();
-				if (crosshair != null && crosshair.nudging) return;
-			}
-
+			crosshair = Crosshair.getCrosshair(iad);
+			if (crosshair != null && crosshair.isNudging())
+				return;
+			
 			// to display hints, call setCursorForMarking even if crosshair is marking
 			marking = trackerPanel.setCursorForMarking(e.isShiftDown(), e);
 			
@@ -202,36 +194,7 @@ public class TMouseHandler implements InteractiveMouseHandler {
 				return;
 			}
 			clearInteractive(trackerPanel, e);
-			isDraggingFrame = false;
-			isResizingFrame = false;
-			if (crosshair == null && !marking && !SwingUtilities.isRightMouseButton(e)
-					&& !SwingUtilities.isMiddleMouseButton(e)
-					&& !Tracker.isZoomInCursor(trackerPanel.getCursor())
-					&& !Tracker.isZoomOutCursor(trackerPanel.getCursor())
-					&& !trackerPanel.isPointOnImage(e.getPoint(), false)) {
-				Window frame = trackerPanel.getTFrame();
-				if (frame == null) {
-					frame = SwingUtilities.getWindowAncestor(trackerPanel);
-				}
-				if (frame != null) {
-					Point startMouse = e.getLocationOnScreen();
-					if (startMouse != null) {
-						Point ptInFrame = SwingUtilities.convertPoint(trackerPanel, e.getPoint(), frame);
-						int cornerSize = 20;
-						if (ptInFrame.x >= frame.getWidth() - cornerSize && ptInFrame.y >= frame.getHeight() - cornerSize) {
-							mouseLoc.setLocation(startMouse);
-							frameDim.setSize(frame.getSize());
-							isResizingFrame = true;
-							trackerPanel.setMouseCursor(Cursor.getPredefinedCursor(Cursor.SE_RESIZE_CURSOR));
-						} else {
-							mouseLoc.setLocation(startMouse);
-							frameLoc.setLocation(frame.getLocation());
-							isDraggingFrame = true;
-							trackerPanel.setMouseCursor(Tracker.grabCursor);
-						}
-					}
-				}
-			}
+			checkFrameDragResize(trackerPanel, e);
 			return;
 		case InteractivePanel.MOUSE_DRAGGED:
 			if (ignoreMouseEvent) {
@@ -279,104 +242,157 @@ public class TMouseHandler implements InteractiveMouseHandler {
 			selectedPoint = trackerPanel.getSelectedPoint();
 			TTrack track = trackerPanel.getSelectedTrack();
 			if (selectedPoint != null) {
-				int dx = 0, dy = 0;
 				if (track != null 
 						&& track.isLocked() 
 						&& !track.isDependent()) {
 					OSPRuntime.beep("TMouseHandler track " + track + " is locked");
 					return;
 				}
-				if (!markedByCrosshair) {
-					// move p to current mouse location
-					selectedPoint.setAdjusting(true, e);
-					Point scrPt = selectedPoint.getScreenPosition(trackerPanel);
-					dx = e.getX() - scrPt.x;
-					dy = e.getY() - scrPt.y;
-					selectedPoint.setScreenPosition(e.getX(), e.getY(), trackerPanel, e);
-					selectedPoint.showCoordinates(trackerPanel);
-					// move other TPoints associated with selectedSteps by same amount
-					trackerPanel.selectedSteps.setChanged(true);
-					for (Step step : new java.util.ArrayList<Step>(trackerPanel.selectedSteps)) {
-						if (step == null || step.points == null || step.points.length == 0 || step.points[0] == null)
-							continue;
-						selectedPoint = step.points[0];
-						if (selectedPoint == trackerPanel.getSelectedPoint())
-							continue;
-						selectedPoint.setAdjusting(true, e);
-						scrPt = selectedPoint.getScreenPosition(trackerPanel);
-						selectedPoint.setScreenPosition(scrPt.x + dx, scrPt.y + dy, trackerPanel, e);
-					}
+				// drag selected point unless Crosshair says otherwise
+				if (crosshair == null || !crosshair.noDragging) {
+					moveSelectedPoint(e, trackerPanel);
 				}
 			} else if (!Tracker.isZoomInCursor(trackerPanel.getCursor())
 					&& !Tracker.isZoomOutCursor(trackerPanel.getCursor())) {
-				Rectangle rect = trackerPanel.scrollPane.getViewport().getViewRect();
-				trackerPanel.scrollPane.getViewport().getView().getSize(dim);
-				int dx = mousePtRelativeToViewRect.x - e.getPoint().x + rect.x;
-				int dy = mousePtRelativeToViewRect.y - e.getPoint().y + rect.y;
-				int x = Math.max(0, viewLoc.x + dx);
-				x = Math.min(x, dim.width - rect.width);
-				int y = Math.max(0, viewLoc.y + dy);
-				y = Math.min(y, dim.height - rect.height);
-				if (x != rect.x || y != rect.y) {
-					trackerPanel.setMouseCursor(Tracker.grabCursor);
-					rect.x = x;
-					rect.y = y;
-					trackerPanel.scrollRectToVisible(rect);
-				} else {
-					viewLoc.setLocation(rect.getLocation());
-					mousePtRelativeToViewRect.setLocation(e.getPoint().x - rect.x, e.getPoint().y - rect.y);
-				}
+				processMouseAction(trackerPanel, e.getX(), e.getY());
 			}
 			if (trackerPanel.getSelectedStep() == null)
 				TFrame.repaintT(trackerPanel);
 			break;
 		case InteractivePanel.MOUSE_RELEASED:
-			markedByCrosshair = false;
-			if (isResizingFrame) {
-				isResizingFrame = false;
-				trackerPanel.setMouseCursor(Cursor.getDefaultCursor());
-				trackerPanel.requestFocusInWindow();
-				GUIUtils.setupResizer(trackerPanel.getTFrame());
-				break;
-			}
-			if (isDraggingFrame) {
-				isDraggingFrame = false;
-				trackerPanel.setMouseCursor(Cursor.getDefaultCursor());
-				trackerPanel.requestFocusInWindow();
-				break;
-			}
-			// snap vectors and/or autoAdvance when releasing mouse
-			Cursor c = trackerPanel.getCursor();
-			if (!Tracker.isZoomInCursor(c) && !Tracker.isZoomOutCursor(c)) {
-				trackerPanel.setMouseCursor(Cursor.getDefaultCursor());
-			}
-			trackerPanel.requestFocusInWindow();
-			selectedPoint = trackerPanel.getSelectedPoint();
-			if (selectedPoint != null) {
-				selectedPoint.setAdjusting(false, e);
-				if (selectedPoint instanceof VectorStep.Handle) {
-					((VectorStep.Handle) selectedPoint).snap(trackerPanel);
-				}
-			}
-			for (Step step : new java.util.ArrayList<Step>(trackerPanel.selectedSteps)) {
-				if (step != null && step.points != null && step.points.length > 0
-						&& step.points[0] != null && step.points[0] != selectedPoint
-						&& step.points[0].isAdjusting())
-					step.points[0].setAdjusting(false, e);
-			}
-			// if autoAdvance, advance to next frame after step creation
-			if (stepCreated && selectedTrack != null && selectedTrack.isAutoAdvance()) {
-				trackerPanel.getPlayer().step();
-				trackerPanel.hideMouseBox();
-				stepCreated = false;
-			}
-			autoTracked = false;
+			processMouseReleased(trackerPanel, e);
+			crosshair = null;
 			break;
 		case InteractivePanel.MOUSE_ENTERED:
 			// request focus from owners other than text fields
+			KeyboardFocusManager focuser = KeyboardFocusManager.getCurrentKeyboardFocusManager();
+			Component focusOwner = focuser.getFocusOwner();
 			if (focusOwner != null && !(focusOwner instanceof JTextComponent)) {
 				trackerPanel.requestFocusInWindow();
 			}
+		}
+	}
+
+	private void processMouseReleased(TrackerPanel trackerPanel, MouseEvent e) {
+		if (isResizingFrame) {
+			isResizingFrame = false;
+			trackerPanel.setMouseCursor(Cursor.getDefaultCursor());
+			trackerPanel.requestFocusInWindow();
+			GUIUtils.setupResizer(trackerPanel.getTFrame());
+			return;
+		}
+		if (isDraggingFrame) {
+			isDraggingFrame = false;
+			trackerPanel.setMouseCursor(Cursor.getDefaultCursor());
+			trackerPanel.requestFocusInWindow();
+			return;
+		}
+		// snap vectors and/or autoAdvance when releasing mouse
+		Cursor c = trackerPanel.getCursor();
+		if (!Tracker.isZoomInCursor(c) && !Tracker.isZoomOutCursor(c)) {
+			trackerPanel.setMouseCursor(Cursor.getDefaultCursor());
+		}
+		trackerPanel.requestFocusInWindow();
+		selectedPoint = trackerPanel.getSelectedPoint();
+		if (selectedPoint != null) {
+			selectedPoint.setAdjusting(false, e);
+			if (selectedPoint instanceof VectorStep.Handle) {
+				((VectorStep.Handle) selectedPoint).snap(trackerPanel);
+			}
+		}
+		for (Step step : new java.util.ArrayList<Step>(trackerPanel.selectedSteps)) {
+			if (step != null && step.points != null && step.points.length > 0
+					&& step.points[0] != null && step.points[0] != selectedPoint
+					&& step.points[0].isAdjusting())
+				step.points[0].setAdjusting(false, e);
+		}
+		// if autoAdvance, advance to next frame after step creation
+		if (stepCreated && selectedTrack != null && selectedTrack.isAutoAdvance()) {
+			trackerPanel.getPlayer().step();
+			trackerPanel.hideMouseBox();
+			stepCreated = false;
+		}
+		autoTracked = false;
+	}
+
+	private void processMouseAction(TrackerPanel trackerPanel, int ex, int ey) {
+		Rectangle rect = trackerPanel.scrollPane.getViewport().getViewRect();
+		trackerPanel.scrollPane.getViewport().getView().getSize(dim);
+		int dx = mousePtRelativeToViewRect.x - ex + rect.x;
+		int dy = mousePtRelativeToViewRect.y - ey + rect.y;
+		int x = Math.max(0, viewLoc.x + dx);
+		x = Math.min(x, dim.width - rect.width);
+		int y = Math.max(0, viewLoc.y + dy);
+		y = Math.min(y, dim.height - rect.height);
+		if (x != rect.x || y != rect.y) {
+			trackerPanel.setMouseCursor(Tracker.grabCursor);
+			rect.x = x;
+			rect.y = y;
+			trackerPanel.scrollRectToVisible(rect);
+		} else {
+			viewLoc.setLocation(rect.getLocation());
+			mousePtRelativeToViewRect.setLocation(ex - rect.x, ey - rect.y);
+		}
+	}
+
+	private void moveSelectedPoint(MouseEvent e, TrackerPanel trackerPanel) {
+		// move p to current mouse location
+		selectedPoint.setAdjusting(true, e);
+		Point scrPt = selectedPoint.getScreenPosition(trackerPanel);
+		int dx = e.getX() - scrPt.x;
+		int dy = e.getY() - scrPt.y;
+		selectedPoint.setScreenPosition(e.getX(), e.getY(), trackerPanel, e);
+		selectedPoint.showCoordinates(trackerPanel);
+		// move other TPoints associated with selectedSteps by same amount
+		trackerPanel.selectedSteps.setChanged(true);
+		for (Step step : new java.util.ArrayList<Step>(trackerPanel.selectedSteps)) {
+			if (step == null || step.points == null || step.points.length == 0 || step.points[0] == null)
+				continue;
+			selectedPoint = step.points[0];
+			if (selectedPoint == trackerPanel.getSelectedPoint())
+				continue;
+			selectedPoint.setAdjusting(true, e);
+			scrPt = selectedPoint.getScreenPosition(trackerPanel);
+			selectedPoint.setScreenPosition(scrPt.x + dx, scrPt.y + dy, trackerPanel, e);
+		}
+	}
+
+	private void checkFrameDragResize(TrackerPanel trackerPanel, MouseEvent e) {
+		isDraggingFrame = false;
+		isResizingFrame = false;
+		// don't do this if we can't get a location on the screen
+		// don't do this if marking or using the crosshair
+		if (crosshair != null || marking)
+			return;
+		Point startMouse = e.getLocationOnScreen();
+		if (startMouse == null)
+			return;
+		Window frame = trackerPanel.getTFrame();
+		// don't do this if we can't get a frame (unliely; impossible?)
+		if (frame == null || (frame = SwingUtilities.getWindowAncestor(trackerPanel)) == null)
+			return;
+		// don't do this if middle or right buttons are presed
+		if (SwingUtilities.isRightMouseButton(e) || SwingUtilities.isMiddleMouseButton(e))
+			return;
+		// don't do this if the cursor is zoom in/out
+		Cursor c = trackerPanel.getCursor();
+		if (Tracker.isZoomInCursor(c) || Tracker.isZoomOutCursor(c))
+			return;
+		// don't do this if the point is on an image	
+		if (trackerPanel.isPointOnVideoImage(e.getX(), e.getY()))
+			return;
+		Point ptInFrame = SwingUtilities.convertPoint(trackerPanel, e.getPoint(), frame);
+		int cornerSize = 20;
+		if (ptInFrame.x >= frame.getWidth() - cornerSize && ptInFrame.y >= frame.getHeight() - cornerSize) {
+			mouseLoc.setLocation(startMouse);
+			frameDim.setSize(frame.getSize());
+			isResizingFrame = true;
+			trackerPanel.setMouseCursor(Cursor.getPredefinedCursor(Cursor.SE_RESIZE_CURSOR));
+		} else {
+			mouseLoc.setLocation(startMouse);
+			frameLoc.setLocation(frame.getLocation());
+			isDraggingFrame = true;
+			trackerPanel.setMouseCursor(Tracker.grabCursor);
 		}
 	}
 
@@ -503,7 +519,6 @@ public class TMouseHandler implements InteractiveMouseHandler {
 	private void markPoint(TrackerPanel trackerPanel, MouseEvent e, AutoTracker autoTracker) {
 		double xx = trackerPanel.getMouseX();
 		double yy = trackerPanel.getMouseY();
-		markedByCrosshair = OSPRuntime.isJS && iad instanceof Crosshair.Control;
 		iad = null;
 		boolean autotrackEneabled = trackerPanel.isEnabled("track.autotrack");
 		boolean autotrackTrigger = autotrackEneabled

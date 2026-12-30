@@ -24,17 +24,16 @@ import org.opensourcephysics.controls.XMLTreePanel;
 import org.opensourcephysics.display.OSPRuntime;
 import javajs.async.AsyncFileChooser;
 
-
 public class RenumberTRK {
-	
+
 	XMLTreePanel treePanel;
 	String filePath;
-	
+
 	public static void main(String[] args) {
 		RenumberTRK app = new RenumberTRK();
 		app.open();
 	}
-	
+
 	/**
 	 * Inspects the drawing frame by using an xml document tree.
 	 */
@@ -63,8 +62,7 @@ public class RenumberTRK {
 			frame.setContentPane(panel);
 			frame.setSize(new Dimension(800, 800));
 			frame.setVisible(true);
-		}
-		else {
+		} else {
 			treePanel.getControl().readXML(xml.toXML());
 			treePanel.refresh();
 		}
@@ -73,13 +71,13 @@ public class RenumberTRK {
 
 	/**
 	 * Opens trk file.
-	 */  
+	 */
 	public void open() {
 		AsyncFileChooser chooser = OSPRuntime.getChooser();
 		if (chooser == null) {
 			return;
 		}
-		String chooserPath = (String)OSPRuntime.getPreference("file_chooser_directory");
+		String chooserPath = (String) OSPRuntime.getPreference("file_chooser_directory");
 		if (chooserPath != null) {
 			chooser.setCurrentDirectory(new File(chooserPath));
 		}
@@ -93,110 +91,118 @@ public class RenumberTRK {
 				OSPRuntime.setPreference("file_chooser_directory", file.getParent());
 				OSPRuntime.savePreferences();
 				String path = file.getAbsolutePath();
-				
+
 				// check for trk file
 				if (path.toLowerCase().endsWith(".trk")) {
 					filePath = file.getAbsolutePath();
 					inspectXML(filePath);
 				}
-			}			
+			}
 		};
-		chooser.showOpenDialog(null, ok, () -> {});
+		chooser.showOpenDialog(null, ok, () -> {
+		});
 	}
 
 	class MyXMLTreePanel extends XMLTreePanel {
-	  public MyXMLTreePanel(XMLControl control) {
-	    super(control);
-	  }
-	  
-	  @Override
-	  protected void createGUI() {
-	  	super.createGUI();
-	  	
-	  	// replace popup
-	    popup = new JPopupMenu();
-	    JMenuItem item = new JMenuItem("Renumber");
-	    popup.add(item);
-	    item.addActionListener(new ActionListener() {
-	      @Override
-	      public void actionPerformed(ActionEvent e) {
-	        XMLTreeNode node = (XMLTreeNode) tree.getLastSelectedPathComponent();
-	        XMLProperty prop = node.getProperty();
-	        // get xml
-	        String xml = prop.toString();
-	        String controlXML = getControl().toXML();
-	        int insertAt = controlXML.indexOf(xml);
-	        if (insertAt == -1)
-	        	return;
-	        String pre = controlXML.substring(0, insertAt);
-	        String post = controlXML.substring(insertAt + xml.length());
-	        int k = getShift();
-	        if (k == 0)
-	        	return;
-	        // go through entire array and change numbering
-	        StringBuffer buf = new StringBuffer();
-	        String toMatch = "property name=\"[";
-	        int n = xml.indexOf(toMatch);
-	        while (n > -1) {
-	        	buf.append(xml.substring(0, n + toMatch.length()));
-	        	xml = xml.substring(n + toMatch.length());
-	        	n = xml.indexOf("]");
-		        int i = Integer.parseInt(xml.substring(0, n));
-		        buf.append(String.valueOf(i + k));
-		        xml = xml.substring(n);
-		        n = xml.indexOf(toMatch);	        	
-	        }
-	        buf.append(xml);
-	        xml = buf.toString();
-	        controlXML = pre + xml + post;
-	        getControl().readXML(controlXML);
-	        TreePath treePath = tree.getSelectionPath();
+		public MyXMLTreePanel(XMLControl control) {
+			super(control);
+		}
 
-	        refresh(treePath);	        
-	      }
-	    });
+		@Override
+		protected void createGUI() {
+			super.createGUI();
 
-	  }
-	  
-	  int getShift() {
-      String shift = JOptionPane.showInputDialog("Shift array numbering by:");
-      if ("".equals(shift.trim()))
-      	return 0;
-      try {
-      	return Integer.parseInt(shift);
-      } catch (Exception e) {
-      	
-      }
-	  	return getShift();
-	  }
-	  
-	  public void refresh(TreePath path) {
-	  	refresh();
-	    setSelectedNode(path);
-	  }
-	  
-	  @Override
-	  protected MouseListener getMouseListener() {
-	  	return new MouseAdapter() {
-	      @Override
-	      public void mouseClicked(MouseEvent e) {
-	        if (OSPRuntime.isPopupTrigger(e)) {
-	          // select node and show popup menu
-	          TreePath path = tree.getPathForLocation(e.getX(), e.getY());
-	          if(path==null) {
-	            return;
-	          }
-	          tree.setSelectionPath(path);
-	          XMLTreeNode node = (XMLTreeNode) tree.getLastSelectedPathComponent();
-		        XMLProperty prop = node.getProperty();
-	      		if (prop.getPropertyType() == XMLProperty.TYPE_ARRAY
-	      				&& prop.getPropertyName().equals("framedata")) { //$NON-NLS-1$	      			
-	            popup.show(tree, e.getX(), e.getY()+8);	      			
-	      		}
-	        }
-	      }
-	    };	  	
-	  }	 	  
+			// replace popup
+			popup = new JPopupMenu();
+			JMenuItem item = new JMenuItem("Renumber");
+			popup.add(item);
+			item.addActionListener(new ActionListener() {
+				@Override
+				public void actionPerformed(ActionEvent e) {
+					doRenumberAction();
+				}
+			});
+
+		}
+
+		protected void doRenumberAction() {
+			XMLTreeNode node = (XMLTreeNode) tree.getLastSelectedPathComponent();
+			XMLProperty prop = node.getProperty();
+			// get xml
+			String xml = prop.toString();
+			String controlXML = getControl().toXML();
+			int insertAt = controlXML.indexOf(xml);
+			if (insertAt == -1)
+				return;
+			String pre = controlXML.substring(0, insertAt);
+			String post = controlXML.substring(insertAt + xml.length());
+			int k = getShift();
+			if (k == 0)
+				return;
+			// go through entire array and change numbering
+			StringBuffer buf = new StringBuffer();
+			String toMatch = "property name=\"[";
+			int n = xml.indexOf(toMatch);
+			while (n > -1) {
+				buf.append(xml.substring(0, n + toMatch.length()));
+				xml = xml.substring(n + toMatch.length());
+				n = xml.indexOf("]");
+				int i = Integer.parseInt(xml.substring(0, n));
+				buf.append(String.valueOf(i + k));
+				xml = xml.substring(n);
+				n = xml.indexOf(toMatch);
+			}
+			buf.append(xml);
+			xml = buf.toString();
+			controlXML = pre + xml + post;
+			getControl().readXML(controlXML);
+			TreePath treePath = tree.getSelectionPath();
+
+			refresh(treePath);
+		}
+
+		int getShift() {
+			String shift = JOptionPane.showInputDialog("Shift array numbering by:");
+			if ("".equals(shift.trim()))
+				return 0;
+			try {
+				return Integer.parseInt(shift);
+			} catch (Exception e) {
+
+			}
+			return getShift();
+		}
+
+		public void refresh(TreePath path) {
+			refresh();
+			setSelectedNode(path);
+		}
+
+		@Override
+		protected MouseListener getMouseListener() {
+			return new MouseAdapter() {
+				@Override
+				public void mouseClicked(MouseEvent e) {
+					if (OSPRuntime.isPopupTrigger(e)) {
+						doShowPopup(e.getX(), e.getY());
+					}
+				}
+			};
+		}
+
+		protected void doShowPopup(int x, int y) {
+			// select node and show popup menu
+			TreePath path = tree.getPathForLocation(x, y);
+			if (path == null) {
+				return;
+			}
+			tree.setSelectionPath(path);
+			XMLTreeNode node = (XMLTreeNode) tree.getLastSelectedPathComponent();
+			XMLProperty prop = node.getProperty();
+			if (prop.getPropertyType() == XMLProperty.TYPE_ARRAY && prop.getPropertyName().equals("framedata")) { //$NON-NLS-1$
+				popup.show(tree, x, y + 8);
+			}
+		}
 	}
-	
+
 }

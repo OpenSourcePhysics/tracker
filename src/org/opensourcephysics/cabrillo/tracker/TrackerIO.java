@@ -63,6 +63,7 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Function;
@@ -157,7 +158,7 @@ public class TrackerIO extends VideoIO {
 	protected static PropertyChangeListener ffmpegListener;
 	private static boolean loadInSeparateThread = true;
 
-	private static Set<TrackerMonitor> monitors = new HashSet<>();
+	protected static Set<TrackerMonitor> monitors = new HashSet<>();
 	protected static double defaultBadFrameTolerance = 0.2;
 	protected static boolean dataCopiedToClipboard;
 
@@ -1745,7 +1746,7 @@ public class TrackerIO extends VideoIO {
 	 * path points to the extracted HTML file. This ensures that the HTML page can
 	 * be opened on the desktop.
 	 */
-	private static void findPageViewFiles(XMLControl control, Map<String, String> pageViewFiles,
+	protected static void findPageViewFiles(XMLControl control, Map<String, String> pageViewFiles,
 			String trkPath) {
 		// extract page view filenames from control xml
 		String xml = control.toXML();
@@ -1879,7 +1880,7 @@ public class TrackerIO extends VideoIO {
 	}
 
 	/** Offers mobile users supplemental downloads without blocking project loading. */
-	private static void offerSupplementalFiles(Component parent, String archivePath, List<String> files, int index) {
+	protected static void offerSupplementalFiles(Component parent, String archivePath, List<String> files, int index) {
 		if (index >= files.size())
 			return;
 		String relativePath = files.get(index);
@@ -1903,9 +1904,9 @@ public class TrackerIO extends VideoIO {
 
 	static class AsyncLoader extends OSPAsyncWorker implements TrackerMonitor {
 
-		private final List<String> paths;
+		protected final List<String> paths;
 		private final Integer existingPanelID;
-		private final TFrame frame;
+		protected final TFrame frame;
 		private Integer panelID;
 		private final ArrayList<String> desktopFiles = new ArrayList<>();
 //		private final long t0;
@@ -1920,7 +1921,7 @@ public class TrackerIO extends VideoIO {
 		private static final int TYPE_LIBRARY_COLLECTION = 7;
 
 		private boolean panelChanged;
-		private Video video;
+		protected Video video;
 		private String rawPath;
 		private String nonURIPath;
 		private XMLControlElement control;
@@ -1929,8 +1930,8 @@ public class TrackerIO extends VideoIO {
 		private int frameCount;
 		private String name;
 		private String xmlPath, xmlPath0;
-		private Runnable whenDone;
-		private boolean fromLibrary;
+		protected Runnable whenDone;
+		protected boolean fromLibrary;
 		private boolean openedLibraryProject;
 		private Set<Integer> panelList = new HashSet<>();
 
@@ -2091,6 +2092,7 @@ public class TrackerIO extends VideoIO {
 				if (panelID == null)
 					panelID = (frame == null ? (panel = TrackerPanel.createNewPanelWithNoFrame()).getID()
 							: frame.getCleanTrackerPanel().getID());
+				System.err.println("TracerIO.AsyncLoader.setupLoader TRK panelID  " + panelID + " " + path);				
 				return true;
 			}
 
@@ -2582,7 +2584,7 @@ public class TrackerIO extends VideoIO {
 			return PROGRESS_COMPLETE;
 		}
 
-		private void finalizeVideoLoading(Video video) {
+		protected void finalizeVideoLoading(Video video) {
 			TrackerPanel trackerPanel = panel();
 			if (frame != null) {
 				Integer panelID = trackerPanel.getID();

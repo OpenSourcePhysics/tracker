@@ -999,7 +999,6 @@ public class CircleFitter extends TTrack {
 	private static class RefreshState implements StateMachine {
 
 
-		// private int delay = (/**@j2sNative 20 || */ 20);
 		protected final static int STATE_READY = 0;
 		protected final static int STATE_INIT = 1;
 		protected final static int STATE_DONE = 2;

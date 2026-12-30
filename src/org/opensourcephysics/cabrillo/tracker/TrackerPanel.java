@@ -1633,7 +1633,7 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 				boolean ignore = autoTracker != null && autoTracker.getWizard().isVisible()
 						&& (point instanceof AutoTracker.Corner || point instanceof AutoTracker.Handle
 								|| point instanceof AutoTracker.Target);
-				boolean isCrosshair = point instanceof Crosshair.Control;
+				boolean isCrosshair = (point instanceof Crosshair.Control);
 				if (!ignore && !isCrosshair)
 					setSelectedTrack(null);
 				if (isCrosshair) {
@@ -2294,15 +2294,6 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 	}
 
 	/**
-	 * Gets the most recent mouse event.
-	 *
-	 * @return the MouseEvent
-	 */
-	protected MouseEvent getMouseEvent() {
-		return mouseEvent;
-	}
-
-	/**
 	 * Gets the popup menu. Overrides DrawingPanel method.
 	 */
 	@Override
@@ -2322,7 +2313,7 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 			@Override
 			public void setVisible(boolean vis) {
 				if (!vis) {
-					zoomBox.hide();
+					getZoomBox().hide();
 				}
 				super.setVisible(vis);
 			}
@@ -2661,9 +2652,7 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 				setMessage(""); //$NON-NLS-1$
 		} else if (iad instanceof Crosshair.Control) {
 			setMouseCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-			// display the crosshair message
-			Crosshair marker = ((Crosshair.Control)iad).getTarget();
-			setMessage(Tracker.showHints? marker.getMessage(): "");
+			setMessage(Tracker.showHints? Crosshair.getMessage(iad): "");
 		} else if (iad instanceof Nudger) {
 			setMouseCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 			setMessage(Tracker.showHints? TrackerRes.getString("Nudger.Tooltip"): "");
@@ -2839,19 +2828,8 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 		}
 		if (selectedPoint != null) {
 			if (selectedPoint instanceof Crosshair.Handle) {
-				Crosshair target = ((Crosshair.Handle)selectedPoint).getTarget();
-				
-				Point p = target.getScreenPosition(this);	
-				double xt = target.getX();
-				double yt = target.getY();
-				double z = target.getZoomFactor();
-				p.setLocation(p.x + dx, p.y + dy);
-				target.setScreenPosition(p.x, p.y, this, e);
-				double diffx = target.getX() - xt;
-				double diffy = target.getY() - yt;
-				target.setLocation(xt + diffx/z, yt + diffy/z);
-			}
-			else {
+				Crosshair.handle(selectedPoint, e, dx, dy);
+			} else {
 				Point p = selectedPoint.getScreenPosition(this);
 				p.setLocation(p.x + dx, p.y + dy);
 				selectedPoint.setScreenPosition(p.x, p.y, this, e);
@@ -3437,11 +3415,8 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 			if (ia != null) return ia;
 		}
 		ia = super.getInteractive();
-		if (ia instanceof Crosshair.Control) {
-			Crosshair.Control c = (Crosshair.Control)ia;
-			if (c.getTarget().isOn())
+		if (ia instanceof Crosshair.Control && Crosshair.isOn(ia))
 				return ia;
-		}
 		if (track != null) {
 			Interactive o = null;
 			// check selected track first unless it's a calibration tool
@@ -3635,14 +3610,10 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 	/**
 	 * Gets the screen bounds of the current video image on this panel.
 	 * 
-	 * @param videoOnly true to require visible video
 	 * @return the bounding rectangle in panel coordinates, or null if no video is visible
 	 */
-	public Rectangle getImageBounds(boolean videoOnly) {
+	public Rectangle getImageBounds() {
 		try {
-			if (videoOnly && (getVideo() == null || !getVideo().isVisible())) {
-				return null;
-			}
 			double w = getImageWidth();
 			double h = getImageHeight();
 			if (w <= 0 || h <= 0) {
@@ -3664,29 +3635,16 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 	}
 
 	/**
-	 * Determines whether a point is directly on the visible video image.
-	 * 
-	 * @param p the point in panel coordinates
-	 * @return true if the point is on the visible image
-	 */
-	public boolean isPointOnImage(Point p, boolean videoOnly) {
-		return p != null && isPointOnImage(p.x, p.y, videoOnly);
-	}
-
-	/**
 	 * Determines whether the specified panel coordinates are directly on the visible video image.
 	 * 
 	 * @param x x-coordinate in panel coordinates
 	 * @param y y-coordinate in panel coordinates
-	 * @return true if (x, y) is on the visible image
+	 * @param videoOnly true to require visible video
+	 * @return true if (x, y) on the video image
 	 */
-	public boolean isPointOnImage(int x, int y, boolean videoOnly) {
-		try {
-			Rectangle bounds = getImageBounds(videoOnly);
+	public boolean isPointOnVideoImage(int x, int y) {
+			Rectangle bounds = getImageBounds();
 			return bounds != null && bounds.contains(x, y);
-		} catch (Throwable t) {
-			return false;
-		}
 	}
 
 	/**
@@ -4022,7 +3980,7 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 	 * This inner class extends IADMouseController to set the cursor and show
 	 * selected point coordinates.
 	 */
-	private class TMouseController extends IADMouseController {
+	protected class TMouseController extends IADMouseController {
 		@Override
 		public void mousePressed(MouseEvent e) {
 			super.mousePressed(e);
@@ -4119,8 +4077,7 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 			Interactive iad = getInteractive();
 			// see if crosshair has been clicked
 			if (iad instanceof Crosshair.Control) {
-				Crosshair.Control c = (Crosshair.Control)iad;
-				return c.getTarget().getPopup();
+				return Crosshair.getPopop(iad);
 			}
 			// for TPoints, try to find the track
 			if (iad instanceof TPoint) {
@@ -4318,7 +4275,7 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 		}
 	}
 
-	private void handleStepsInZoomBox(boolean add) {
+	protected void handleStepsInZoomBox(boolean add) {
 		// determine what steps are in selection (zoom) box
 		DrawingPanel.ZoomBox zoomBox = getZoomBox();
 		Rectangle zRect = zoomBox.reportZoom();
@@ -5040,7 +4997,7 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 			asyncloader = (AsyncLoader) ((XMLControlElement) control).getData();
 			asyncloader.setLoader(this);
 			this.control = (XMLControlElement) control;
-			switch (trackerPanel.progress) {
+			switch (trackerPanel.getProgress()) {
 			case VideoIO.PROGRESS_LOAD_INIT:
 				// immediately set the frame
 				trackerPanel.frame = asyncloader.getFrame();
@@ -5094,7 +5051,7 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 					}
 				}
 			}
-				trackerPanel.progress = TrackerIO.PROGRESS_PANEL_READY;
+				trackerPanel.setProgress(TrackerIO.PROGRESS_PANEL_READY);
 				break;
 			case TrackerIO.PROGRESS_PANEL_READY:
 				// load the description
@@ -5175,13 +5132,13 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 						break;
 					}
 				}
-				trackerPanel.progress = VideoIO.PROGRESS_VIDEO_LOADING;
+				trackerPanel.setProgress(VideoIO.PROGRESS_VIDEO_LOADING);
 				break;
 			default:
 				super.loadObject(control, obj); // loads video
 			}
 
-			if (trackerPanel.progress == VideoIO.PROGRESS_COMPLETE
+			if (trackerPanel.getProgress() == VideoIO.PROGRESS_COMPLETE
 					&& control.getPropertyNamesRaw().contains("maximized_view")) { //$NON-NLS-1$
 				trackerPanel.setMaximizedView(control.getInt("maximized_view")); //$NON-NLS-1$
 				// set dividerFractions to restore
@@ -5203,12 +5160,12 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 			// OSPLog.debug(Performance.timeCheckStr("TrackerPanel.finalizeLoading1",
 			// Performance.TIME_MARK));
 			TrackerPanel trackerPanel = (TrackerPanel) videoPanel;
-			if (trackerPanel.progress < VideoIO.PROGRESS_VIDEO_READY) {
+			if (trackerPanel.getProgress() < VideoIO.PROGRESS_VIDEO_READY) {
 				return;
 			}
 			videoPanel.setLoader(null);
 			try {
-				switch (trackerPanel.progress) {
+				switch (trackerPanel.getProgress()) {
 				case VideoIO.PROGRESS_VIDEO_READY: // VideoPanel finished getting video clip
 					XMLControl child;
 					Video video = finalizeClip();
@@ -5233,7 +5190,7 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 					if (child != null) {
 						child.loadObject(trackerPanel.getPlayer().getClipControl());
 					}
-					trackerPanel.progress = TrackerIO.PROGRESS_VIDEO_LOADED;
+					trackerPanel.setProgress(TrackerIO.PROGRESS_VIDEO_LOADED);
 					break;
 				case TrackerIO.PROGRESS_VIDEO_LOADED:
 					// load the toolbar
@@ -5251,19 +5208,19 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 						int n = trackerPanel.getFrameNumber();
 						trackerPanel.getSnapPoint().setXY(coords.getOriginX(n), coords.getOriginY(n));
 					}
-					trackerPanel.progress = TrackerIO.PROGRESS_TOOLBAR_AND_COORD_READY;
+					trackerPanel.setProgress(TrackerIO.PROGRESS_TOOLBAR_AND_COORD_READY);
 					break;
 				case TrackerIO.PROGRESS_TOOLBAR_AND_COORD_READY:
 					// load the tracks
 					ArrayList<TTrack> tracks = (ArrayList<TTrack>) control.getObject("tracks"); //$NON-NLS-1$
 					if (tracks == null) {
-						trackerPanel.progress = TrackerIO.PROGRESS_TRACKS_INITIALIZED;
+						trackerPanel.setProgress(TrackerIO.PROGRESS_TRACKS_INITIALIZED);
 						break;
 					}
 					for (int i = 0, n = tracks.size(); i < n; i++) {
 						trackerPanel.addTrack(tracks.get(i));
 					}
-					trackerPanel.progress = TrackerIO.PROGRESS_TRACKS_ADDED;
+					trackerPanel.setProgress(TrackerIO.PROGRESS_TRACKS_ADDED);
 					break;
 				case TrackerIO.PROGRESS_TRACKS_ADDED:
 					ArrayList<TTrack> traks = trackerPanel.getTracks(); //$NON-NLS-1$
@@ -5291,7 +5248,7 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 							drawer.addDrawingtoSelectedScene(drawings.get(i));
 						}
 					}
-					trackerPanel.progress = TrackerIO.PROGRESS_TRACKS_INITIALIZED;
+					trackerPanel.setProgress(TrackerIO.PROGRESS_TRACKS_INITIALIZED);
 					break;
 				case TrackerIO.PROGRESS_TRACKS_INITIALIZED:
 					// load the reference frame
@@ -5302,14 +5259,14 @@ public class TrackerPanel extends VideoPanel implements Scrollable {
 					// set selected track
 					String name = control.getString(PROPERTY_TRACKERPANEL_SELECTEDTRACK); // $NON-NLS-1$
 					trackerPanel.setSelectedTrack(name == null ? null : trackerPanel.getTrack(name));
-					trackerPanel.progress = VideoIO.PROGRESS_COMPLETE;
+					trackerPanel.setProgress(VideoIO.PROGRESS_COMPLETE);
 					break;
 				}
 			} finally {
 				// OSPLog.debug("!!! " + Performance.now(t0) + " TrackerPanel.finalizeLoading");
 				// OSPLog.debug("TrackerPanel.finalizeLoading done");
 			}
-			if (trackerPanel.progress == VideoIO.PROGRESS_COMPLETE) {
+			if (trackerPanel.getProgress() == VideoIO.PROGRESS_COMPLETE) {
 				if (asyncloader != null)
 					asyncloader.finalized(trackerPanel);
 				dispose();
