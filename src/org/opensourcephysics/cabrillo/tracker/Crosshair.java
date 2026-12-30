@@ -60,6 +60,7 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 	}
 	private static final double TO_RADIANS = Math.PI / 180;
 	private static final int UP = 0, RIGHT = 1, DOWN = 2, LEFT = 3;
+	protected static boolean noDragging;
 
 	protected boolean nudging;
 	protected Handle handle;
@@ -85,6 +86,7 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 	private String hint, selectedName;
 	private JPopupMenu popup;
 	private JMenuItem closeItem;
+	private Timer noDragTimer;
 
 	public Crosshair(TrackerPanel panel) {
 		panelID = panel.getID();
@@ -115,6 +117,9 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 
 		wasOnTimer = new Timer(300, e -> {
 			wasOn = false;
+		});
+		noDragTimer = new Timer(300, e -> {
+			noDragging = false;
 		});
 		popup = new JPopupMenu();
 		// Touch devices can create the crosshair while loading tracks, before
@@ -527,6 +532,11 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 		}
 	}
 
+	private void startNoDrag() {
+		noDragging = true;
+		noDragTimer.restart();
+	}
+
 	private TrackerPanel panel() {
 		return frame.getTrackerPanelForID(panelID);
 	}
@@ -685,6 +695,7 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 		@Override
 		public void mouseReleased(MouseEvent e) {
 			isMarking = false;
+			noDragging = false;
 		}
 
 		@Override
@@ -729,8 +740,9 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 	}
 
 	protected void doMouseDragged() {
-		if (markedPoint != null) {
-			// markedPoint could have been dragged by TMouseHandler
+		// this runs AFTER TMouseHandler
+		if (markedPoint != null && !noDragging) {
+			// markedPoint may have been dragged by TMouseHandler
 			markedPoint.setXY(getX(), getY());
 			markedPoint.showCoordinates(panel());
 		}
@@ -755,8 +767,9 @@ public class Crosshair extends TPoint implements PropertyChangeListener {
 	protected void doMousePressed(MouseEvent e) {
 		TrackerPanel tp = panel();
 		if (isMarking) {
-			// this is AFTER TMouseHandler has marked a point
+			// this runs AFTER TMouseHandler has marked a point
 			if (markedPoint != null) {
+				startNoDrag();
 				if (tp.getSelectedTrack() != null && tp.getSelectedTrack().ttype == TTrack.TYPE_TAPEMEASURE) {
 					if (markedStep != null) {
 						markedPoint = ((TapeStep) markedStep).getEnd2();

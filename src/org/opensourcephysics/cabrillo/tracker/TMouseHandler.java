@@ -250,7 +250,10 @@ public class TMouseHandler implements InteractiveMouseHandler {
 					OSPRuntime.beep("TMouseHandler track " + track + " is locked");
 					return;
 				}
-				moveSelectedPoint(e, trackerPanel);
+				// drag selected point unless Crosshair says otherwise
+				if (!Crosshair.noDragging) {
+					moveSelectedPoint(e, trackerPanel);
+				}
 			} else if (!Tracker.isZoomInCursor(trackerPanel.getCursor())
 					&& !Tracker.isZoomOutCursor(trackerPanel.getCursor())) {
 				processMouseAction(trackerPanel, e.getX(), e.getY());
