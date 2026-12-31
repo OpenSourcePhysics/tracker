@@ -172,7 +172,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			squareIcon = Tracker.getResourceIcon("square.gif", true),
 			circleDisabledIcon = Tracker.getResourceIcon("circle_disabled.gif", true),
 			squareDisabledIcon = Tracker.getResourceIcon("square_disabled.gif", true);
-	private final static int[] defaultMaskSize = { 9, 9 };
+	private final static int[] defaultMaskSize = { 18, 18 };
 	private final static int[] defaultSearchSize = { 40, 40 };
 	private final static int templateIconMagnification = 2;
 	private final static int predictionLookback = 4;
@@ -228,6 +228,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
   private Robot robot;
   private boolean odd = true;
   private long msTimeDelay;
+  private int[] maskSize = {defaultMaskSize[0], defaultMaskSize[1]};
 
 	/*
 	 * trackDataMap maps tracks to indexFrameData which maps point index to
@@ -365,7 +366,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 				new Rectangle2D.Double();
 		
 		maskCenter.setLocation(x, y);
-		maskCorner.setLocation(x + defaultMaskSize[0], y + defaultMaskSize[1]);
+		maskCorner.setLocation(x + maskSize[0]/2.0, y + maskSize[1]/2.0);
 		
 		// check that mask is entirely within video image
 		if (!isMaskInVideo()) {
@@ -1747,12 +1748,12 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			mask.setFrameFromCenter(maskCenter.x, maskCenter.y, maskCorner.x, maskCorner.y);			
 		}
 
-		int w = Math.round(Math.round(mask.getWidth()));
-		int h = Math.round(Math.round(mask.getHeight()));
-		getWizard().ignoreChanges = true;
-		getWizard().widthSpinner.setValue(w);
-		getWizard().heightSpinner.setValue(h);
-		getWizard().ignoreChanges = false;
+//		int w = Math.round(Math.round(mask.getWidth()/2));
+//		int h = Math.round(Math.round(mask.getHeight()/2));
+//		getWizard().ignoreChanges = true;
+//		getWizard().widthSpinner.setValue(w);
+//		getWizard().heightSpinner.setValue(h);
+//		getWizard().ignoreChanges = false;
 		
 		wizard.replaceIcons(keyFrame);
 		// get the marked point and set target position AFTER refreshing keyFrame
@@ -2579,7 +2580,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		 */
 		@Override
 		public void propertyChange(PropertyChangeEvent e) {
-			if (e.getPropertyName().equals(TFrame.PROPERTY_TFRAME_TAB)) { // $NON-NLS-1$
+			if (e.getPropertyName().equals(TFrame.PROPERTY_TFRAME_TAB)) {
 				// this tab has been selected or deselected
 				if (!frame.isRemovingAll() && panelID != null && e.getNewValue() == trackerPanel()) { // selected
 					setVisible(isVisible);
@@ -3141,7 +3142,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 				JFormattedTextField tf = ((JSpinner.DefaultEditor) spinner.getEditor()).getTextField();
 				tf.addMouseListener(mouseOverListener);
 //				tf.setEnabled(false);
-				tf.setDisabledTextColor(Color.BLACK);
+				tf.setDisabledTextColor(GUIUtils.getDisabledTextColor());
 			}
 			ChangeListener dimensionsListener = new ChangeListener() {
 				@Override
@@ -3151,13 +3152,18 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 					
 					Integer w = (Integer) widthSpinner.getValue();
 					Integer h = (Integer) heightSpinner.getValue();
+					maskSize[0] = w;
+					maskSize[1] = h;
 					int n = frame.getTrackerPanelForID(panelID).getFrameNumber();
-					KeyFrameData keyFrameData = getOrCreateFrameData(n).getKeyFrameData();
-					RectangularShape mask = keyFrameData.getMask();
-					if (e.getSource()==widthSpinner)
-						setMaskDimensions(w, mask.getHeight());
-					else
-						setMaskDimensions(mask.getWidth(), h);
+					FrameData frameData = getFrameNumberToFrameDataMap().get(n);
+					if (frameData != null && frameData.getKeyFrameData() != null) {
+						KeyFrameData keyFrameData = frameData.getKeyFrameData();
+						RectangularShape mask = keyFrameData.getMask();
+						if (e.getSource()==widthSpinner)
+							setMaskDimensions(w, mask.getHeight());
+						else
+							setMaskDimensions(mask.getWidth(), h);
+					}
 				}
 			};
 			widthSpinner.addChangeListener(dimensionsListener);
@@ -4013,11 +4019,32 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			refreshStrings();
 			refreshIcons();
 			refreshInfo();
+			refreshSpinners();
 			refreshDrawingFlags();
 			pack();
 			if (textPaneSize == null) {
 				refreshTextPaneSize();
 				pack(); // pack again with new textPanelSize
+			}
+		}
+		
+		/**
+		 * Refreshes the width and height spinners and sets the size for new masks.
+		 */
+		protected void refreshSpinners() {
+			int n = trackerPanel().getFrameNumber();
+			FrameData frameData = getFrameNumberToFrameDataMap().get(n);
+			if (frameData != null && frameData.getKeyFrameData() != null) {
+				KeyFrameData keyFrameData = frameData.getKeyFrameData();
+				RectangularShape mask = keyFrameData.getMask();
+				int w = Math.round(Math.round(mask.getWidth()));
+				int h = Math.round(Math.round(mask.getHeight()));
+				ignoreChanges = true;
+				widthSpinner.setValue(w);
+				heightSpinner.setValue(h);
+				ignoreChanges = false;
+				maskSize[0] = w;
+				maskSize[1] = h;
 			}
 		}
 
