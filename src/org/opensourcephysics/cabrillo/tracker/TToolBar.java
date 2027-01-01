@@ -231,7 +231,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 	protected int trailLengthIndex = Tracker.preferredTrailLengthIndex;
 	protected int toolbarComponentHeight;
 
-	private boolean noButtonIcons, noButtonText;	
+	private final static boolean noButtonIcons = false;	
 	private boolean refreshingTracks;
 	private AbstractAction zoomAction;
 	private TFrame frame;
@@ -385,19 +385,6 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 				saveButton.setToolTipText(TrackerRes.getString("TToolBar.Button.Save.Tooltip")); //$NON-NLS-1$
 			}
 		});
-//		saveZipButton = new TButton(actions.get("saveZip")); //$NON-NLS-1$
-//		saveZipButton.addActionListener((e) -> {
-//				final ExportZipDialog zipDialog = ExportZipDialog.getDialog(panel());
-//				final boolean isVis = zipDialog.isVisible();
-//				Runnable runner = new Runnable() {
-//
-//					@Override
-//					public void run() {
-//						zipDialog.setVisible(!isVis);
-//					}
-//				};
-//				SwingUtilities.invokeLater(runner);
-//		});
 		// clip settings button
 		clipSettingsButton = new TButton(clipOffIcon, clipOnIcon);
 		clipSettingsButton.addActionListener((e) -> {
@@ -411,7 +398,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 		axesButton.setName(BUTTON_AXES);
 		
 		// calibration button
-		calibrationButton = new CalibrationButton();
+		calibrationButton = new CalibrationButton(this);
 		calibrationButton.setName(BUTTON_CALIBRATION);
 
 		// zoom button
@@ -419,23 +406,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				// set zoom center to center of current viewport
-				TrackerPanel p = panel();
-				Rectangle rect = p.scrollPane.getViewport().getViewRect();
-				MainTView mainView = frame.getMainView(panel());
-				mainView.setZoomCenter(rect.x + rect.width / 2, rect.y + rect.height / 2);
-				String name = e.getActionCommand();
-				if (name.equals("auto")) { //$NON-NLS-1$
-					panel().setMagnification(-1);
-				} else {
-					double mag = Double.parseDouble(name);
-					panel().setMagnification(mag / 100);
-				}
-				if (OSPRuntime.isCompact(p.getTFrame())
-						&& mobile != null) {
-					mobile.mobileVideoButton.popup = null;
-				}
-//				refreshZoomButton();
+				doZoomAction(e.getActionCommand());
 			}
 		};
 
@@ -452,9 +423,9 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 			public void mouseClicked(MouseEvent e) {
 				if (e.getClickCount() == 2) {
 					panel().setMagnification(-1);
-					if (zoomPopup != null)
-						zoomPopup.setVisible(false);
-//					refreshZoomButton();
+					JPopupMenu p = zoomPopup;
+					if (p != null)
+						p.setVisible(false);
 				}
 			}
 		});
@@ -471,29 +442,8 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 		};
 		// track control button
 		trackControlButton = new TButton(pointmassOffIcon, pointmassOnIcon);
-//		trackControlButton = new TButton(newTrackIcon, newTrackIcon);
 		trackControlButton.addActionListener((e) -> {
-				TrackControl tc = TrackControl.getControl(panel());
-				boolean vis = !tc.isVisible();
-				if (!tc.positioned) {
-					try {
-						Point p = trackControlButton.getLocationOnScreen();
-						tc.setLocation(p.x, p.y + trackControlButton.getHeight());
-					} catch (Exception e1) {
-						Point p = panel().getLocationOnScreen();
-						tc.setLocation(p.x + 4, p.y + 4);
-					}
-					tc.positioned = true;
-				}
-				tc.setVisible(vis);
-				
-//				if (vis && trackerPanel().getUserTracks().isEmpty()) {
-//					Timer timer = new Timer(200, (ev) -> {
-//						tc.newTrackButton.showPopup();
-//					});
-//					timer.setRepeats(false);
-//					timer.start();
-//				}
+			doTrackControlAction();
 		});
 		trackControlButton.setName(BUTTON_TRACK_CONTROL);
 		
@@ -507,25 +457,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 			}
 		});
 		autotrackerButton.addActionListener((e) -> {
-				autotrackerButton.setSelected(!autotrackerButton.isSelected());
-				AutoTracker autoTracker = panel().getAutoTracker(true);
-//				if (autoTracker.getTrack() == null) {
-//					TTrack track = trackerPanel().getSelectedTrack();
-//					if (track == null) {
-//						for (TTrack next : trackerPanel().getTracks()) {
-//							if (!next.isAutoTrackable())
-//								continue;
-//							track = next;
-//							break;
-//						}
-//					}
-//					autoTracker.setTrack(track);
-//				}
-				if (autotrackerButton.isSelected()) {
-					autoTracker.getWizard().setFontLevel(FontSizer.getLevel());
-				}
-				autoTracker.getWizard().setVisible(autotrackerButton.isSelected());
-				TFrame.repaintT(panel());
+			doAutoTrackAction();
 		});
 		autotrackerButton.setName(BUTTON_AUTOTRACKER);
 		
@@ -559,44 +491,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 
 			@Override
 			protected JPopupMenu getPopup() {
-				JPopupMenu popup = new JPopupMenu();
-				ActionListener listener = new ActionListener() {
-
-					@Override
-					public void actionPerformed(ActionEvent e) {
-						trailLengthIndex = Integer.parseInt(e.getActionCommand());
-						trailButton.setSelected(trailLengthIndex != 0);
-						refresh(REFRESH__TRAIL_BUTTON_ACTION_TRUE);
-						TFrame.repaintT(panel());
-					}
-				};
-				ButtonGroup group = new ButtonGroup();
-				JMenuItem item = new JRadioButtonMenuItem(TrackerRes.getString("TrackControl.TrailMenu.NoTrail")); //$NON-NLS-1$
-				item.setSelected(trailLengthIndex == 0);
-				item.setActionCommand(String.valueOf(0));
-				item.addActionListener(listener);
-				popup.add(item);
-				group.add(item);
-				item = new JRadioButtonMenuItem(TrackerRes.getString("TrackControl.TrailMenu.ShortTrail")); //$NON-NLS-1$
-				item.setSelected(trailLengthIndex == 1);
-				item.setActionCommand(String.valueOf(1));
-				item.addActionListener(listener);
-				popup.add(item);
-				group.add(item);
-				item = new JRadioButtonMenuItem(TrackerRes.getString("TrackControl.TrailMenu.LongTrail")); //$NON-NLS-1$
-				item.setSelected(trailLengthIndex == 2);
-				item.setActionCommand(String.valueOf(2));
-				item.addActionListener(listener);
-				popup.add(item);
-				group.add(item);
-				item = new JRadioButtonMenuItem(TrackerRes.getString("TrackControl.TrailMenu.FullTrail")); //$NON-NLS-1$
-				item.setSelected(trailLengthIndex == 3);
-				item.setActionCommand(String.valueOf(3));
-				item.addActionListener(listener);
-				popup.add(item);
-				group.add(item);
-				FontSizer.setFonts(popup, FontSizer.getLevel());
-				return popup;
+				return doGetPopup();
 			}
 		};
 		trailButton.setSelected(true);
@@ -660,30 +555,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 
 			@Override
 			public void menuSelected(MenuEvent e) {
-				if (aGroup != null)
-					return;
-				aGroup = new ButtonGroup();
-				for (int i = 0; i < stretchValues.length; i++) {
-					String s = String.valueOf(stretchValues[i]);
-					JMenuItem item = new JRadioButtonMenuItem("x" + s); //$NON-NLS-1$
-					if (i == 0)
-						item.setText(TrackerRes.getString("TrackControl.StretchVectors.None")); //$NON-NLS-1$
-					item.setActionCommand(s);
-					item.setSelected(aStretch == stretchValues[i]);
-					item.addActionListener((ae) -> {
-
-						{
-							int n = Integer.parseInt(ae.getActionCommand());
-							panel().setSelectedPoint(null);
-							panel().selectedSteps.clear();
-							aStretch = n;
-							refresh(REFRESH__ASTRETCH_ACTION_TRUE);
-						}
-					});
-					aGroup.add(item);
-					aStretchMenu.add(item);
-					FontSizer.setMenuFonts(aStretchMenu);
-				}
+				doMenuSelected();
 			}
 
 			@Override
@@ -727,35 +599,14 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 		eyeButton.setName(BUTTON_TRACK_DISPLAY);
 		
 		// measure button
-		measureButton = new MeasureButton();
+		measureButton = new MeasureButton(this);
 		measureButton.setName(BUTTON_MEASURE);
 		
 		// font size button
 		fontSizeButton = new TButton(fontSizeIcon) {
 			@Override
 			protected JPopupMenu getPopup() {
-				JPopupMenu popup = new JPopupMenu();
-				for (int i = 0; i <= Tracker.maxFontLevel; i++) {
-					String s = TrackerRes.getString("TMenuBar.MenuItem.Font");
-					ResizableIcon icon = (ResizableIcon) Tracker.getResourceIcon("zoom.gif", true); //$NON-NLS-1$
-					icon.setFixedSizeFactor(FontSizer.getIntegerFactor(i));
-					JMenuItem item = new JMenuItem(s, icon);
-					FontSizer.setFonts(item, i);
-					int n = i;
-					item.addActionListener((e) -> {
-						// FontSizer rebuilds much of the Swing UI. On touch devices,
-						// doing that while this popup is still dispatching its action can
-						// leave SwingJS's popup/input-blocking layer active. Close the
-						// popup first and resize fonts on the next event-loop pass.
-						popup.setVisible(false);
-						SwingUtilities.invokeLater(() -> FontSizer.setLevel(n));
-					});
-					popup.add(item);
-					if (i == FontSizer.getLevel()) {
-						item.setForeground(Color.green.darker());
-					}
-				}
-				return popup;
+				return doGetFontPopup();
 			}
 
 		};
@@ -770,7 +621,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 				notesButton.setSelected(false);
 			}
 		};
-		drawingButton = new DrawingButton();
+		drawingButton = new DrawingButton(this);
 		drawingButton.setName(BUTTON_DRAWINGS);
 		
 		notesButton = new TButton(infoIcon, infoOnIcon);
@@ -857,7 +708,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 //		overflowButton.setIconTextGap(3);
 		
 		if (OSPRuntime.isMobile()) {
-			mobile = new Mobile();
+			mobile = new Mobile(this);
 		}
 		// create menu items
 		cloneMenu = new JMenu();
@@ -873,6 +724,143 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 		frame.clearHoldPainting();
 		refresh(REFRESH__CREATE_GUI_TRUE);
 		validate();
+	}
+
+	protected JPopupMenu doGetFontPopup() {
+		JPopupMenu popup = new JPopupMenu();
+		for (int i = 0; i <= Tracker.maxFontLevel; i++) {
+			String s = TrackerRes.getString("TMenuBar.MenuItem.Font");
+			ResizableIcon icon = (ResizableIcon) Tracker.getResourceIcon("zoom.gif", true); //$NON-NLS-1$
+			icon.setFixedSizeFactor(FontSizer.getIntegerFactor(i));
+			JMenuItem item = new JMenuItem(s, icon);
+			FontSizer.setFonts(item, i);
+			int n = i;
+			item.addActionListener((e) -> {
+				// FontSizer rebuilds much of the Swing UI. On touch devices,
+				// doing that while this popup is still dispatching its action can
+				// leave SwingJS's popup/input-blocking layer active. Close the
+				// popup first and resize fonts on the next event-loop pass.
+				popup.setVisible(false);
+				SwingUtilities.invokeLater(() -> FontSizer.setLevel(n));
+			});
+			popup.add(item);
+			if (i == FontSizer.getLevel()) {
+				item.setForeground(Color.green.darker());
+			}
+		}
+		return popup;
+	}
+
+	protected void doMenuSelected() {
+		if (aGroup != null)
+			return;
+		aGroup = new ButtonGroup();
+		for (int i = 0; i < stretchValues.length; i++) {
+			String s = String.valueOf(stretchValues[i]);
+			JMenuItem item = new JRadioButtonMenuItem("x" + s); //$NON-NLS-1$
+			if (i == 0)
+				item.setText(TrackerRes.getString("TrackControl.StretchVectors.None")); //$NON-NLS-1$
+			item.setActionCommand(s);
+			item.setSelected(aStretch == stretchValues[i]);
+			item.addActionListener((ae) -> {
+
+				{
+					int n = Integer.parseInt(ae.getActionCommand());
+					panel().setSelectedPoint(null);
+					panel().selectedSteps.clear();
+					aStretch = n;
+					refresh(REFRESH__ASTRETCH_ACTION_TRUE);
+				}
+			});
+			aGroup.add(item);
+			aStretchMenu.add(item);
+			FontSizer.setMenuFonts(aStretchMenu);
+		}
+	}
+
+	protected JPopupMenu doGetPopup() {
+		JPopupMenu popup = new JPopupMenu();
+		ActionListener listener = new ActionListener() {
+
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				trailLengthIndex = Integer.parseInt(e.getActionCommand());
+				trailButton.setSelected(trailLengthIndex != 0);
+				refresh(REFRESH__TRAIL_BUTTON_ACTION_TRUE);
+				TFrame.repaintT(panel());
+			}
+		};
+		ButtonGroup group = new ButtonGroup();
+		JMenuItem item = new JRadioButtonMenuItem(TrackerRes.getString("TrackControl.TrailMenu.NoTrail")); //$NON-NLS-1$
+		item.setSelected(trailLengthIndex == 0);
+		item.setActionCommand(String.valueOf(0));
+		item.addActionListener(listener);
+		popup.add(item);
+		group.add(item);
+		item = new JRadioButtonMenuItem(TrackerRes.getString("TrackControl.TrailMenu.ShortTrail")); //$NON-NLS-1$
+		item.setSelected(trailLengthIndex == 1);
+		item.setActionCommand(String.valueOf(1));
+		item.addActionListener(listener);
+		popup.add(item);
+		group.add(item);
+		item = new JRadioButtonMenuItem(TrackerRes.getString("TrackControl.TrailMenu.LongTrail")); //$NON-NLS-1$
+		item.setSelected(trailLengthIndex == 2);
+		item.setActionCommand(String.valueOf(2));
+		item.addActionListener(listener);
+		popup.add(item);
+		group.add(item);
+		item = new JRadioButtonMenuItem(TrackerRes.getString("TrackControl.TrailMenu.FullTrail")); //$NON-NLS-1$
+		item.setSelected(trailLengthIndex == 3);
+		item.setActionCommand(String.valueOf(3));
+		item.addActionListener(listener);
+		popup.add(item);
+		group.add(item);
+		FontSizer.setFonts(popup, FontSizer.getLevel());
+		return popup;
+	}
+
+	private void doAutoTrackAction() {
+		autotrackerButton.setSelected(!autotrackerButton.isSelected());
+		AutoTracker autoTracker = panel().getAutoTracker(true);
+		if (autotrackerButton.isSelected()) {
+			autoTracker.getWizard().setFontLevel(FontSizer.getLevel());
+		}
+		autoTracker.getWizard().setVisible(autotrackerButton.isSelected());
+		TFrame.repaintT(panel());
+	}
+
+	private void doTrackControlAction() {
+		TrackControl tc = TrackControl.getControl(panel());
+		boolean vis = !tc.isVisible();
+		if (!tc.positioned) {
+			try {
+				Point p = trackControlButton.getLocationOnScreen();
+				tc.setLocation(p.x, p.y + trackControlButton.getHeight());
+			} catch (Exception e1) {
+				Point p = panel().getLocationOnScreen();
+				tc.setLocation(p.x + 4, p.y + 4);
+			}
+			tc.positioned = true;
+		}
+		tc.setVisible(vis);
+	}
+
+	protected void doZoomAction(String name) {
+		// set zoom center to center of current viewport
+		TrackerPanel p = panel();
+		Rectangle rect = p.scrollPane.getViewport().getViewRect();
+		MainTView mainView = frame.getMainView(panel());
+		mainView.setZoomCenter(rect.x + rect.width / 2, rect.y + rect.height / 2);
+		if (name.equals("auto")) { //$NON-NLS-1$
+			panel().setMagnification(-1);
+		} else {
+			double mag = Double.parseDouble(name);
+			panel().setMagnification(mag / 100);
+		}
+		if (OSPRuntime.isCompact(p.getTFrame())
+				&& mobile != null) {
+			mobile.mobileVideoButton.popup = null;
+		}
 	}
 
 	protected JPopupMenu refreshOpenPopup(JPopupMenu popup) {
@@ -1719,7 +1707,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 		
 		if (OSPRuntime.isMobile()) {
 			if (mobile == null)
-				mobile = new Mobile();
+				mobile = new Mobile(this);
 			mobile.rebuildForMobile();
 			return;
 		}
@@ -2299,12 +2287,15 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 	/**
 	 * A button to manage the creation and visibility of calibration tools.
 	 */
-	protected class CalibrationButton extends TButton implements ActionListener {
+	protected static class CalibrationButton extends TButton implements ActionListener {
+
+		private TToolBar toolbar;
 
 		/**
 		 * Constructor.
 		 */
-		private CalibrationButton() {
+		private CalibrationButton(TToolBar toolbar) {
+			this.toolbar = toolbar;
 			setIcons(calibrationOnlyIcon, calibrationOnlyIcon);
 			addActionListener(this);
 		}
@@ -2317,85 +2308,34 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 
 		@Override
 		protected JPopupMenu getPopup() {
-			return refreshCalibrationPopup(null);
+			return toolbar.refreshCalibrationPopup(null);
 		}
 
 		protected JMenu getCalibrationToolsMenu() {
 			// new tools menu
 			JMenu newToolsMenu = new JMenu(TrackerRes.getString("TMenuBar.MenuItem.NewTrack")); //$NON-NLS-1$
 			JMenuItem item;
-			if (panel().isEnabled("calibration.stick")) { //$NON-NLS-1$
+			TrackerPanel panel = toolbar.panel();
+			if (panel.isEnabled("calibration.stick")) { //$NON-NLS-1$
 				item = new JMenuItem(TrackerRes.getString("Stick.Name")); //$NON-NLS-1$
 				item.addActionListener((e) -> {
-						TapeMeasure track = new TapeMeasure();
-						track.setColor(Color.BLUE);
-						track.setStickMode(true);
-						double scale = panel().getCoords().getScaleX(0);
-						boolean uncalibrated = panel().calibrationTools.isEmpty();
-						track.setCalibrator(scale == 1.0 && uncalibrated ? 1.0 : null);
-						// assign a default name
-						String name = TrackerRes.getString("CalibrationStick.New.Name"); //$NON-NLS-1$
-						track.setName(panel().getNextName(name, " "));
-						panel().addTrack(track);
-						calibrationButton.setSelected(true);
-
-						// show all tools in visibleTools list
-						for (TTrack next : panel().visibleCalibrationTools) {
-							showCalibrationTool(next);
-						}
-
-						// mark immediately if preferred
-						if (Tracker.centerCalibrationStick) {
-							// place at center of viewport
-							MainTView mainView = frame.getMainView(panel());
-							Rectangle rect = mainView.scrollPane.getViewport().getViewRect();
-							int xpix = rect.x + rect.width / 2;
-							int ypix = rect.y + rect.height / 2;
-							double x = panel().pixToX(xpix);
-							double y = panel().pixToY(ypix);
-							track.createStep(0, x - 100, y - 20, x + 100, y - 20); // length 200 image units
-						}
-
-						panel().setSelectedTrack(track);
+					toolbar.doCalibrationStickAction(panel);
 				});
 				newToolsMenu.add(item);
 			}
 
-			if (panel().isEnabled("calibration.points")) { //$NON-NLS-1$
+			if (panel.isEnabled("calibration.points")) { //$NON-NLS-1$
 				item = new JMenuItem(TrackerRes.getString("Calibration.Name")); //$NON-NLS-1$
 				item.addActionListener((e) -> {
-						Calibration track = new Calibration();
-						// assign a default name
-						String name = TrackerRes.getString("Calibration.New.Name"); //$NON-NLS-1$
-						track.setName(panel().getNextName(name, " "));
-
-						panel().addTrack(track);
-						calibrationButton.setSelected(true);
-						// show all tools in visibleTools list
-						for (TTrack next : panel().visibleCalibrationTools) {
-							showCalibrationTool(next);
-						}
-						panel().setSelectedTrack(track);
-						panel().getAxes().setVisible(true);
+					toolbar.doCalibrationPointsAction(panel);
 				});
 				newToolsMenu.add(item);
 			}
 
-			if (panel().isEnabled("calibration.offsetOrigin")) { //$NON-NLS-1$
+			if (panel.isEnabled("calibration.offsetOrigin")) { //$NON-NLS-1$
 				item = new JMenuItem(TrackerRes.getString("OffsetOrigin.Name")); //$NON-NLS-1$
 				item.addActionListener((e) -> {
-						OffsetOrigin track = new OffsetOrigin();
-						// assign a default name
-						String name = TrackerRes.getString("OffsetOrigin.New.Name"); //$NON-NLS-1$
-						track.setName(panel().getNextName(name, " "));
-						panel().addTrack(track);
-						calibrationButton.setSelected(true);
-						// show all tools in visibleTools list
-						for (TTrack next : panel().visibleCalibrationTools) {
-							showCalibrationTool(next);
-						}
-						panel().setSelectedTrack(track);
-						panel().getAxes().setVisible(true);
+					toolbar.doCalibrationOffsetAction(panel);
 				});
 				newToolsMenu.add(item);
 			}
@@ -2411,7 +2351,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 		@Override
 		public void actionPerformed(ActionEvent e) {
 			// see which item changed and show/hide corresponding tool
-			TrackerPanel p = panel();
+			TrackerPanel p = toolbar.panel();
 			p.setSelectedPoint(null);
 			p.selectedSteps.clear();
 			AbstractButton source = (AbstractButton) e.getSource();
@@ -2421,11 +2361,11 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 						p.visibleCalibrationTools.add(track);
 						// show only tools in visibleTools
 						for (TTrack next : p.visibleCalibrationTools) {
-							showCalibrationTool(next);
+							toolbar.showCalibrationTool(next);
 						}
 						p.setSelectedTrack(track);
 					} else {
-						hideCalibrationTool(track);
+						toolbar.hideCalibrationTool(track);
 						p.visibleCalibrationTools.remove(track);
 					}
 				}
@@ -2434,45 +2374,22 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 		}
 
 		/**
-		 * Shows a calibration tool.
-		 *
-		 * @param track a calibration tool
-		 */
-		private void showCalibrationTool(TTrack track) {
-			track.erase();
-			track.setVisible(true);
-			panel().setSelectedTrack(track);
-		}
-
-		/**
-		 * Hides a calibration tool.
-		 *
-		 * @param track a calibration tool
-		 */
-		private void hideCalibrationTool(TTrack track) {
-			track.setVisible(false);
-			if (panel().getSelectedTrack() == track) {
-				panel().setSelectedTrack(null);
-			}
-		}
-
-		/**
 		 * Refreshes this button.
 		 */
 		void refresh() {
 			setToolTipText(TrackerRes.getString("TToolbar.Button.TapeVisible.Tooltip")); //$NON-NLS-1$
-			TrackerPanel p = panel();
+			TrackerPanel p = toolbar.panel();
 		// add PROPERTY_TTRACK_VISIBLE property change listeners to calibration tools
 			for (TTrack track : p.calibrationTools) {
-				track.updateListenerVisible(TToolBar.this);
+				track.updateListenerVisible(toolbar);
 			}
 			// check visibility of tools and state of menu items
 			boolean toolsVisible = false;
 			for (TTrack track : p.calibrationTools) {
 				toolsVisible = toolsVisible || track.isVisible();
 			}
-			if (notYetCalibrated && toolsVisible) {
-				notYetCalibrated = false;
+			if (toolbar.notYetCalibrated && toolsVisible) {
+				toolbar.notYetCalibrated = false;
 			}
 			setSelected(toolsVisible);
 		}
@@ -2482,12 +2399,17 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 	/**
 	 * A button to manage the creation and visibility of measuring tools.
 	 */
-	protected class MeasureButton extends TButton implements ActionListener {
+	protected static class MeasureButton extends TButton implements ActionListener {
+
+		private TToolBar toolbar;
+		private TrackerPanel panel;
 
 		/**
 		 * Constructor.
 		 */
-		private MeasureButton() {
+		private MeasureButton(TToolBar toolbar) {
+			this.toolbar = toolbar;
+			this.panel = toolbar.panel();
 			setIcons(rulerOnlyIcon, rulerOnlyIcon);
 			addActionListener(this);
 		}
@@ -2500,8 +2422,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 		protected JPopupMenu getPopup() {
 			JPopupMenu popup = new JPopupMenu();
 			JMenuItem item;
-			TrackerPanel p = panel();
-			for (TTrack track : p.measuringTools) {
+			for (TTrack track : panel.measuringTools) {
 				item = new JCheckBoxMenuItem(track.getName());
 				item.setSelected(track.isVisible());				
 				item.setActionCommand(track.getName());
@@ -2510,9 +2431,9 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 			}
 			// new measuring tools menu
 			JMenu newToolsMenu = new JMenu(TrackerRes.getString("TMenuBar.MenuItem.NewTrack")); //$NON-NLS-1$
-			TMenuBar.refreshMeasuringToolsMenu(p, newToolsMenu);
+			TMenuBar.refreshMeasuringToolsMenu(panel, newToolsMenu);
 			if (newToolsMenu.getItemCount() > 0) {
-				if (!p.measuringTools.isEmpty())
+				if (!panel.measuringTools.isEmpty())
 					popup.addSeparator();
 				popup.add(newToolsMenu);
 			}
@@ -2529,22 +2450,21 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 		@Override
 		public void actionPerformed(ActionEvent e) {
 			// see which item changed and show/hide corresponding tool
-			TrackerPanel p = panel();
-			p.setSelectedPoint(null);
-			p.selectedSteps.clear();
+			panel.setSelectedPoint(null);
+			panel.selectedSteps.clear();
 			AbstractButton source = (AbstractButton) e.getSource();
-			for (TTrack track : p.measuringTools) {
+			for (TTrack track : panel.measuringTools) {
 				if (e.getActionCommand().equals(track.getName())) {
 					if (source.isSelected()) {
-						p.visibleMeasuringTools.add(track);
+						panel.visibleMeasuringTools.add(track);
 						// show only tools in visibleTools
-						for (TTrack next : p.visibleMeasuringTools) {
+						for (TTrack next : panel.visibleMeasuringTools) {
 							showMeasuringTool(next);
 						}
-						p.setSelectedTrack(track);
+						panel.setSelectedTrack(track);
 					} else {
 						hideMeasuringTool(track);
-						p.visibleMeasuringTools.remove(track);
+						panel.visibleMeasuringTools.remove(track);
 					}
 				}
 			}
@@ -2559,7 +2479,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 		private void showMeasuringTool(TTrack track) {
 			track.erase();
 			track.setVisible(true);
-			panel().setSelectedTrack(track);
+			panel.setSelectedTrack(track);
 		}
 
 		/**
@@ -2569,8 +2489,8 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 		 */
 		private void hideMeasuringTool(TTrack track) {
 			track.setVisible(false);
-			if (panel().getSelectedTrack() == track) {
-				panel().setSelectedTrack(null);
+			if (panel.getSelectedTrack() == track) {
+				panel.setSelectedTrack(null);
 			}
 		}
 
@@ -2580,15 +2500,14 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 		void refresh() {
 			setToolTipText(TrackerRes.getString("TToolbar.Button.RulerVisible.Tooltip")); //$NON-NLS-1$
 			// add PROPERTY_TTRACK_VISIBLE property change listeners to measuring tools
-			TrackerPanel p = panel();
-			for (TTrack track : p.measuringTools) {
-				track.updateListenerVisible(TToolBar.this);
+			for (TTrack track : panel.measuringTools) {
+				track.updateListenerVisible(toolbar);
 			}
 			// check visibility of tools
 			boolean toolsVisible = false;
-			for (TTrack track : p.measuringTools) {
+			for (TTrack track : panel.measuringTools) {
 				if (track.isVisible()) {
-					p.visibleMeasuringTools.add(track);
+					panel.visibleMeasuringTools.add(track);
 					toolsVisible = true;
 				}
 			}
@@ -2601,16 +2520,18 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 	/**
 	 * A button to manage the visibility of the pencil scenes and control dialog
 	 */
-	protected class DrawingButton extends TButton implements ActionListener {
+	protected static class DrawingButton extends TButton implements ActionListener {
 
 		boolean showPopup;
 		JPopupMenu popup;
 		JCheckBoxMenuItem drawingVisibleCheckbox;
+		private TrackerPanel panel;
 
 		/**
 		 * Constructor.
 		 */
-		private DrawingButton() {
+		private DrawingButton(TToolBar toolbar) {
+			panel = toolbar.panel();
 			setIcons(pencilOffIcon, pencilOnIcon);
 			setRolloverIcon(pencilOffRolloverIcon);
 			setRolloverSelectedIcon(pencilOnRolloverIcon);
@@ -2633,7 +2554,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 			drawingVisibleCheckbox = new JCheckBoxMenuItem();
 			drawingVisibleCheckbox.setSelected(true);
 			drawingVisibleCheckbox.addActionListener((e) -> {
-				TrackerPanel p = panel();
+				TrackerPanel p = toolbar.panel();
 				p.setSelectedPoint(null);
 				p.selectedSteps.clear();
 				PencilDrawer drawer = PencilDrawer.getDrawer(p);
@@ -2657,18 +2578,17 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 		public void actionPerformed(ActionEvent e) {
 			if (showPopup)
 				return;
-			TrackerPanel p = panel();
-			p.setSelectedPoint(null);
-			p.selectedSteps.clear();
-			p.hideMouseBox();
+			panel.setSelectedPoint(null);
+			panel.selectedSteps.clear();
+			panel.hideMouseBox();
 			setSelected(!isSelected());
-			PencilDrawer drawer = PencilDrawer.getDrawer(p);
+			PencilDrawer drawer = PencilDrawer.getDrawer(panel);
 			drawer.getDrawingControl().setVisible(isSelected());
 			if (isSelected()) {
 				if (drawer.scenes.isEmpty()) {
 					drawer.addNewScene();
 				} else {	
-					PencilScene scene = drawer.getSceneAtFrame(p.getFrameNumber());
+					PencilScene scene = drawer.getSceneAtFrame(panel.getFrameNumber());
 					drawer.getDrawingControl().setSelectedScene(scene);
 				}
 				drawer.setDrawingsVisible(true, true);
@@ -2681,10 +2601,10 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 		void refresh() {
 			setToolTipText(TrackerRes.getString("TToolBar.Button.Drawings.Tooltip")); //$NON-NLS-1$
 			drawingVisibleCheckbox.setText(TrackerRes.getString("TToolBar.MenuItem.DrawingsVisible.Text")); //$NON-NLS-1$
-			PencilDrawer drawer = PencilDrawer.getDrawer(panel());
+			PencilDrawer drawer = PencilDrawer.getDrawer(panel);
 			drawingVisibleCheckbox.setSelected(drawer.areDrawingsVisible());
 			drawingVisibleCheckbox.setEnabled(
-					PencilDrawer.hasDrawings(panel()) && !PencilDrawer.isDrawing(panel()));
+					PencilDrawer.hasDrawings(panel) && !PencilDrawer.isDrawing(panel));
 			popup.add(drawingVisibleCheckbox);
 		}
 
@@ -2695,18 +2615,21 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 	 * 
 	 */
 
-	class Mobile {
+	static class Mobile {
 		
 		/**
 		 * A button that adjusts its width for mobile devices.
 		 */
-		protected class MobileButton extends TButton {
+		protected static class MobileButton extends TButton {
 			
 			int iconTextGap = 4;
 			int menuType;
 			
-			MobileButton(int type) {
+			TToolBar toolbar;
+			
+			MobileButton(TToolBar toolbar, int type) {
 				super();
+				this.toolbar = toolbar;
 //				alwaysShowBorder(true);
 				setIconTextGap(iconTextGap);
 			}
@@ -2719,7 +2642,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 			@Override
 			public Dimension getPreferredSize() {
 				Dimension dim = super.getPreferredSize();
-				if (OSPRuntime.isMobile() || OSPRuntime.isSmallScreen(frame)) {
+				if (OSPRuntime.isMobile() || OSPRuntime.isSmallScreen(toolbar.frame)) {
 					Dimension size = OSPRuntime.getHTMLPageSize();
 					dim.width = size.width / 6;
 					dim.width = Math.min(dim.width, super.getPreferredSize().width+12);
@@ -2747,8 +2670,8 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 			
 			@Override
 			protected void showPopup(MouseEvent e) {
-				if (frame.currentMenuBar != null
-						&& frame.currentMenuBar.isTainted(menuType)) {
+				if (toolbar.frame.currentMenuBar != null
+						&& toolbar.frame.currentMenuBar.isTainted(menuType)) {
 					popup = null;
 				}
 				super.showPopup(e);
@@ -2769,17 +2692,19 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 		final protected MobileButton mobileCoordsButton, mobileTrackButton;
 		final protected MobileButton mobileViewButton, mobileMoreButton;
 		final protected MobileButton mobileEditButton, mobileHelpButton;
+		private TToolBar toolbar;
+		private TrackerPanel panel;
+		private TFrame frame;
 		
 		/**
 		 * A Class to handle mobile fields and layout.
 		 */
-		Mobile() {
-			mobileMoreButton = new MobileButton(TMenuBar.MENU_ALL) {
+		Mobile(TToolBar toolbar) {
+			this.toolbar = toolbar;
+			mobileMoreButton = new MobileButton(toolbar, TMenuBar.MENU_ALL) {
 				@Override
 				protected JPopupMenu getPopup() {
-					refreshOverflowComponents();
-					FontSizer.setFonts(overflowPopup);
-					return overflowPopup;
+					return doGetMorePopup();
 				}
 			}; 
 			mobileMoreButton.alignPopup = TButton.RIGHT;
@@ -2793,53 +2718,46 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 			mobileEditPopup = new JPopupMenu();
 			mobileHelpPopup = new JPopupMenu();
 			
-			mobileFileButton = new MobileButton(TMenuBar.MENU_FILE) {
+			mobileFileButton = new MobileButton(toolbar, TMenuBar.MENU_FILE) {
 				@Override
 				protected JPopupMenu getPopup() {
+					panel = toolbar.panel();
 					rebuildMobileFilePopup();
 					FontSizer.setFonts(mobileFilePopup);
 					return mobileFilePopup;
 				}
 			};
 			
-			mobileVideoButton = new MobileButton(TMenuBar.MENU_VIDEO) {
+			mobileVideoButton = new MobileButton(toolbar, TMenuBar.MENU_VIDEO) {
 				@Override
 				protected JPopupMenu getPopup() {
+					panel = toolbar.panel();
 					rebuildMobileVideoPopup();
 					return mobileVideoPopup;
 				}
 			};
 			
-			mobileCoordsButton = new MobileButton(TMenuBar.MENU_COORDS) {
+			mobileCoordsButton = new MobileButton(toolbar, TMenuBar.MENU_COORDS) {
 				@Override
 				protected JPopupMenu getPopup() {
-					axesCheckbox.setSelected(axesButton.isSelected());
-					refreshCalibrationPopup(calibrationMenu.getPopupMenu());
-					if (frame.currentMenuBar != null) {
-						frame.currentMenuBar.refreshCoordsMenu(true);
-					}
-					rebuildMobileCoordsPopup();
-					FontSizer.setFonts(mobileCoordsPopup);
-					return mobileCoordsPopup;
+					return doGetCoordsPopup();
 				}
 			};
 			
-			mobileTrackButton = new MobileButton(TMenuBar.MENU_TRACK) {
+			mobileTrackButton = new MobileButton(toolbar, TMenuBar.MENU_TRACK) {
 				@Override
 				protected JPopupMenu getPopup() {
+					panel = toolbar.panel();
 					rebuildMobileTrackPopup();
 					FontSizer.setFonts(mobileTrackPopup);
 					return mobileTrackPopup;
 				}
 			};
 
-			mobileViewButton = new MobileButton(TMenuBar.MENU_VIEW) {
+			mobileViewButton = new MobileButton(toolbar, TMenuBar.MENU_VIEW) {
 				@Override
 				protected JPopupMenu getPopup() {
-					refreshZoomPopup(zoomMenu.getPopupMenu());
-					rebuildMobileViewPopup();
-					FontSizer.setFonts(mobileViewPopup);
-					return mobileViewPopup;
+					return doGetMobileViewPopup();
 				}
 			};
 			
@@ -2847,25 +2765,27 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 				mobileViewButton.addActionListener(e -> {
 					if (mobileViewPopup.isVisible()) {
 						mobileViewPopup.setVisible(false);
-					} else if (frame.currentMenuBar != null) {
+					} else if (toolbar.frame.currentMenuBar != null) {
 						mobileViewButton.popup = null;
 						mobileViewButton.showPopup(null);
 					}
 				});
 			}
 			
-			mobileEditButton = new MobileButton(TMenuBar.MENU_EDIT) {
+			mobileEditButton = new MobileButton(toolbar, TMenuBar.MENU_EDIT) {
 				@Override
 				protected JPopupMenu getPopup() {
+					panel = toolbar.panel();
 					rebuildMobileEditPopup();
 					FontSizer.setFonts(mobileEditPopup);
 					return mobileEditPopup;
 				}
 			}; //$NON-NLS-1$
 			
-			mobileHelpButton = new MobileButton(TMenuBar.MENU_HELP) {
+			mobileHelpButton = new MobileButton(toolbar, TMenuBar.MENU_HELP) {
 				@Override
 				protected JPopupMenu getPopup() {
+					panel = toolbar.panel();
 					rebuildMobileHelpPopup();
 					FontSizer.setFonts(mobileHelpPopup);
 					return mobileHelpPopup;
@@ -2887,10 +2807,35 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 
 		}
 
+		protected JPopupMenu doGetMobileViewPopup() {
+			toolbar.refreshZoomPopup(toolbar.zoomMenu.getPopupMenu());
+			panel = toolbar.panel();
+			rebuildMobileViewPopup();
+			FontSizer.setFonts(mobileViewPopup);
+			return mobileViewPopup;
+		}
+
+		protected JPopupMenu doGetCoordsPopup() {
+			toolbar.axesCheckbox.setSelected(toolbar.axesButton.isSelected());
+			toolbar.refreshCalibrationPopup(toolbar.calibrationMenu.getPopupMenu());
+			if (toolbar.frame.currentMenuBar != null) {
+				toolbar.frame.currentMenuBar.refreshCoordsMenu(true);
+			}
+			panel = toolbar.panel();
+			rebuildMobileCoordsPopup();
+			FontSizer.setFonts(mobileCoordsPopup);
+			return mobileCoordsPopup;
+		}
+
+		protected JPopupMenu doGetMorePopup() {
+			toolbar.refreshOverflowComponents();
+			FontSizer.setFonts(toolbar.overflowPopup);
+			return toolbar.overflowPopup;
+		}
+
 		private void rebuildForMobile() {	
 			int small = OSPRuntime.getSmallScreenThreshold();
-			noButtonText = frame.getSize().width < small || isTooShortFor(mobileHelpButton);
-				
+			boolean noButtonText = toolbar.frame.getSize().width < small || isTooShortFor(mobileHelpButton);
 			// add and populate mobile buttons
 			mobileFileButton.setIcon(noButtonIcons? null: mobileFolderIcon);
 			mobileVideoButton.setIcon(noButtonIcons? null: mobileVideoIcon);
@@ -2928,7 +2873,8 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 			mobileViewButton.alignPopup = noButtonText? TButton.CENTER: TButton.RIGHT;
 			mobileHelpButton.alignPopup = noButtonText? TButton.CENTER: TButton.RIGHT;
 			mobileMoreButton.alignPopup = noButtonText? TButton.CENTER: TButton.RIGHT;
-			
+
+			panel = toolbar.panel();
 			rebuildMobileFilePopup();
 			rebuildMobileVideoPopup();
 			rebuildMobileCoordsPopup();
@@ -2937,42 +2883,39 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 			rebuildMobileEditPopup();
 			rebuildMobileHelpPopup();			
 			
-			removeAll();
-			add(Box.createHorizontalGlue());
+			toolbar.removeAll();
+			toolbar.add(Box.createHorizontalGlue());
 			int count = rebuildMobileOverflowPopup();
 			for (int i = 0; i < count; i++) {
-				add(mobileButtons[i]);
+				toolbar.add(mobileButtons[i]);
 			}
 			if (count < mobileButtons.length)
-				add(mobileMoreButton);
-			add(Box.createHorizontalGlue());
+				toolbar.add(mobileMoreButton);
+			toolbar.add(Box.createHorizontalGlue());
 		
-			if (TFrame.isLayoutAdaptive && !OSPRuntime.isSmallScreen(frame)) {
-				add(maximizeButton);
+			if (TFrame.isLayoutAdaptive && !OSPRuntime.isSmallScreen(toolbar.frame)) {
+				toolbar.add(toolbar.maximizeButton);
 			}
 			
 			FontSizer.setFonts(mobileButtons);
-			TFrame.repaintT(TToolBar.this);
+			TFrame.repaintT(toolbar);
 		}
 
 		private void rebuildMobileFilePopup() {
 			mobileFilePopup.removeAll();
 			if (frame.currentMenuBar == null) 
-				return;
-			
+				return;			
 			frame.currentMenuBar.setMenuTainted(TMenuBar.MENU_VIEW, true);
 			frame.currentMenuBar.refreshViewMenu(true);
 			mobileFilePopup.add(frame.currentMenuBar.getMenuItem("file_newTabItem"));
 			mobileFilePopup.addSeparator();
-
-			TrackerPanel p = panel();
-			if (p.isEnabled("file.open")) { //$NON-NLS-1$
-				add(openButton, mobileFilePopup);
-				refreshOpenPopup(openMenu.getPopupMenu());
+			if (panel.isEnabled("file.open")) { //$NON-NLS-1$
+				toolbar.add(toolbar.openButton, mobileFilePopup);
+				toolbar.refreshOpenPopup(toolbar.openMenu.getPopupMenu());
 				// move items from openMenu to filePopup
-				mobileFilePopup.add(openMenu.getPopupMenu().getComponent(0));
-				mobileFilePopup.add(openMenu.getPopupMenu().getComponent(0));
-				mobileFilePopup.remove(openMenu);
+				mobileFilePopup.add(toolbar.openMenu.getPopupMenu().getComponent(0));
+				mobileFilePopup.add(toolbar.openMenu.getPopupMenu().getComponent(0));
+				mobileFilePopup.remove(toolbar.openMenu);
 
 				/** @j2sIgnore */
 				{
@@ -2984,13 +2927,13 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 			mobileFilePopup.addSeparator();
 			mobileFilePopup.add(frame.currentMenuBar.getMenuItem("file_closeItem"));
 			mobileFilePopup.addSeparator();
-			if (p.isEnabled("file.save")) { //$NON-NLS-1$
-				add(saveButton, mobileFilePopup);
-				refreshSavePopup(saveMenu.getPopupMenu());
+			if (panel.isEnabled("file.save")) { //$NON-NLS-1$
+				toolbar.add(toolbar.saveButton, mobileFilePopup);
+				toolbar.refreshSavePopup(toolbar.saveMenu.getPopupMenu());
 				// move items from saveMenu to filePopup
-				mobileFilePopup.add(saveMenu.getPopupMenu().getComponent(0));
-				mobileFilePopup.add(saveMenu.getPopupMenu().getComponent(0));
-				mobileFilePopup.remove(saveMenu);
+				mobileFilePopup.add(toolbar.saveMenu.getPopupMenu().getComponent(0));
+				mobileFilePopup.add(toolbar.saveMenu.getPopupMenu().getComponent(0));
+				mobileFilePopup.remove(toolbar.saveMenu);
 				mobileFilePopup.add(frame.currentMenuBar.getMenuItem("file_saveTabAsItem"));
 			}								
 			mobileFilePopup.addSeparator();
@@ -3010,20 +2953,19 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 			frame.currentMenuBar.setMenuTainted(TMenuBar.MENU_VIDEO, true);
 			frame.currentMenuBar.refreshVideoMenu(true);
 
-			TrackerPanel p = panel();
-			boolean importEnabled = p.isEnabled("video.import") //$NON-NLS-1$
-					|| p.isEnabled("video.open"); //$NON-NLS-1$
+			boolean importEnabled = panel.isEnabled("video.import") //$NON-NLS-1$
+					|| panel.isEnabled("video.open"); //$NON-NLS-1$
 			if (importEnabled) {
 				JMenuItem item = frame.currentMenuBar.getMenuItem("video_openVideoItem");
 				item.setIcon(Tracker.getResourceIcon("open.gif", true)); //$NON-NLS-1$
 				mobileVideoPopup.add(item);
 				mobileVideoPopup.add(frame.currentMenuBar.getMenuItem("video_captureItem"));
 			}
-			if (p.getVideo() != null)
+			if (panel.getVideo() != null)
 				mobileVideoPopup.add(frame.currentMenuBar.getMenuItem("video_closeVideoItem"));
 				
 			mobileVideoPopup.addSeparator();
-			if (p.isEnabled("button.clipSettings")) {//$NON-NLS-1$
+			if (panel.isEnabled("button.clipSettings")) {//$NON-NLS-1$
 //				add(clipSettingsButton, videoPopup);
 				mobileVideoPopup.add(frame.currentMenuBar.getMenuItem("video_clipSettingsItem"));
 				if (frame.currentMenuBar != null) {
@@ -3031,11 +2973,11 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 				}
 			}
 			
-			if (p.getVideo() != null) {
+			if (panel.getVideo() != null) {
 				mobileVideoPopup.addSeparator();
 				mobileVideoPopup.add(frame.currentMenuBar.getMenuItem("video_videoVisibleItem"));
 				
-				if (p.isEnabled("video.filters")) { //$NON-NLS-1$
+				if (panel.isEnabled("video.filters")) { //$NON-NLS-1$
 					mobileVideoPopup.addSeparator();
 					frame.currentMenuBar.refreshVideoMenu(true);
 					mobileVideoPopup.add(frame.currentMenuBar.getMenuItem("video_filtersMenu"));
@@ -3062,16 +3004,15 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 			if (frame.currentMenuBar == null) 
 				return;
 			
-			TrackerPanel p = panel();
-			if (p.isEnabled("button.axes")) {//$NON-NLS-1$
-				add(axesButton, mobileCoordsPopup);
+			if (panel.isEnabled("button.axes")) {//$NON-NLS-1$
+				toolbar.add(toolbar.axesButton, mobileCoordsPopup);
 				mobileCoordsPopup.addSeparator();
 			}
-			if (p.isEnabled("calibration.stick") //$NON-NLS-1$
-					|| p.isEnabled("calibration.tape") //$NON-NLS-1$
-					|| p.isEnabled("calibration.points") //$NON-NLS-1$
-					|| p.isEnabled("calibration.offsetOrigin")) { //$NON-NLS-1$
-				add(calibrationButton, mobileCoordsPopup);
+			if (panel.isEnabled("calibration.stick") //$NON-NLS-1$
+					|| panel.isEnabled("calibration.tape") //$NON-NLS-1$
+					|| panel.isEnabled("calibration.points") //$NON-NLS-1$
+					|| panel.isEnabled("calibration.offsetOrigin")) { //$NON-NLS-1$
+				toolbar.add(toolbar.calibrationButton, mobileCoordsPopup);
 			}
 			mobileCoordsPopup.addSeparator();
 			mobileCoordsPopup.add(frame.currentMenuBar.getMenuItem("coords_fixedOriginItem"));
@@ -3095,10 +3036,9 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 			boolean eyeEnabled = false;
 			String[] fullconfig = Tracker.getFullConfig().toArray(new String[0]);
 			
-			TrackerPanel p = panel();
 			for (int i = 0; i < fullconfig.length; i++) {
 				if (fullconfig[i].startsWith("new.") && !fullconfig[i].endsWith("clone")) {
-					if (p.isEnabled(fullconfig[i])) {
+					if (panel.isEnabled(fullconfig[i])) {
 						if (fullconfig[i].endsWith("tapeMeasure")
 								|| fullconfig[i].endsWith("protractor")
 								|| fullconfig[i].endsWith("circleFitter"))
@@ -3109,15 +3049,15 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 						&& !fullconfig[i].endsWith("clipSettings")
 						&& !fullconfig[i].endsWith("axes")
 						&& !fullconfig[i].endsWith("drawing")) {
-					if (p.isEnabled(fullconfig[i])) {
+					if (panel.isEnabled(fullconfig[i])) {
 						eyeEnabled = true;
 					}
 				}
 			}
 
-			if (p.isCreateTracksEnabled()) {
+			if (panel.isCreateTracksEnabled()) {
 				JMenu newTrackMenu = new JMenu(TrackerRes.getString("TMenuBar.MenuItem.NewTrack"));
-				TMenuBar.refreshPopup(p, TMenuBar.POPUPMENU_MOBILE_TRACKS, newTrackMenu.getPopupMenu());
+				TMenuBar.refreshPopup(panel, TMenuBar.POPUPMENU_MOBILE_TRACKS, newTrackMenu.getPopupMenu());
 				FontSizer.setFont(newTrackMenu);
 				mobileTrackPopup.add(newTrackMenu);
 				mobileTrackPopup.addSeparator();
@@ -3126,31 +3066,31 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 //				trackControlCheckbox.setSelected(trackControlButton.isSelected());
 			}
 
-			if (p.isEnabled("track.autotrack")) { //$NON-NLS-1$
-				add(autotrackerButton, mobileTrackPopup);
-				autotrackerCheckbox.setSelected(autotrackerButton.isSelected());
+			if (panel.isEnabled("track.autotrack")) { //$NON-NLS-1$
+				toolbar.add(toolbar.autotrackerButton, mobileTrackPopup);
+				toolbar.autotrackerCheckbox.setSelected(toolbar.autotrackerButton.isSelected());
 			}
 			else {
 				// if not enabled, close autotracker if visible
-				AutoTracker autoTracker = p.getAutoTracker(false);
+				AutoTracker autoTracker = panel.getAutoTracker(false);
 				if (autoTracker != null)
 					autoTracker.getWizard().setVisible(false);
 			}
 			mobileTrackPopup.addSeparator();
 			
 			if (measuringToolsEnabled) {
-				add(measureButton, mobileTrackPopup);
-				refreshMeasurePopup(measureMenu.getPopupMenu());
+				toolbar.add(toolbar.measureButton, mobileTrackPopup);
+				toolbar.refreshMeasurePopup(toolbar.measureMenu.getPopupMenu());
 			}	
-			if (useEyeButton) {
+			if (toolbar.useEyeButton) {
 				if (eyeEnabled) {
-					add(eyeButton, mobileTrackPopup);
-					refreshEyePopup(eyeMenu.getPopupMenu());
+					toolbar.add(toolbar.eyeButton, mobileTrackPopup);
+					toolbar.refreshEyePopup(toolbar.eyeMenu.getPopupMenu());
 				}
 			}
 			
 			JMenu selectMenu = new JMenu(TrackerRes.getString("TToolBar.Menu.Select.Text"));
-			TTrackBar trackbar = frame.getTrackBar(p.getID(), true);
+			TTrackBar trackbar = frame.getTrackBar(panel.getID(), true);
 			trackbar.getSelectTrackPopup(selectMenu.getPopupMenu());
 			mobileTrackPopup.addSeparator();
 			mobileTrackPopup.add(selectMenu);
@@ -3164,10 +3104,9 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 			
 			frame.currentMenuBar.setMenuTainted(TMenuBar.MENU_VIEW, true);
 			frame.currentMenuBar.refreshViewMenu(true);
-			TrackerPanel p = panel();
-			JMenuItem item = add(zoomButton, mobileViewPopup);
+			JMenuItem item = toolbar.add(toolbar.zoomButton, mobileViewPopup);
 			String text = item.getText();
-			double zoom = p.getMagnification() * 100;
+			double zoom = panel.getMagnification() * 100;
 			item.setText(text + " (" + zoomFormat.format(zoom) + "%)");
 			mobileViewPopup.addSeparator();
 			mobileViewPopup.add(frame.currentMenuBar.getMenuItem("view_singleViewMenu"));
@@ -3176,7 +3115,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 
 			boolean small = OSPRuntime.isSmallScreen(frame);
 			if (!small) {
-				if (p.getMaximizedView() != TView.VIEW_UNSET) {
+				if (panel.getMaximizedView() != TView.VIEW_UNSET) {
 						mobileViewPopup.add(frame.currentMenuBar.getMenuItem("view_restoreItem"));
 				} else {
 					mobileViewPopup.add(frame.currentMenuBar.getMenuItem("view_rightPaneItem"));
@@ -3188,11 +3127,11 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 				mobileViewPopup.addSeparator();
 			}
 			
-			if (p.isEnabled("data.builder") //$NON-NLS-1$
-					|| p.isEnabled("data.tool")) { //$NON-NLS-1$
-				if (p.isEnabled("data.builder")) //$NON-NLS-1$
+			if (panel.isEnabled("data.builder") //$NON-NLS-1$
+					|| panel.isEnabled("data.tool")) { //$NON-NLS-1$
+				if (panel.isEnabled("data.builder")) //$NON-NLS-1$
 					mobileViewPopup.add(frame.currentMenuBar.getMenuItem("view_dataBuilderItem"));
-				if (p.isEnabled("data.tool")) //$NON-NLS-1$					
+				if (panel.isEnabled("data.tool")) //$NON-NLS-1$					
 					mobileViewPopup.add(frame.currentMenuBar.getMenuItem("view_dataToolItem"));
 			}
 			mobileViewPopup.addSeparator();
@@ -3202,30 +3141,27 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 		private void rebuildMobileEditPopup() {
 			if (frame.currentMenuBar != null) {
 				mobileEditPopup.removeAll();
-
-				TrackerPanel p = panel();
-				if (p.isEnabled("button.drawing")) { //$NON-NLS-1$
-					drawingButton.drawingVisibleCheckbox.setText(TrackerRes.getString("TTrack.MenuItem.Visible"));				
-					add(drawingButton, mobileEditPopup);
-					PencilDrawer drawer = PencilDrawer.getDrawer(p);
-					drawingButton.drawingVisibleCheckbox.setSelected(drawer.areDrawingsVisible());
-					drawingButton.drawingVisibleCheckbox.setEnabled(
-							PencilDrawer.hasDrawings(p) && !PencilDrawer.isDrawing(p));
-					drawingControlCheckbox.setText(TrackerRes.getString("TToolBar.Checkbox.DrawingControl"));				
-					drawingControlCheckbox.setSelected(drawingButton.isSelected());
-					drawingMenu.removeAll();
-					if (PencilDrawer.hasDrawings(p))
-						drawingMenu.add(drawingButton.drawingVisibleCheckbox);
-					drawingMenu.add(drawingControlCheckbox);
-				}
-				
-				add(notesButton, mobileEditPopup);			
-				notesCheckbox.setSelected(notesButton.isSelected());
+				TToolBar t = toolbar;
+				if (panel.isEnabled("button.drawing")) { //$NON-NLS-1$
+					t.drawingButton.drawingVisibleCheckbox.setText(TrackerRes.getString("TTrack.MenuItem.Visible"));				
+					t.add(t.drawingButton, mobileEditPopup);
+					PencilDrawer drawer = PencilDrawer.getDrawer(panel);
+					t.drawingButton.drawingVisibleCheckbox.setSelected(drawer.areDrawingsVisible());
+					t.drawingButton.drawingVisibleCheckbox.setEnabled(
+							PencilDrawer.hasDrawings(panel) && !PencilDrawer.isDrawing(panel));
+					t.drawingControlCheckbox.setText(TrackerRes.getString("TToolBar.Checkbox.DrawingControl"));				
+					t.drawingControlCheckbox.setSelected(t.drawingButton.isSelected());
+					t.drawingMenu.removeAll();
+					if (PencilDrawer.hasDrawings(panel))
+						t.drawingMenu.add(t.drawingButton.drawingVisibleCheckbox);
+					t.drawingMenu.add(t.drawingControlCheckbox);
+				}				
+				t.add(t.notesButton, mobileEditPopup);			
+				t.notesCheckbox.setSelected(t.notesButton.isSelected());
 				mobileEditPopup.addSeparator();
-				add(refreshButton, mobileEditPopup);
-				
-				refreshRefreshPopup(refreshMenu.getPopupMenu());
-				Component comp = refreshMenu.getMenuComponent(0);
+				t.add(t.refreshButton, mobileEditPopup);				
+				t.refreshRefreshPopup(t.refreshMenu.getPopupMenu());
+				Component comp = t.refreshMenu.getMenuComponent(0);
 				((JMenuItem)comp).setText(TrackerRes.getString("TToolBar.MenuItem.RefreshNow"));
 
 				frame.currentMenuBar.setMenuTainted(TMenuBar.MENU_EDIT, true);
@@ -3271,7 +3207,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 
 		private int rebuildMobileOverflowPopup() {
 			int buttonCount = mobileButtons.length;
-			if (frame.currentMenuBar != null) {
+//			if (frame.currentMenuBar != null) {
 //				overflowPopup.removeAll();
 //				buttonCount = isTooShortFor(mobileHelpButton)? buttonCount-2: buttonCount;
 //				if (buttonCount<mobileButtons.length-1) {
@@ -3290,7 +3226,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 //				}
 //				
 //				FontSizer.setFonts(overflowPopup, FontSizer.getLevel());
-			}
+//			}
 			return buttonCount;
 		}
 			
@@ -3309,11 +3245,100 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 				Dimension prefSize = next.getPreferredSize();
 				totalRequiredSize += prefSize.width;
 			}
-			Insets insets = getInsets();
+			Insets insets = toolbar.getInsets();
 			totalRequiredSize += insets.left + insets.right;
-			return getWidth() < totalRequiredSize;
+			return toolbar.getWidth() < totalRequiredSize;
 		}
 		
 	}
+
+	public void doCalibrationOffsetAction(TrackerPanel panel) {
+		OffsetOrigin track = new OffsetOrigin();
+		// assign a default name
+		String name = TrackerRes.getString("OffsetOrigin.New.Name"); //$NON-NLS-1$
+		track.setName(panel.getNextName(name, " "));
+		panel.addTrack(track);
+		calibrationButton.setSelected(true);
+		// show all tools in visibleTools list
+		for (TTrack next : panel().visibleCalibrationTools) {
+			showCalibrationTool(next);
+		}
+		panel.setSelectedTrack(track);
+		panel.getAxes().setVisible(true);
+	}
+	
+	public void doCalibrationPointsAction(TrackerPanel panel) {
+		Calibration track = new Calibration();
+		// assign a default name
+		String name = TrackerRes.getString("Calibration.New.Name"); //$NON-NLS-1$
+		track.setName(panel.getNextName(name, " "));
+
+		panel.addTrack(track);
+		calibrationButton.setSelected(true);
+		// show all tools in visibleTools list
+		for (TTrack next : panel.visibleCalibrationTools) {
+			showCalibrationTool(next);
+		}
+		panel.setSelectedTrack(track);
+		panel.getAxes().setVisible(true);
+	}
+
+	public void doCalibrationStickAction(TrackerPanel panel) {		
+		TapeMeasure track = new TapeMeasure();
+		track.setColor(Color.BLUE);
+		track.setStickMode(true);
+		double scale = panel.getCoords().getScaleX(0);
+		boolean uncalibrated = panel.calibrationTools.isEmpty();
+		track.setCalibrator(scale == 1.0 && uncalibrated ? 1.0 : null);
+		// assign a default name
+		String name = TrackerRes.getString("CalibrationStick.New.Name"); //$NON-NLS-1$
+		track.setName(panel.getNextName(name, " "));
+		panel.addTrack(track);
+		calibrationButton.setSelected(true);
+
+		// show all tools in visibleTools list
+		for (TTrack next : panel.visibleCalibrationTools) {
+			showCalibrationTool(next);
+		}
+
+		// mark immediately if preferred
+		if (Tracker.centerCalibrationStick) {
+			// place at center of viewport
+			MainTView mainView = frame.getMainView(panel);
+			Rectangle rect = mainView.scrollPane.getViewport().getViewRect();
+			int xpix = rect.x + rect.width / 2;
+			int ypix = rect.y + rect.height / 2;
+			double x = panel.pixToX(xpix);
+			double y = panel.pixToY(ypix);
+			track.createStep(0, x - 100, y - 20, x + 100, y - 20); // length 200 image units
+		}
+
+		panel.setSelectedTrack(track);
+	}
+
+	/**
+	 * Shows a calibration tool.
+	 *
+	 * @param track a calibration tool
+	 */
+	private void showCalibrationTool(TTrack track) {
+		track.erase();
+		track.setVisible(true);
+		panel().setSelectedTrack(track);
+	}
+
+	/**
+	 * Hides a calibration tool.
+	 *
+	 * @param track a calibration tool
+	 */
+	private void hideCalibrationTool(TTrack track) {
+		track.setVisible(false);
+		if (panel().getSelectedTrack() == track) {
+			panel().setSelectedTrack(null);
+		}
+	}
+
+
 
 }

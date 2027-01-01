@@ -145,14 +145,10 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 	private static final float[] DOTTED_LINE = new float[] { 2, 2 };
 	private static final float[] DASHED_LINE = new float[] { 2, 8 };
 
-	private static final String[] panelProps = new String[] { 
-			TrackerPanel.PROPERTY_TRACKERPANEL_SELECTEDPOINT,
-			TrackerPanel.PROPERTY_TRACKERPANEL_SELECTEDTRACK, 
-			TrackerPanel.PROPERTY_TRACKERPANEL_TRACK,
-			TrackerPanel.PROPERTY_TRACKERPANEL_CLEAR, 
-			TrackerPanel.PROPERTY_TRACKERPANEL_VIDEO,
-			TrackerPanel.PROPERTY_TRACKERPANEL_STEPNUMBER
-	};
+	private static final String[] panelProps = new String[] { TrackerPanel.PROPERTY_TRACKERPANEL_SELECTEDPOINT,
+			TrackerPanel.PROPERTY_TRACKERPANEL_SELECTEDTRACK, TrackerPanel.PROPERTY_TRACKERPANEL_TRACK,
+			TrackerPanel.PROPERTY_TRACKERPANEL_CLEAR, TrackerPanel.PROPERTY_TRACKERPANEL_VIDEO,
+			TrackerPanel.PROPERTY_TRACKERPANEL_STEPNUMBER };
 
 	private final static Rectangle hitRect = new Rectangle(-4, -4, 8, 8);
 	private final static AffineTransform transform = new AffineTransform();
@@ -161,14 +157,16 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 	private final static Footprint corner_footprint = PointShapeFootprint.getFootprint("Footprint.SolidSquare"); //$NON-NLS-1$
 	private final static NumberFormat format = NumberFormat.getNumberInstance();
 	private final static BasicStroke solidBold = new BasicStroke(2), solid = new BasicStroke();
-	private final static BasicStroke dotted = new BasicStroke(2, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 8, DOTTED_LINE,
-			0), dashed = new BasicStroke(2, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 8, DASHED_LINE, 0);
+	private final static BasicStroke dotted = new BasicStroke(2, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 8,
+			DOTTED_LINE, 0),
+			dashed = new BasicStroke(2, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 8, DASHED_LINE, 0);
 	private final static int maxEvolve = 100, maxTether = 100; // percent
 	private final static int defaultEvolve = 20, defaultTether = 5;
 	private final static int maxMaskSize = 99;
-	private final static Icon searchIcon = Tracker.getResourceIcon("green_light.gif", true), 
-			stopIcon = Tracker.getResourceIcon("red_light.gif", true), graySearchIcon = Tracker.getResourceIcon("gray_light.gif", true);
-	private final static Icon circleIcon = Tracker.getResourceIcon("circle.gif", true), 
+	private final static Icon searchIcon = Tracker.getResourceIcon("green_light.gif", true),
+			stopIcon = Tracker.getResourceIcon("red_light.gif", true),
+			graySearchIcon = Tracker.getResourceIcon("gray_light.gif", true);
+	private final static Icon circleIcon = Tracker.getResourceIcon("circle.gif", true),
 			squareIcon = Tracker.getResourceIcon("square.gif", true),
 			circleDisabledIcon = Tracker.getResourceIcon("circle_disabled.gif", true),
 			squareDisabledIcon = Tracker.getResourceIcon("square_disabled.gif", true);
@@ -177,7 +175,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 	private final static int templateIconMagnification = 2;
 	private final static int predictionLookback = 4;
 	private final static Color RUST = new Color(100, 20, 20);
-	
+
 	private final static int ALWAYS_STOP = 0;
 	private final static int STOP_NO_MATCH = 1;
 	private final static int NEVER_STOP = 2;
@@ -195,22 +193,21 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 	}
 
 	// instance fields
-	
+
 	private TFrame frame;
 	private Integer panelID;
 
-	
-	//private TrackerPanel trackerPanel;
+	// private TrackerPanel trackerPanel;
 	private int trackID;
 	private Wizard wizard;
 	private RectangularShape ellipseMatch = new Ellipse2D.Double();
 	private RectangularShape rectangleMatch = new Rectangle2D.Double();
 	private int minMaskRadius = 4;
-	private Handle maskHandle = new Handle("mask");
-	private Corner maskCorner = new Corner("mask");
+	private Handle maskHandle = new Handle(this, "mask");
+	private Corner maskCorner = new Corner(this, "mask");
 	private TPoint maskCenter = new TPoint();
-	private Handle searchHandle = new Handle("search");
-	private Corner searchCorner = new Corner("search");
+	private Handle searchHandle = new Handle(this, "search");
+	private Corner searchCorner = new Corner(this, "search");
 	private TPoint searchCenter = new TPoint();
 	private TPoint predictedTarget = new TPoint();
 	private Rectangle2D searchRect2D = new Rectangle2D.Double();
@@ -225,10 +222,10 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 	private int evolveAlpha, tetherAlpha;
 	private TPoint hitPt = new TPoint();
 	private long currentms = 0;
-  private Robot robot;
-  private boolean odd = true;
-  private long msTimeDelay;
-  private int[] maskSize = {defaultMaskSize[0], defaultMaskSize[1]};
+	private Robot robot;
+	private boolean odd = true;
+	private long msTimeDelay;
+	private int[] maskSize = {defaultMaskSize[0], defaultMaskSize[1]};
 
 	/*
 	 * trackDataMap maps tracks to indexFrameData which maps point index to
@@ -274,7 +271,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 				boolean moveSearchArea = searchAreaPolicy != FIXED;
 				boolean keepGoing = stopPolicy == NEVER_STOP;
 				if (markCurrentFrame(moveSearchArea) || keepGoing) {
-					// successfully found/marked a good match 
+					// successfully found/marked a good match
 					// or never stopping
 					if (!canStep()) { // reached the end
 						stop(true, true);
@@ -283,8 +280,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 					if (stepping) { // move to the next step
 						wizard.refreshInfo();
 						repaint();
-						if (track.ttype == TTrack.TYPE_POINTMASS
-								&& !wizard.fastCheckbox.isSelected()) {
+						if (track.ttype == TTrack.TYPE_POINTMASS && !wizard.fastCheckbox.isSelected()) {
 							PointMass pointMass = (PointMass) track;
 							pointMass.updateDerivatives(panel, panel.getFrameNumber());
 						}
@@ -309,7 +305,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 				repaint();
 			}
 		};
-		wizard = new Wizard();
+		wizard = new Wizard(this);
 	}
 
 	protected TTrack getTrack() {
@@ -359,19 +355,17 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 	protected boolean addKeyFrame(TPoint p, double x, double y) {
 		TrackerPanel trackerPanel = trackerPanel();
 		int n = trackerPanel.getFrameNumber();
-		Target target = new Target();
-		
-		RectangularShape mask = getWizard().ellipseButton.isSelected()?
-				new Ellipse2D.Double():
-				new Rectangle2D.Double();
-		
+		Target target = new Target(this);
+
+		RectangularShape mask = getWizard().ellipseButton.isSelected() ? new Ellipse2D.Double()
+				: new Rectangle2D.Double();
+
 		maskCenter.setLocation(x, y);
 		maskCorner.setLocation(x + maskSize[0]/2.0, y + maskSize[1]/2.0);
-		
+
 		// check that mask is entirely within video image
 		if (!isMaskInVideo()) {
-			new AsyncDialog().showMessageDialog(null, 
-					TrackerRes.getString("AutoTracker.Dialog.OutOfBounds.Message"), //$NON-NLS-1$ //$NON-NLS-2$
+			new AsyncDialog().showMessageDialog(null, TrackerRes.getString("AutoTracker.Dialog.OutOfBounds.Message"), //$NON-NLS-1$ //$NON-NLS-2$
 					TrackerRes.getString("AutoTracker.Dialog.OutOfBounds.Title"), //$NON-NLS-1$
 					JOptionPane.WARNING_MESSAGE, (ev) -> {
 					});
@@ -379,7 +373,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		}
 		searchCenter.setLocation(x, y);
 		searchCorner.setLocation(x + defaultSearchSize[0], y + defaultSearchSize[1]);
-		KeyFrameData keyFrameData = new KeyFrameData(p, mask, target);
+		KeyFrameData keyFrameData = new KeyFrameData(this, p, mask, target);
 		getFrameNumberToFrameDataMap().put(n, keyFrameData);
 		clearSearchPointsDownstream();
 		refreshSearchRect();
@@ -396,16 +390,15 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 	private TrackerPanel trackerPanel() {
 		return frame.getTrackerPanelForID(panelID);
 	}
-	
-	private boolean isMaskInVideo() {		
+
+	private boolean isMaskInVideo() {
 		// check that mask is entirely within video image
 		Dimension d = getVideo().getImageSize(true);
 		int w = d.width;
 		int h = d.height;
 		double dx = Math.abs(maskCorner.x - maskCenter.x);
 		double dy = Math.abs(maskCorner.y - maskCenter.y);
-		if (maskCenter.x + dx > w || maskCenter.x - dx < 0
-				|| maskCenter.y + dy > h || maskCenter.y - dy < 0) {
+		if (maskCenter.x + dx > w || maskCenter.x - dx < 0 || maskCenter.y + dy > h || maskCenter.y - dy < 0) {
 			return false;
 		}
 		return true;
@@ -423,7 +416,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		wizard.changed = false;
 		active = true; // actively searching
 		paused = false;
-		if (!startWithThis || markCurrentFrame(false) || stopPolicy==NEVER_STOP) {
+		if (!startWithThis || markCurrentFrame(false) || stopPolicy == NEVER_STOP) {
 			if (canStep() && (!startWithThis || stepping)) {
 				frame.getTrackerPanelForID(panelID).getPlayer().step();
 				return;
@@ -453,7 +446,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 	protected void stop(boolean now, boolean update) {
 		boolean b = Boolean.parseBoolean(wizard.startButton.getName());
 		TrackerPanel tp = frame.getTrackerPanelForID(panelID);
-		tp.setAutoRefresh(b);						
+		tp.setAutoRefresh(b);
 		stepping = false; // don't keep stepping
 		active = !now && !paused;
 		paused = false;
@@ -481,12 +474,11 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		if (track == null)
 			return false;
 		TrackerPanel trackerPanel = frame.getTrackerPanelForID(panelID);
-		
-		if (!wizard.fastCheckbox.isSelected()
-				&& trackerPanel.isAutoRefresh()) {
+
+		if (!wizard.fastCheckbox.isSelected() && trackerPanel.isAutoRefresh()) {
 			try {
 				Thread.sleep(msTimeDelay);
-			} catch (InterruptedException e) { 
+			} catch (InterruptedException e) {
 			}
 		}
 		trackerPanel.setSelectedTrack(track);
@@ -495,7 +487,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		msTimeDelay = System.currentTimeMillis();
 		VideoPlayer player = trackerPanel.getPlayer();
 		double stepDuration = player.getMeanStepDuration() / player.getRate();
-		
+
 		FrameData frameData = getOrCreateFrameData(n);
 		KeyFrameData keyFrameData = frameData.getKeyFrameData();
 		if (keyFrameData != null && !track.isStepComplete(n)) {
@@ -511,7 +503,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 				track.autoTrackerMarking = false;
 				// determine time delay for next frame
 				long processTime = System.currentTimeMillis() - msTimeDelay;
-				msTimeDelay = Math.max(0, (long)stepDuration - processTime - 10);
+				msTimeDelay = Math.max(0, (long) stepDuration - processTime - 10);
 				return true;
 			}
 			if (p == null) {
@@ -520,7 +512,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 				} else if (stopPolicy == STOP_NO_MATCH) {
 					// determine time delay for next frame
 					long processTime = System.currentTimeMillis() - msTimeDelay;
-					msTimeDelay = Math.max(0, (long)stepDuration - processTime - 10);
+					msTimeDelay = Math.max(0, (long) stepDuration - processTime - 10);
 					return true;
 				}
 			}
@@ -1190,24 +1182,23 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		frameData.setMatchIcon(new ImageIcon(img));
 		Rectangle rect = frameData.getKeyFrameData().getMask().getBounds();
 		// we know that for key frames the fit is perfect so match center = mask center
-		TPoint center = frameData.isKeyFrameData()? new TPoint(maskCenter):
-				new TPoint(p.x + maskCenter.x - rect.getX(), p.y + maskCenter.y - rect.getY());
-		
+		TPoint center = frameData.isKeyFrameData() ? new TPoint(maskCenter)
+				: new TPoint(p.x + maskCenter.x - rect.getX(), p.y + maskCenter.y - rect.getY());
+
 		// if fitting to line, move center onto the line itself
 		if (lineSpread >= 0) {
 			// find second point 1 unit along the line
 			double x1 = x0 + Math.cos(theta);
 			double y1 = y0 - Math.sin(theta);
 			// find distance to the line
-			double d = ((y1-y0)*center.x - (x1-x0)*center.y + x1*y0 - x0*y1) / 
-					Math.sqrt((y1-y0)*(y1-y0) + (x1-x0)*(x1-x0));
+			double d = ((y1 - y0) * center.x - (x1 - x0) * center.y + x1 * y0 - x0 * y1)
+					/ Math.sqrt((y1 - y0) * (y1 - y0) + (x1 - x0) * (x1 - x0));
 			// move center
-			center.x += d*Math.sin(theta);
-			center.y += d*Math.cos(theta);
+			center.x += d * Math.sin(theta);
+			center.y += d * Math.cos(theta);
 		}
-		
-		TPoint corner = new TPoint(center.x + (maskCorner.x - maskCenter.x),
-				center.y + (maskCorner.y - maskCenter.y));
+
+		TPoint corner = new TPoint(center.x + (maskCorner.x - maskCenter.x), center.y + (maskCorner.y - maskCenter.y));
 		frameData.setMatchPoints(new TPoint[] { center, corner, p });
 
 		// if good match found then build evolved template and return match target
@@ -1287,10 +1278,9 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		return map;
 	}
 
-
 	/**
-	 * For the currently selected track, get the map of frame number to FrameData for
-	 * a specified target index.
+	 * For the currently selected track, get the map of frame number to FrameData
+	 * for a specified target index.
 	 * 
 	 * @param index the target index
 	 * @return the map
@@ -1304,9 +1294,8 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 	}
 
 	/**
-	 * For the currently selected track and target index, get the map 
-	 * of frame number to FrameData.
-	 * If no track is selected, an empty dummy map is returned
+	 * For the currently selected track and target index, get the map of frame
+	 * number to FrameData. If no track is selected, an empty dummy map is returned
 	 * 
 	 * @return the map
 	 */
@@ -1377,12 +1366,12 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 	 * @return
 	 */
 	protected FrameData getOrCreateFrameData(int frameNumber) {
-		Map<Integer, FrameData> map = getFrameNumberToFrameDataMap(); // never null			
+		Map<Integer, FrameData> map = getFrameNumberToFrameDataMap(); // never null
 		FrameData frameData = map.get(frameNumber);
 		if (frameData == null) {
 			TTrack track = getTrack();
 			int index = (track == null ? 0 : track.getTargetIndex());
-			frameData = new FrameData(index, frameNumber);
+			frameData = new FrameData(this, index, frameNumber);
 			map.put(frameNumber, frameData);
 		}
 		return frameData;
@@ -1399,14 +1388,15 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 				break;
 			}
 		}
-		if (n < 0) return;
+		if (n < 0)
+			return;
 		CoordAxes axes = trackerPanel.getAxes();
 		KeyFrameData keyFrameData = getOrCreateFrameData(n).getKeyFrameData();
 		if (keyFrameData != null) {
 			double x0 = trackerPanel.getCoords().getOriginX(n);
 			double y0 = trackerPanel.getCoords().getOriginY(n);
 			TPoint[] maskPts = keyFrameData.getMaskPoints();
-			if (Math.abs(x0-maskPts[0].x) > 0.1 || Math.abs(y0-maskPts[0].y) > 0.1) {
+			if (Math.abs(x0 - maskPts[0].x) > 0.1 || Math.abs(y0 - maskPts[0].y) > 0.1) {
 				XMLControl control = new XMLControlElement(trackerPanel.getCoords());
 				axes.getOrigin().setXY(maskPts[0].x, maskPts[0].y);
 				// post undoable edit
@@ -1467,7 +1457,11 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		setTrack(null);
 		trackDataMap.clear();
 		trackerPanel.autoTracker = null;
+		frame.removeComponentListener(wizard.myFollower);
 		wizard.dispose();
+		frame.removePropertyChangeListener(TFrame.PROPERTY_TFRAME_TAB, this); // $NON-NLS-1$
+		panelID = null;
+		frame = null;
 		trackerPanel = null;
 	}
 
@@ -1489,144 +1483,150 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		final TTrack track = getTrack();
 		if (track == null || keyFrameData == null)
 			return null;
-		if (mark == null) {
-			int k = getStatusCode(n);
-			// refresh target icon on wizard label
-			Color c = track.getFootprint().getColor();
-			target_footprint.setColor(c);
-			inactive_target_footprint.setColor(c);
-			corner_footprint.setColor(c);
-			// define marks for center, corners, target and selection
-			Mark searchCornerMark = null, maskCornerMark = null, targetMark = null, selectionMark = null;
-			// set up transform
-			AffineTransform toScreen = trackerPanel.getPixelTransform();
-			if (!trackerPanel.isDrawingInImageSpace()) {
-				toScreen.concatenate(trackerPanel.getCoords().getToWorldTransform(n));
+		if (mark != null)
+			return mark;
+		int k = getStatusCode(n);
+		// refresh target icon on wizard label
+		Color c = track.getFootprint().getColor();
+		target_footprint.setColor(c);
+		inactive_target_footprint.setColor(c);
+		corner_footprint.setColor(c);
+		// define marks for center, corners, target and selection
+		Mark searchCornerMark = null, maskCornerMark = null, targetMark = null, selectionMark = null;
+		// set up transform
+		AffineTransform toScreen = trackerPanel.getPixelTransform();
+		if (!trackerPanel.isDrawingInImageSpace()) {
+			toScreen.concatenate(trackerPanel.getCoords().getToWorldTransform(n));
+		}
+		// get selected point and define the corresponding screen point
+		final TPoint selection = trackerPanel.getSelectedPoint();
+		Point selectionPt = null;
+		// refresh search and mask draw and hit shapes
+		try {
+			searchShape = toScreen.createTransformedShape(searchRect2D);
+			searchHitShape = solid.createStrokedShape(searchShape);
+			maskShape = toScreen.createTransformedShape(keyFrameData.getMask());
+			maskHitShape = solid.createStrokedShape(maskShape);
+		} catch (Exception e) {
+			return null;
+		}
+		// check to see if a handle is selected
+		if (selection == maskHandle)
+			selectionPt = maskVisible ? maskHandle.getScreenPosition(trackerPanel) : null;
+		else if (selection == searchHandle)
+			selectionPt = searchVisible ? searchHandle.getScreenPosition(trackerPanel) : null;
+		// create mask corner mark
+		if (frameData.isKeyFrameData()) {
+			maskCenter.setLocation(keyFrameData.getMaskPoints()[0]);
+			maskCorner.setLocation(keyFrameData.getMaskPoints()[1]);
+		}
+		screenPoints[0] = maskCorner.getScreenPosition(trackerPanel);
+		if (selection == maskCorner) {
+			selectionPt = maskVisible ? screenPoints[0] : null;
+		} else {
+			maskCornerMark = corner_footprint.getMark(screenPoints);
+		}
+		// create search corner mark
+		screenPoints[0] = searchCorner.getScreenPosition(trackerPanel);
+		if (selection == searchCorner) {
+			selectionPt = searchVisible ? screenPoints[0] : null;
+		} else {
+			searchCornerMark = corner_footprint.getMark(screenPoints);
+		}
+		// create target mark
+		screenPoints[0] = keyFrameData.getTarget().getScreenPosition(trackerPanel);
+		if (selection == keyFrameData.getTarget())
+			selectionPt = targetVisible ? screenPoints[0] : null;
+		else {
+			targetMark = target_footprint.getMark(screenPoints);
+		}
+		// if a match has been found, create match shapes
+		TPoint[] matchPts = frameData.getMatchPoints();
+		if (matchPts == null || frameData.isKeyFrameData() || k == 5)
+			matchShape = null;
+		else {
+			Point p1 = matchPts[0].getScreenPosition(trackerPanel);
+			Point p2 = maskCenter.getScreenPosition(trackerPanel);
+			transform.setToTranslation(p1.x - p2.x, p1.y - p2.y);
+			matchShape = toScreen.createTransformedShape(getMatchShape(matchPts));
+			screenPoints[0] = getMatchTarget(matchPts[0]).getScreenPosition(trackerPanel);
+		}
+		// if anything is selected, create a selection mark
+		if (selectionPt != null) {
+			transform.setToTranslation(selectionPt.x, selectionPt.y);
+			int scale = FontSizer.getIntegerFactor();
+			if (scale > 1) {
+				transform.scale(scale, scale);
 			}
-			// get selected point and define the corresponding screen point
-			final TPoint selection = trackerPanel.getSelectedPoint();
-			Point selectionPt = null;
-			// refresh search and mask draw and hit shapes
-			try {
-				searchShape = toScreen.createTransformedShape(searchRect2D);
-				searchHitShape = solid.createStrokedShape(searchShape);
-				maskShape = toScreen.createTransformedShape(keyFrameData.getMask());
-				maskHitShape = solid.createStrokedShape(maskShape);
-			} catch (Exception e) {
-				return null;
-			}
-			// check to see if a handle is selected
-			if (selection == maskHandle)
-				selectionPt = maskVisible ? maskHandle.getScreenPosition(trackerPanel) : null;
-			else if (selection == searchHandle)
-				selectionPt = searchVisible ? searchHandle.getScreenPosition(trackerPanel) : null;
-			// create mask corner mark
-			if (frameData.isKeyFrameData()) {
-				maskCenter.setLocation(keyFrameData.getMaskPoints()[0]);
-				maskCorner.setLocation(keyFrameData.getMaskPoints()[1]);
-			}
-			screenPoints[0] = maskCorner.getScreenPosition(trackerPanel);
-			if (selection == maskCorner) {
-				selectionPt = maskVisible ? screenPoints[0] : null;
-			} else {
-				maskCornerMark = corner_footprint.getMark(screenPoints);
-			}
-			// create search corner mark
-			screenPoints[0] = searchCorner.getScreenPosition(trackerPanel);
-			if (selection == searchCorner) {
-				selectionPt = searchVisible ? screenPoints[0] : null;
-			} else {
-				searchCornerMark = corner_footprint.getMark(screenPoints);
-			}
-			// create target mark
-			screenPoints[0] = keyFrameData.getTarget().getScreenPosition(trackerPanel);
-			if (selection == keyFrameData.getTarget())
-				selectionPt = targetVisible ? screenPoints[0] : null;
-			else {
-				targetMark = target_footprint.getMark(screenPoints);
-			}
-			// if a match has been found, create match shapes
-			TPoint[] matchPts = frameData.getMatchPoints();
-			if (matchPts == null || frameData.isKeyFrameData() || k == 5)
-				matchShape = null;
-			else {
-				Point p1 = matchPts[0].getScreenPosition(trackerPanel);
-				Point p2 = maskCenter.getScreenPosition(trackerPanel);
-				transform.setToTranslation(p1.x - p2.x, p1.y - p2.y);
-				matchShape = toScreen.createTransformedShape(getMatchShape(matchPts));
-				screenPoints[0] = getMatchTarget(matchPts[0]).getScreenPosition(trackerPanel);
-//      	matchTargetMark = inactive_target_footprint.getMark(screenPoints);
-			}
-			// if anything is selected, create a selection mark
-			if (selectionPt != null) {
-				transform.setToTranslation(selectionPt.x, selectionPt.y);
-				int scale = FontSizer.getIntegerFactor();
-				if (scale > 1) {
-					transform.scale(scale, scale);
-				}
-				Shape selectedShape = transform.createTransformedShape(Step.selectionShape);
-				selectionMark = new Mark() {
-					@Override
-					public void draw(Graphics2D g, boolean highlighted) {
-						if (OSPRuntime.setRenderingHints)
-							g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-						Stroke gstroke = g.getStroke();
-						g.setStroke(solidBold);
-						g.draw(selectedShape);
-						g.setStroke(gstroke);
-					}
-				};
-			}
-			// create final mark
-			final Mark markMaskCorner = maskCornerMark;
-			final Mark markSearchCorner = searchCornerMark;
-			final Mark markTarget = targetMark;
-			final Mark markSelection = selectionMark;
-			mark = new Mark() {
+			Shape selectedShape = transform.createTransformedShape(Step.selectionShape);
+			selectionMark = new Mark() {
 				@Override
 				public void draw(Graphics2D g, boolean highlighted) {
-					Paint gpaint = g.getPaint();
-					Color c = track.getFootprint().getColor();
-					g.setPaint(c);
 					if (OSPRuntime.setRenderingHints)
 						g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-					BasicStroke stroke = (BasicStroke) g.getStroke();
-					int n = trackerPanel.getFrameNumber();
-					FrameData frameData = getOrCreateFrameData(n);
-					boolean isKeyFrame = (frameData != null && frameData.isKeyFrameData());
-					if (targetVisible) {
-						// draw the target
-						if (isKeyFrame) {
-							if (markTarget != null)
-								markTarget.draw(g, false);
-						}
-					}
-					if (matchShape != null && !isKeyFrame) {
-						g.setStroke(dotted);
-						g.draw(matchShape);
-					}
-					if (maskVisible && isKeyFrame) {
-						g.setStroke(stroke);
-						g.draw(maskShape);
-						if (markMaskCorner != null)
-							markMaskCorner.draw(g, false);
-					}
-					if (searchVisible || !isKeyFrame) {
-						// draw the searchRect
-						g.setStroke(dashed);
-						g.draw(searchShape);
-						if (markSearchCorner != null)
-							markSearchCorner.draw(g, false);
-					}
-					// draw the selected point
-					if (markSelection != null)
-						markSelection.draw(g, false);
-					g.setStroke(stroke);
-					g.setPaint(gpaint);
+					Stroke gstroke = g.getStroke();
+					g.setStroke(solidBold);
+					g.draw(selectedShape);
+					g.setStroke(gstroke);
 				}
 			};
 		}
+		// create final mark
+		Mark markMaskCorner = maskCornerMark;
+		Mark markSearchCorner = searchCornerMark;
+		Mark markTarget = targetMark;
+		Mark markSelection = selectionMark;
+		mark = new Mark() {
+
+			@Override
+			public void draw(Graphics2D g, boolean highlighted) {
+				doDrawMark(g, highlighted, track, trackerPanel, markMaskCorner, markSearchCorner, markTarget, markSelection);
+			}
+
+		};
 		return mark;
+
+	}
+
+	protected void doDrawMark(Graphics2D g, boolean highlighted, TTrack track, TrackerPanel trackerPanel, Mark markMaskCorner, Mark markSearchCorner, Mark markTarget, Mark markSelection) {
+		Paint gpaint = g.getPaint();
+		Color c = track.getFootprint().getColor();
+		g.setPaint(c);
+		if (OSPRuntime.setRenderingHints)
+			g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		BasicStroke stroke = (BasicStroke) g.getStroke();
+		int n = trackerPanel.getFrameNumber();
+		FrameData frameData = getOrCreateFrameData(n);
+		boolean isKeyFrame = (frameData != null && frameData.isKeyFrameData());
+		if (targetVisible) {
+			// draw the target
+			if (isKeyFrame) {
+				if (markTarget != null)
+					markTarget.draw(g, false);
+			}
+		}
+		if (matchShape != null && !isKeyFrame) {
+			g.setStroke(dotted);
+			g.draw(matchShape);
+		}
+		if (maskVisible && isKeyFrame) {
+			g.setStroke(stroke);
+			g.draw(maskShape);
+			if (markMaskCorner != null)
+				markMaskCorner.draw(g, false);
+		}
+		if (searchVisible || !isKeyFrame) {
+			// draw the searchRect
+			g.setStroke(dashed);
+			g.draw(searchShape);
+			if (markSearchCorner != null)
+				markSearchCorner.draw(g, false);
+		}
+		// draw the selected point
+		if (markSelection != null)
+			markSelection.draw(g, false);
+		g.setStroke(stroke);
+		g.setPaint(gpaint);
 	}
 
 	/**
@@ -1677,7 +1677,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			}
 		}
 		map.clear();
-		
+
 		// delete all steps unless always marked
 		TTrack track = getTrack();
 		boolean isAlwaysMarked = (track.steps.isAutofill() || track.ttype == TTrack.TYPE_COORDAXES);
@@ -1696,14 +1696,14 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		refreshKeyFrames();
 		repaint();
 	}
-	
+
 	void refreshKeyFrames() {
 		// refresh keyFrames list if needed
 		keyFrames.clear();
 		Map<Integer, FrameData> frameDataMap = getFrameNumberToFrameDataMap();
 		for (Entry<Integer, FrameData> e : frameDataMap.entrySet()) {
 			if (e.getValue().isKeyFrameData()) {
-				keyFrames.add((KeyFrameData)e.getValue());
+				keyFrames.add((KeyFrameData) e.getValue());
 			}
 		}
 	}
@@ -1741,20 +1741,19 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 				else
 					dy = -1;
 			}
-			
+
 			mask.setFrameFromCenter(maskCenter.x, maskCenter.y, maskCenter.x + dx, maskCenter.y + dy);
-		}
-		else {
-			mask.setFrameFromCenter(maskCenter.x, maskCenter.y, maskCorner.x, maskCorner.y);			
+		} else {
+			mask.setFrameFromCenter(maskCenter.x, maskCenter.y, maskCorner.x, maskCorner.y);
 		}
 
-//		int w = Math.round(Math.round(mask.getWidth()/2));
-//		int h = Math.round(Math.round(mask.getHeight()/2));
+//		int w = Math.round(Math.round(mask.getWidth()));
+//		int h = Math.round(Math.round(mask.getHeight()));
 //		getWizard().ignoreChanges = true;
 //		getWizard().widthSpinner.setValue(w);
 //		getWizard().heightSpinner.setValue(h);
 //		getWizard().ignoreChanges = false;
-		
+
 		wizard.replaceIcons(keyFrame);
 		// get the marked point and set target position AFTER refreshing keyFrame
 		TPoint p = keyFrame.getMarkedPoint();
@@ -1783,9 +1782,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 	 */
 	protected RectangularShape getMatchShape(TPoint[] pts) {
 		RectangularShape mask = getCurrentKeyFrameData().getMask();
-		RectangularShape match = mask instanceof Ellipse2D?  
-				ellipseMatch:
-				rectangleMatch;
+		RectangularShape match = mask instanceof Ellipse2D ? ellipseMatch : rectangleMatch;
 		match.setFrameFromCenter(pts[0], pts[1]);
 		return match;
 	}
@@ -1854,8 +1851,8 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			case TTrack.TYPE_TAPEMEASURE:
 				isCalibrationTool = !((TapeMeasure) track).isReadOnly();
 				break;
-		    default:
-		    	isCalibrationTool = false;
+			default:
+				isCalibrationTool = false;
 			}
 			if (frameData.searched) {
 				if (isCalibrationTool) {
@@ -2036,7 +2033,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		return null;
 	}
 
-	abstract protected class ATObject extends TPoint {
+	abstract static protected class ATObject extends TPoint {
 
 		final String name;
 
@@ -2049,10 +2046,13 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 	/**
 	 * An edge point used for translation.
 	 */
-	protected class Handle extends ATObject {
+	protected static class Handle extends ATObject {
 
-		public Handle(String name) {
+		private AutoTracker tracker;
+
+		public Handle(AutoTracker tracker, String name) {
 			super(name);
+			this.tracker = tracker;
 		}
 
 		/**
@@ -2063,40 +2063,14 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		 */
 		@Override
 		public void setXY(double x, double y) {
-			double dx = x - getX();
-			double dy = y - getY();
 			prevX = getX();
 			prevY = getY();
+			double dx = x - prevX;
+			double dy = y - prevY;
 			super.setXY(x, y);
-			if (this == searchHandle) {
-				searchCenter.x += dx;
-				searchCenter.y += dy;
-				searchCorner.x += dx;
-				searchCorner.y += dy;
-				refreshSearchRect();
-				wizard.setChanged();
-			} else {
-				maskCenter.x += dx;
-				maskCenter.y += dy;
-				maskCorner.x += dx;
-				maskCorner.y += dy;
-				// revert if mask is not in video
-				if (!isMaskInVideo()) {
-					super.setXY(prevX, prevY);
-					maskCenter.x -= dx;
-					maskCenter.y -= dy;
-					maskCorner.x -= dx;
-					maskCorner.y -= dy;
-					return;
-				}
-				KeyFrameData keyFrameData = getCurrentKeyFrameData();
-				keyFrameData.getMaskPoints()[0].setLocation(maskCenter);
-				keyFrameData.getMaskPoints()[1].setLocation(maskCorner);
-				Target target = keyFrameData.getTarget();
-				keyFrameData.setTargetOffset(target.x - maskCenter.x, target.y - maskCenter.y);
-				refreshKeyFrame(keyFrameData, true);
+			if (!tracker.doCheckHandle(this, dx, dy)) {
+				super.setXY(prevX, prevY);
 			}
-			clearSearchPointsDownstream();
 		}
 
 		/**
@@ -2121,17 +2095,20 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 				ex.printStackTrace();
 			}
 			setLocation(worldPt);
-			repaint();
+			tracker.repaint();
 		}
 	}
 
 	/**
 	 * A corner point used for resizing.
 	 */
-	protected class Corner extends ATObject {
+	protected static class Corner extends ATObject {
 
-		public Corner(String name) {
+		private AutoTracker tracker;
+
+		public Corner(AutoTracker tracker, String name) {
 			super(name);
+			this.tracker = tracker;
 		}
 
 		/**
@@ -2145,18 +2122,9 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			prevX = this.x;
 			prevY = this.y;
 			super.setXY(x, y);
-			if (this == searchCorner) {
-				refreshSearchRect();
-				wizard.setChanged();
-			} else {
-				// revert if mask is not in video
-				if (!isMaskInVideo()) {
-					super.setXY(prevX, prevY);
-					return;
-				}
-				refreshKeyFrame(getCurrentKeyFrameData(), true);
+			if (!tracker.doCheckCorner(this)) {
+				super.setXY(prevX, prevY);
 			}
-			clearSearchPointsDownstream();
 		}
 	}
 
@@ -2164,7 +2132,13 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 	 * A point that defines the target location relative to the mask center. Tracks
 	 * are "marked" at this point when auto-tracking.
 	 */
-	protected class Target extends TPoint {
+	protected static class Target extends TPoint {
+
+		private AutoTracker tracker;
+
+		Target(AutoTracker tracker) {
+			this.tracker = tracker;
+		}
 
 		/**
 		 * Overrides TPoint setXY method.
@@ -2175,27 +2149,15 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		@Override
 		public void setXY(double x, double y) {
 			super.setXY(x, y);
-			int n = frame.getTrackerPanelForID(panelID).getFrameNumber();
-			FrameData frameData = getOrCreateFrameData(n);
-			KeyFrameData keyFrameData = frameData.getKeyFrameData();
-			keyFrameData.setTargetOffset(x - maskCenter.x, y - maskCenter.y);
-			TTrack track = getTrack();
-			track.autoTrackerMarking = track.isAutoAdvance();
-			track.undoEnabled = false; // don't save undo edits when moving
-			TPoint p = track.autoMarkAt(n, getX(), getY());
-			track.undoEnabled = true;
-			frameData.setAutoMarkPoint(p);
-			track.autoTrackerMarking = false;
-			repaint();
-			track.repaint();
+			tracker.doCheckTarget(x, y);
 		}
-		
+
 	}
 
 	/**
 	 * A class to hold frame data.
 	 */
-	protected class FrameData {
+	protected static class FrameData {
 
 		private int index, frameNum, matcherHashCode;
 		private int[] templateAlphas = new int[2];
@@ -2213,8 +2175,10 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		boolean decided; // true when accepted, skipped or marked point is dragged; assumed false for
 							// calibration tools and axes
 		int[] workingPixels;
+		protected AutoTracker tracker;
 
-		FrameData(int pointIndex, int frameNumber) {
+		FrameData(AutoTracker tracker, int pointIndex, int frameNumber) {
+			this.tracker = tracker;
 			index = pointIndex;
 			frameNum = frameNumber;
 		}
@@ -2275,9 +2239,8 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			matcherHashCode = matcher.hashCode();
 			// refresh icons
 			setMatchIcon(null);
-			BufferedImage img = createMagnifiedImage(templateImage);
+			BufferedImage img = tracker.createMagnifiedImage(templateImage);
 			setTemplateIcon(new ImageIcon(img));
-//			setEvolvedIcon(null);
 		}
 
 		/**
@@ -2291,7 +2254,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 				setEvolvedIcon(null);
 				return;
 			}
-			BufferedImage img = createMagnifiedImage(image);
+			BufferedImage img = tracker.createMagnifiedImage(image);
 			setEvolvedIcon(new ImageIcon(img));
 		}
 
@@ -2387,24 +2350,24 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		}
 
 		protected Map<Integer, FrameData> getMyFrameDataMap() {
-			return getFrameNumberToFrameDataMap(index);
+			return tracker.getFrameNumberToFrameDataMap(index);
 		}
 
 		KeyFrameData getKeyFrameData() {
 			if (isKeyFrameData())
 				return (KeyFrameData) this;
-			
+
 			// find latest key frame data that is <= frameNum
 			KeyFrameData keyData = null;
-			for (int i=0; i<keyFrames.size(); i++) {				
-				KeyFrameData next = keyFrames.get(i);
+			for (int i = 0; i < tracker.keyFrames.size(); i++) {
+				KeyFrameData next = tracker.keyFrames.get(i);
 				if (next != null && next.getFrameNumber() <= frameNum) {
 					keyData = next;
-				}
-				else break;				
+				} else
+					break;
 			}
-			
-			return keyData; 
+
+			return keyData;
 		}
 
 		int getIndex() {
@@ -2412,7 +2375,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		}
 
 		boolean isMarked() {
-			TTrack track = getTrack();
+			TTrack track = tracker.getTrack();
 			return track != null && track.getStep(frameNum) != null;
 		}
 
@@ -2420,7 +2383,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			if (autoMarkLoc == null || trackPoint == null)
 				return false;
 			if (trackPoint instanceof CoordAxes.AnglePoint) {
-				ImageCoordSystem coords = frame.getTrackerPanelForID(panelID).getCoords();
+				ImageCoordSystem coords = tracker.frame.getTrackerPanelForID(tracker.panelID).getCoords();
 				double theta = coords.getAngle(frameNum);
 				CoordAxes.AnglePoint p = (CoordAxes.AnglePoint) trackPoint;
 				return Math.abs(theta - p.getAngle()) < 0.001;
@@ -2449,8 +2412,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 				return null;
 			if (trackPoint != null)
 				return trackPoint;
-			TTrack track = getTrack();
-			return track.getMarkedPoint(frameNum, index);
+			return tracker.getTrack().getMarkedPoint(frameNum, index);
 		}
 
 		void clear() {
@@ -2476,19 +2438,19 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 	/**
 	 * A class to hold keyframe data.
 	 */
-	protected class KeyFrameData extends FrameData {
+	protected static class KeyFrameData extends FrameData {
 
 		private RectangularShape mask;
 		private Target target;
 		private TPoint[] maskPoints = { new TPoint(), new TPoint() };
 		private TemplateMatcher matcher;
 
-		KeyFrameData(TPoint keyPt, RectangularShape mask, Target target) {
-			super(AutoTracker.this.getStepPointIndex(keyPt), keyPt.getFrameNumber(trackerPanel()));
+		KeyFrameData(AutoTracker tracker, TPoint keyPt, RectangularShape mask, Target target) {
+			super(tracker, tracker.getStepPointIndex(keyPt), keyPt.getFrameNumber(tracker.trackerPanel()));
 			this.mask = mask;
 			this.target = target;
-			maskPoints[0].setLocation(maskCenter);
-			maskPoints[1].setLocation(maskCorner);
+			maskPoints[0].setLocation(tracker.maskCenter);
+			maskPoints[1].setLocation(tracker.maskCorner);
 		}
 
 		@Override
@@ -2527,7 +2489,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 	/**
 	 * A wizard to guide users of AutoTracker.
 	 */
-	protected class Wizard extends JDialog implements PropertyChangeListener {
+	protected static class Wizard extends JDialog implements PropertyChangeListener {
 
 		// instance fields
 		private JButton startButton, searchNextButton, searchThisButton;
@@ -2558,18 +2520,19 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		private boolean refreshPosted;
 		protected boolean isPositioned;
 		private ComponentListener myFollower;
-
-		public void clearTextPaneSize() {
-			textPaneSize = null;
-		}
+		private AutoTracker tracker;
 
 		/**
 		 * Constructs a Wizard.
 		 */
-		public Wizard() {
-			super(trackerPanel().getTFrame(), false);
+		public Wizard(AutoTracker tracker) {
+			super(tracker.trackerPanel().getTFrame(), false);
+			this.tracker = tracker;
 			createGUI();
-//			pack();
+		}
+
+		public void clearTextPaneSize() {
+			textPaneSize = null;
 		}
 
 		/**
@@ -2580,15 +2543,18 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		 */
 		@Override
 		public void propertyChange(PropertyChangeEvent e) {
-			if (e.getPropertyName().equals(TFrame.PROPERTY_TFRAME_TAB)) {
+			switch (e.getPropertyName()) {
+			case TFrame.PROPERTY_TFRAME_TAB:
 				// this tab has been selected or deselected
-				if (!frame.isRemovingAll() && panelID != null && e.getNewValue() == trackerPanel()) { // selected
+				if (!tracker.frame.isRemovingAll() && tracker.panelID != null
+						&& e.getNewValue() == tracker.trackerPanel()) { // selected
 					setVisible(isVisible);
 				} else { // deselected
 					boolean vis = isVisible;
 					setVisible(false);
 					isVisible = vis;
 				}
+				break;
 			}
 		}
 
@@ -2612,36 +2578,40 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			if (vis && !isPositioned) {
 				OSPRuntime.trigger(100, (e) -> {
 					SwingUtilities.invokeLater(() -> {
-						// refreshGUI a second time before positioning
-						clearTextPaneSize(); // forces GUI to lay out and measure text
-						refreshGUIAsync();
-						// place at bottom right corner of frame
-						Dimension screen = Toolkit.getDefaultToolkit().getScreenSize();
-						Point frameLoc = frame.getLocationOnScreen();
-						int w = wizard.getWidth() + 4;
-						int x = Math.min(screen.width - w, frameLoc.x + frame.getWidth() - w);
-						int y = frameLoc.y + frame.getHeight() - wizard.getHeight() - 4;
-						setLocation(x, y);
-						isPositioned = true;
-						setVisible(vis);
+						doLaterVisible(vis);
 					});
 				});
 				return;
 			}
 			super.setVisible(vis);
-			TrackerPanel panel = frame.getTrackerPanelForID(panelID);
+			TrackerPanel panel = tracker.frame.getTrackerPanelForID(tracker.panelID);
 			TToolBar toolbar = panel.getToolBar(true);
 			toolbar.autotrackerButton.setSelected(vis);
 			isVisible = vis;
 			if (!vis) {
-				erase();
+				tracker.erase();
 				panel.repaintDirtyRegion();
 			} else {
 				TTrack track = panel.getSelectedTrack();
 				if (track != null)
-					setTrack(track);
+					tracker.setTrack(track);
 				refreshGUI();
 			}
+		}
+
+		private void doLaterVisible(boolean vis) {
+			// refreshGUI a second time before positioning
+			clearTextPaneSize(); // forces GUI to lay out and measure text
+			refreshGUIAsync();
+			// place at bottom right corner of frame
+			Dimension screen = Toolkit.getDefaultToolkit().getScreenSize();
+			Point frameLoc = tracker.frame.getLocationOnScreen();
+			int w = tracker.wizard.getWidth() + 4;
+			int x = Math.min(screen.width - w, frameLoc.x + tracker.frame.getWidth() - w);
+			int y = frameLoc.y + tracker.frame.getHeight() - tracker.wizard.getHeight() - 4;
+			setLocation(x, y);
+			isPositioned = true;
+			setVisible(vis);
 		}
 
 		/**
@@ -2656,7 +2626,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			// private JComboBox trackDropdown, pointDropdown;
 			setFontLevel(trackDropdown);
 			setFontLevel(pointDropdown);
-			if (panelID == null)
+			if (tracker.panelID == null)
 				return;
 			clearTextPaneSize();
 			refreshGUI(); // also resets label sizes
@@ -2664,7 +2634,6 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 
 		private void setFontLevel(JComboBox<Object> next) {
 			Object o = next.getSelectedItem();
-//			int n = next.getSelectedIndex();
 			Object[] items = new Object[next.getItemCount()];
 			for (int i = 0; i < items.length; i++) {
 				items[i] = next.getItemAt(i);
@@ -2682,45 +2651,29 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 
 		@Override
 		public void dispose() {
-			frame.removePropertyChangeListener(TFrame.PROPERTY_TFRAME_TAB, this); // $NON-NLS-1$
-			frame.removeComponentListener(myFollower);
 			myFollower = null;
 			mouseOverTimer.stop();
 			mouseOverTimer = null;
-			panelID = null;
-			frame = null;
 			super.dispose();
 		}
 
 		// _____________________________ protected methods ____________________________
 
 		protected void setMaskDimensions(double width, double height) {
-			double prevW = maskCorner.x - maskCenter.x;
-			double prevH = maskCorner.y - maskCenter.y;
-			if (prevW == width/2 && prevH == height/2)
-				return;
-			maskCorner.x = maskCenter.x + width/2;
-			maskCorner.y = maskCenter.y + height/2;
-			// revert if mask is not in video
-			if (!isMaskInVideo()) {
-				maskCorner.x = maskCenter.x + prevW;
-				maskCorner.y = maskCenter.y + prevH;
-			}
-			KeyFrameData keyFrameData = getCurrentKeyFrameData();
-			refreshKeyFrame(keyFrameData, false);
+			tracker.setMaskDimensions(width, height);
 		}
-		
+
 		protected void setShapeToEllipse(boolean ellipse) {
-			KeyFrameData keyFrameData = getCurrentKeyFrameData();
-			if (keyFrameData == null) return;
+			KeyFrameData keyFrameData = tracker.getCurrentKeyFrameData();
+			if (keyFrameData == null)
+				return;
 			RectangularShape s = keyFrameData.getMask();
-			keyFrameData.mask = ellipse?
-					new Ellipse2D.Double(s.getX(), s.getY(), s.getWidth(), s.getHeight()):
-					new Rectangle2D.Double(s.getX(), s.getY(), s.getWidth(), s.getHeight());
-			search(true, false);
+			keyFrameData.mask = ellipse ? new Ellipse2D.Double(s.getX(), s.getY(), s.getWidth(), s.getHeight())
+					: new Rectangle2D.Double(s.getX(), s.getY(), s.getWidth(), s.getHeight());
+			tracker.search(true, false);
 			replaceIcons(keyFrameData);
 		}
-		
+
 		protected int getAlphaFromPercent(int percent) {
 			int alpha = (int) (2.55 * percent);
 			return Math.max(0, Math.min(alpha, 255));
@@ -2732,19 +2685,18 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		protected void createGUI() {
 			Icon icon = TToolBar.autotrackerOffIcon;
 			if (icon instanceof ResizableIcon) {
-				icon = ((ResizableIcon)icon).getBaseIcon();
+				icon = ((ResizableIcon) icon).getBaseIcon();
 				if (icon instanceof ImageIcon) {
-					setIconImage(((ImageIcon)icon).getImage());
+					setIconImage(((ImageIcon) icon).getImage());
 				}
 			}
-			if (frame != null) {
-				frame.addPropertyChangeListener(TFrame.PROPERTY_TFRAME_TAB, this); // $NON-NLS-1$
+			if (tracker.frame != null) {
+				tracker.frame.addPropertyChangeListener(TFrame.PROPERTY_TFRAME_TAB, this);
 			}
-//      setResizable(false);
 			KeyListener kl = new KeyAdapter() {
 				@Override
 				public void keyPressed(KeyEvent e) {
-					TrackerPanel trackerPanel = frame.getTrackerPanelForID(panelID);
+					TrackerPanel trackerPanel = tracker.frame.getTrackerPanelForID(tracker.panelID);
 					if (!trackerPanel.getPlayer().isEnabled())
 						return;
 					switch (e.getKeyCode()) {
@@ -2776,10 +2728,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 				public void keyReleased(KeyEvent e) {
 					// handle shift key release when wizard takes focus from TrackerPanel
 					if (e.getKeyCode() == KeyEvent.VK_SHIFT) {
-						TrackerPanel trackerPanel = frame.getTrackerPanelForID(panelID);
-						trackerPanel.isShiftKeyDown = false;
-						startButton.setText(stepping ? TrackerRes.getString("AutoTracker.Wizard.Button.Stop") : //$NON-NLS-1$
-						TrackerRes.getString("AutoTracker.Wizard.Button.Search")); //$NON-NLS-1$ );
+						doKeyShiftReleased();
 					}
 				}
 			};
@@ -2793,14 +2742,11 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 
 			delay = 100; // 100ms delay for evolve action
 			evolveTemplateTimer = new Timer(delay, (e) -> {
-				int n = trackerPanel().getFrameNumber();
-				FrameData framedata = getOrCreateFrameData(n);
-//				BufferedImage template = buildEvolvedTemplate(framedata);
-//				framedata.setEvolvedImage(template);
+				int n = tracker.trackerPanel().getFrameNumber();
+				FrameData framedata = tracker.getOrCreateFrameData(n);
 				if (framedata.isKeyFrameData())
-					refreshKeyFrame((KeyFrameData) framedata, true);
-				stop(true, false);
-//				setChanged();
+					tracker.refreshKeyFrame((KeyFrameData) framedata, true);
+				tracker.stop(true, false);
 			});
 			evolveTemplateTimer.setInitialDelay(delay);
 			evolveTemplateTimer.setRepeats(false);
@@ -2808,35 +2754,20 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			mouseOverListener = new MouseAdapter() {
 				@Override
 				public void mouseEntered(MouseEvent e) {
-					JToolBar c = GUIUtils.getParentOrSelfToolBar((Container) e.getSource());
-					if (c != null) {
-						mouseOverObj = c;
-//						isInteracting = c == targetToolbar;
-						isInteracting = true;
-					}
-					if (mouseOverObj == null) {
-						// refresh immediately
-						refreshNow();
-					} else {
-						// restart timer to refresh
-						mouseOverTimer.restart();
-					}
+					doMouseEntered((Container) e.getSource());
 				}
 
 				@Override
 				public void mouseExited(MouseEvent e) {
-					// restart timer to refresh
-					mouseOverTimer.restart();
-					mouseOverObj = null;
-					isInteracting = false;
+					doMouseExited();
 				}
 			};
 			addWindowFocusListener(new java.awt.event.WindowAdapter() {
 				@Override
 				public void windowGainedFocus(java.awt.event.WindowEvent e) {
-					TTrack track = getTrack();
+					TTrack track = tracker.getTrack();
 					if (track != null)
-						trackerPanel().setSelectedTrack(track);
+						tracker.trackerPanel().setSelectedTrack(track);
 				}
 			});
 			JPanel contentPane = new JPanel(new BorderLayout());
@@ -2857,17 +2788,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			}
 			trackDropdown.setRenderer(new TrackRenderer());
 			trackDropdown.addActionListener((e) -> {
-				if ("refresh".equals(trackDropdown.getName())) //$NON-NLS-1$
-					return;
-				Object[] item = (Object[]) trackDropdown.getSelectedItem();
-				if (item != null) {
-					TTrack t = trackerPanel().getTrackByName(TTrack.class, (String) item[1]);
-					if (t != null) {
-						stop(true, false);
-						setTrack(t);
-						refreshGUI();
-					}
-				}
+				doTrackSelectAction();
 			});
 
 			// create start panel
@@ -2875,15 +2796,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			startButton = new JButton();
 			startButton.setDisabledIcon(graySearchIcon);
 			final ActionListener searchAction = (e) -> {
-				TrackerPanel tp = trackerPanel();
-				if (stepping) {
-					stop(false, true); // stop after the next search and update data
-				} else {
-					startButton.setName(String.valueOf(tp.isAutoRefresh()));
-					if (fastCheckbox.isSelected())
-						tp.setAutoRefresh(false);
-					search(true, true); // search this frame and keep stepping
-				}
+				doStartSearchAction();
 			};
 
 			startButton.addActionListener((e) -> {
@@ -2893,27 +2806,26 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			startButton.addMouseMotionListener(new MouseAdapter() {
 				@Override
 				public void mouseMoved(MouseEvent e) {
-					startButton.setText(
-							stepping ? TrackerRes.getString("AutoTracker.Wizard.Button.Stop") : //$NON-NLS-1$
-							TrackerRes.getString("AutoTracker.Wizard.Button.Search")); //$NON-NLS-1$ );
+					startButton.setText(tracker.stepping ? TrackerRes.getString("AutoTracker.Wizard.Button.Stop") : //$NON-NLS-1$
+					TrackerRes.getString("AutoTracker.Wizard.Button.Search")); //$NON-NLS-1$ );
 				}
 			});
 			startPanel.add(startButton);
 			searchThisButton = new JButton();
 			searchThisButton.addActionListener((e) -> {
 				if (searchThisButton.getName() != null) {
-					trackerPanel().getPlayer().back();
+					tracker.trackerPanel().getPlayer().back();
 					return;
 				}
-				startButton.setName(String.valueOf(trackerPanel().isAutoRefresh()));
-				search(true, false); // search this frame and stop
+				startButton.setName(String.valueOf(tracker.trackerPanel().isAutoRefresh()));
+				tracker.search(true, false); // search this frame and stop
 			});
 			searchThisButton.addKeyListener(kl);
 			startPanel.add(searchThisButton);
 			searchNextButton = new JButton();
 			searchNextButton.addActionListener((e) -> {
-				startButton.setName(String.valueOf(trackerPanel().isAutoRefresh()));
-				search(false, false); // search next frame and stop
+				startButton.setName(String.valueOf(tracker.trackerPanel().isAutoRefresh()));
+				tracker.search(false, false); // search next frame and stop
 			});
 			searchNextButton.addKeyListener(kl);
 			startPanel.add(searchNextButton);
@@ -2962,7 +2874,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			flowpanel.add(matchImageLabel);
 			flowpanel.add(keyImageLabel);
 			flowpanel.add(evolvedImageLabel);
-			
+
 			imageToolbar.add(frameLabel);
 			imageToolbar.add(flowpanel);
 			imageToolbar.addMouseListener(mouseOverListener);
@@ -2988,9 +2900,12 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			acceptLabel.addMouseListener(mouseOverListener);
 			acceptLabel.setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 0));
 			// create spinners
-			evolveSpinner = new TallSpinner(new SpinnerNumberModel(defaultEvolve, 0, maxEvolve, 1), trackDropdown);
-			tetherSpinner = new TallSpinner(new SpinnerNumberModel(defaultTether, 0, maxTether, 1), trackDropdown);
-			acceptSpinner = new TallSpinner(new SpinnerNumberModel(goodMatch, possibleMatch, 10, 1), trackDropdown);
+			evolveSpinner = new TallSpinner(tracker, new SpinnerNumberModel(defaultEvolve, 0, maxEvolve, 1),
+					trackDropdown);
+			tetherSpinner = new TallSpinner(tracker, new SpinnerNumberModel(defaultTether, 0, maxTether, 1),
+					trackDropdown);
+			acceptSpinner = new TallSpinner(tracker,
+					new SpinnerNumberModel(tracker.goodMatch, tracker.possibleMatch, 10, 1), trackDropdown);
 			// configure spinners
 			AbstractFormatterFactory percentFormat = new JFormattedTextField.AbstractFormatterFactory() {
 				@Override
@@ -3016,16 +2931,9 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			ChangeListener spinnerListener = new ChangeListener() {
 				@Override
 				public void stateChanged(ChangeEvent e) {
-					if (ignoreChanges)
-						return;
-					JSpinner spinner = (JSpinner) e.getSource();
-					Integer i = (Integer) spinner.getValue();
-					if (spinner == evolveSpinner)
-						evolveAlpha = getAlphaFromPercent(i);
-					else
-						tetherAlpha = getAlphaFromPercent(i);
-					evolveTemplateTimer.restart();
+					doSpinnerStateChanged((JSpinner) e.getSource());
 				}
+
 			};
 			// prepare the spinners
 			JSpinner[] spinners = new JSpinner[] { evolveSpinner, tetherSpinner, acceptSpinner };
@@ -3045,7 +2953,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 					break;
 				case 2:
 					spinner.addChangeListener((e) -> {
-						goodMatch = (Integer) acceptSpinner.getValue();
+						tracker.goodMatch = (Integer) acceptSpinner.getValue();
 						setChanged();
 					});
 				}
@@ -3059,8 +2967,8 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			flowpanel.add(tetherSpinner);
 			flowpanel.add(acceptLabel);
 			flowpanel.add(acceptSpinner);
-			
-			templateToolbar.add(templateLabel);			
+
+			templateToolbar.add(templateLabel);
 			templateToolbar.add(flowpanel);
 
 			// create templateShapeToolbar
@@ -3070,7 +2978,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			templateShapeLabel = new JLabel();
 			templateShapeLabel.setOpaque(false);
 			templateShapeLabel.setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 6));
-			
+
 			// prepare ellipse and rectangle labels--icon only
 			ellipseLabel = new JLabel();
 			ellipseLabel.setOpaque(false);
@@ -3097,15 +3005,15 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			rectLabel.setIcon(squareIcon);
 			rectLabel.setDisabledIcon(squareDisabledIcon);
 			rectLabel.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 12));
-			TrackerPanel trackerPanel = frame.getTrackerPanelForID(panelID);
-			
+			TrackerPanel trackerPanel = tracker.frame.getTrackerPanelForID(tracker.panelID);
+
 			ellipseButton = new JRadioButton();
 			ellipseButton.addMouseListener(mouseOverListener);
 			ellipseButton.setBorder(BorderFactory.createEmptyBorder());
 			ellipseButton.setOpaque(false);
 			ellipseButton.addActionListener((e) -> {
 				setShapeToEllipse(true);
-				TFrame.repaintT(trackerPanel);				
+				TFrame.repaintT(trackerPanel);
 			});
 			rectButton = new JRadioButton();
 			rectButton.addMouseListener(mouseOverListener);
@@ -3113,7 +3021,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			rectButton.setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 0));
 			rectButton.addActionListener((e) -> {
 				setShapeToEllipse(false);
-				TFrame.repaintT(trackerPanel);				
+				TFrame.repaintT(trackerPanel);
 			});
 
 			ButtonGroup group = new ButtonGroup();
@@ -3130,9 +3038,13 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			heightLabel.setOpaque(false);
 			heightLabel.setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 0));
 			heightLabel.addMouseListener(mouseOverListener);
-			
-			widthSpinner = new TallSpinner(new SpinnerNumberModel(defaultMaskSize[0], 2*minMaskRadius, maxMaskSize, 1), trackDropdown);
-			heightSpinner = new TallSpinner(new SpinnerNumberModel(defaultMaskSize[0], 2*minMaskRadius, maxMaskSize, 1), trackDropdown);
+
+			widthSpinner = new TallSpinner(tracker,
+					new SpinnerNumberModel(defaultMaskSize[0], 2 * tracker.minMaskRadius, maxMaskSize, 1),
+					trackDropdown);
+			heightSpinner = new TallSpinner(tracker,
+					new SpinnerNumberModel(defaultMaskSize[0], 2 * tracker.minMaskRadius, maxMaskSize, 1),
+					trackDropdown);
 			// prepare the spinners
 			spinners = new JSpinner[] { widthSpinner, heightSpinner };
 			for (int i = 0; i < spinners.length; i++) {
@@ -3141,7 +3053,6 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 					spinner.getComponent(j).addMouseListener(mouseOverListener);
 				JFormattedTextField tf = ((JSpinner.DefaultEditor) spinner.getEditor()).getTextField();
 				tf.addMouseListener(mouseOverListener);
-//				tf.setEnabled(false);
 				tf.setDisabledTextColor(GUIUtils.getDisabledTextColor());
 			}
 			ChangeListener dimensionsListener = new ChangeListener() {
@@ -3149,17 +3060,17 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 				public void stateChanged(ChangeEvent e) {
 					if (ignoreChanges)
 						return;
-					
+
 					Integer w = (Integer) widthSpinner.getValue();
 					Integer h = (Integer) heightSpinner.getValue();
-					maskSize[0] = w;
-					maskSize[1] = h;
-					int n = frame.getTrackerPanelForID(panelID).getFrameNumber();
-					FrameData frameData = getFrameNumberToFrameDataMap().get(n);
+					tracker.maskSize[0] = w;
+					tracker.maskSize[1] = h;
+					int n = tracker.frame.getTrackerPanelForID(tracker.panelID).getFrameNumber();
+					FrameData frameData = tracker.getFrameNumberToFrameDataMap().get(n);
 					if (frameData != null && frameData.getKeyFrameData() != null) {
 						KeyFrameData keyFrameData = frameData.getKeyFrameData();
 						RectangularShape mask = keyFrameData.getMask();
-						if (e.getSource()==widthSpinner)
+						if (e.getSource() == widthSpinner)
 							setMaskDimensions(w, mask.getHeight());
 						else
 							setMaskDimensions(mask.getWidth(), h);
@@ -3168,7 +3079,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			};
 			widthSpinner.addChangeListener(dimensionsListener);
 			heightSpinner.addChangeListener(dimensionsListener);
-			
+
 			flowpanel = new JPanel();
 			flowpanel.setOpaque(false);
 			flowpanel.add(ellipseButton);
@@ -3176,14 +3087,14 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			flowpanel.add(rectButton);
 			flowpanel.add(rectLabel);
 			JButton separator = TToolBar.getSeparator();
-			separator.addMouseListener(mouseOverListener);			
+			separator.addMouseListener(mouseOverListener);
 			flowpanel.add(separator);
 			flowpanel.add(widthLabel);
 			flowpanel.add(widthSpinner);
 			flowpanel.add(heightLabel);
 			flowpanel.add(heightSpinner);
-			
-			templateShapeToolbar.add(templateShapeLabel);			
+
+			templateShapeToolbar.add(templateShapeLabel);
 			templateShapeToolbar.add(flowpanel);
 
 			// create search toolbar
@@ -3196,17 +3107,11 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			oneDCheckbox = new JCheckBox();
 			oneDCheckbox.addMouseListener(mouseOverListener);
 			oneDCheckbox.setOpaque(false);
-			oneDCheckbox.setSelected(lineSpread >= 0);
+			oneDCheckbox.setSelected(tracker.lineSpread >= 0);
 //			oneDCheckbox.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 6));
 			oneDCheckbox.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 0));
 			oneDCheckbox.addActionListener((e) -> {
-				lineSpread = oneDCheckbox.isSelected() ? 0 : -1;
-				setChanged();
-				if (oneDCheckbox.isSelected()) {
-					moveOriginToFirstKeyFrame();
-					trackerPanel.getAxes().setVisible(true);
-				}
-				TFrame.repaintT(trackerPanel);
+				doOneDCheckAction(trackerPanel);
 			});
 			fastCheckbox = new JCheckBox();
 			fastCheckbox.addMouseListener(mouseOverListener);
@@ -3214,17 +3119,9 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			fastCheckbox.setSelected(false);
 			fastCheckbox.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 0));
 			fastCheckbox.addActionListener((e) -> {
-				if (!active) return;
-				if (!fastCheckbox.isSelected()) {
-					boolean b = Boolean.parseBoolean(startButton.getName());
-					trackerPanel.setAutoRefresh(b);											
-				}
-				else {
-					startButton.setName(String.valueOf(trackerPanel.isAutoRefresh()));
-					trackerPanel.setAutoRefresh(false);
-				}
+				doFastCheckAction(trackerPanel);
 			});
-			
+
 			lookAheadButton = new JRadioButton();
 			lookAheadButton.addMouseListener(mouseOverListener);
 			lookAheadButton.setOpaque(false);
@@ -3263,18 +3160,18 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			flowpanel.setOpaque(false);
 			flowpanel.add(fastCheckbox);
 			separator = TToolBar.getSeparator();
-			separator.addMouseListener(mouseOverListener);			
+			separator.addMouseListener(mouseOverListener);
 			flowpanel.add(separator);
 			flowpanel.add(lookAheadButton);
 			flowpanel.add(followButton);
 			flowpanel.add(fixedButton);
 			separator = TToolBar.getSeparator();
-			separator.addMouseListener(mouseOverListener);			
+			separator.addMouseListener(mouseOverListener);
 			flowpanel.add(separator);
 			flowpanel.add(oneDCheckbox);
 			searchToolbar.add(searchLabel);
 			searchToolbar.add(flowpanel);
-			
+
 			// create stopToolbar
 			stopToolbar = new JToolBar();
 			stopToolbar.setFloatable(false);
@@ -3301,7 +3198,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			neverStopButton.setOpaque(false);
 			neverStopButton.setSelected(false);
 			neverStopButton.addActionListener((e) -> {
-				stopPolicy = NEVER_STOP;				
+				stopPolicy = NEVER_STOP;
 			});
 			group = new ButtonGroup();
 			group.add(poorMatchButton);
@@ -3349,21 +3246,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 				pointDropdown.getComponent(i).addMouseListener(mouseOverListener);
 			}
 			pointDropdown.addActionListener((e) -> {
-				if ("refresh".equals(pointDropdown.getName())) //$NON-NLS-1$
-					return;
-				String item = (String) pointDropdown.getSelectedItem();
-				if (item != null) {
-					stop(true, false);
-					TTrack track = getTrack();
-					if (track == null)
-						return;
-					track.setTargetIndex(item);
-					refreshKeyFrames();
-					TPoint[] searchPts = getCurrentFrameData().getSearchPoints(true);
-					if (searchPts != null)
-						setSearchPoints(searchPts[0], searchPts[1]);
-					refreshGUI();
-				}
+				doPointAction();
 			});
 
 			targetPanel = new JPanel();
@@ -3388,7 +3271,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			// create buttons
 			closeButton = new JButton();
 			closeButton.addActionListener((e) -> {
-				stop(true, true); // stop after the next search
+				tracker.stop(true, true); // stop after the next search
 				setVisible(false);
 			});
 			closeButton.addKeyListener(kl);
@@ -3425,12 +3308,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 
 			copyDataButton = new JButton();
 			copyDataButton.addActionListener((e) -> {
-				// get match score data string
-				String matchScore = getMatchDataString();
-				// copy to the clipboard
-				Clipboard clipboard = Toolkit.getDefaultToolkit().getSystemClipboard();
-				StringSelection stringSelection = new StringSelection(matchScore);
-				clipboard.setContents(stringSelection, stringSelection);
+				doCopyDataAction();
 			});
 			copyDataButton.addKeyListener(kl);
 
@@ -3476,53 +3354,167 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			contentPane.add(center, BorderLayout.CENTER);
 			contentPane.add(south, BorderLayout.SOUTH);
 
-			evolveAlpha = getAlphaFromPercent(defaultEvolve);
-			tetherAlpha = getAlphaFromPercent(defaultTether);
-//			refreshGUI();
-			myFollower = frame.addFollower(this, null);
+			tracker.evolveAlpha = getAlphaFromPercent(defaultEvolve);
+			tracker.tetherAlpha = getAlphaFromPercent(defaultTether);
+			myFollower = tracker.frame.addFollower(this, null);
+		}
+
+		protected void doMouseEntered(Container source) {
+			JToolBar c = GUIUtils.getParentOrSelfToolBar(source);
+			if (c != null) {
+				mouseOverObj = c;
+				tracker.isInteracting = true;
+			}
+			if (mouseOverObj == null) {
+				// refresh immediately
+				refreshNow();
+			} else {
+				// restart timer to refresh
+				mouseOverTimer.restart();
+			}
+		}
+
+		protected void doMouseExited() {
+			// restart timer to refresh
+			mouseOverTimer.restart();
+			mouseOverObj = null;
+			tracker.isInteracting = false;
+		}
+
+		private void doTrackSelectAction() {
+			if ("refresh".equals(trackDropdown.getName())) //$NON-NLS-1$
+				return;
+			Object[] item = (Object[]) trackDropdown.getSelectedItem();
+			if (item != null) {
+				TTrack t = tracker.trackerPanel().getTrackByName(TTrack.class, (String) item[1]);
+				if (t != null) {
+					tracker.stop(true, false);
+					tracker.setTrack(t);
+					refreshGUI();
+				}
+			}
+		}
+
+		private void doStartSearchAction() {
+			TrackerPanel tp = tracker.trackerPanel();
+			if (tracker.stepping) {
+				tracker.stop(false, true); // stop after the next search and update data
+			} else {
+				startButton.setName(String.valueOf(tp.isAutoRefresh()));
+				if (fastCheckbox.isSelected())
+					tp.setAutoRefresh(false);
+				tracker.search(true, true); // search this frame and keep stepping
+			}
+		}
+
+		protected void doSpinnerStateChanged(JSpinner spinner) {
+			if (ignoreChanges)
+				return;
+			Integer i = (Integer) spinner.getValue();
+			if (spinner == evolveSpinner)
+				tracker.evolveAlpha = getAlphaFromPercent(i);
+			else
+				tracker.tetherAlpha = getAlphaFromPercent(i);
+			evolveTemplateTimer.restart();
+		}
+
+		private void doOneDCheckAction(TrackerPanel trackerPanel) {
+			tracker.lineSpread = oneDCheckbox.isSelected() ? 0 : -1;
+			setChanged();
+			if (oneDCheckbox.isSelected()) {
+				tracker.moveOriginToFirstKeyFrame();
+				trackerPanel.getAxes().setVisible(true);
+			}
+			TFrame.repaintT(trackerPanel);
+		}
+
+		private void doFastCheckAction(TrackerPanel trackerPanel) {
+			if (!tracker.active)
+				return;
+			if (!fastCheckbox.isSelected()) {
+				boolean b = Boolean.parseBoolean(startButton.getName());
+				trackerPanel.setAutoRefresh(b);
+			} else {
+				startButton.setName(String.valueOf(trackerPanel.isAutoRefresh()));
+				trackerPanel.setAutoRefresh(false);
+			}
+		}
+
+		private void doPointAction() {
+			if ("refresh".equals(pointDropdown.getName())) //$NON-NLS-1$
+				return;
+			String item = (String) pointDropdown.getSelectedItem();
+			if (item != null) {
+				tracker.stop(true, false);
+				TTrack track = tracker.getTrack();
+				if (track == null)
+					return;
+				track.setTargetIndex(item);
+				tracker.refreshKeyFrames();
+				TPoint[] searchPts = tracker.getCurrentFrameData().getSearchPoints(true);
+				if (searchPts != null)
+					tracker.setSearchPoints(searchPts[0], searchPts[1]);
+				refreshGUI();
+			}
+		}
+
+		private void doCopyDataAction() {
+			// get match score data string
+			String matchScore = getMatchDataString();
+			// copy to the clipboard
+			Clipboard clipboard = Toolkit.getDefaultToolkit().getSystemClipboard();
+			StringSelection stringSelection = new StringSelection(matchScore);
+			clipboard.setContents(stringSelection, stringSelection);
+		}
+
+		protected void doKeyShiftReleased() {
+			TrackerPanel trackerPanel = tracker.frame.getTrackerPanelForID(tracker.panelID);
+			trackerPanel.isShiftKeyDown = false;
+			startButton.setText(tracker.stepping ? TrackerRes.getString("AutoTracker.Wizard.Button.Stop") : //$NON-NLS-1$
+			TrackerRes.getString("AutoTracker.Wizard.Button.Search")); //$NON-NLS-1$ );
 		}
 
 		protected void refreshNow() {
 			refreshInfo();
 			refreshDrawingFlags();
-			erase();
-			TFrame.repaintT(trackerPanel());
+			tracker.erase();
+			TFrame.repaintT(tracker.trackerPanel());
 		}
-		
+
 		protected void acceptAction() {
-			int n = trackerPanel().getFrameNumber();
-			FrameData frameData = getOrCreateFrameData(n);
+			int n = tracker.trackerPanel().getFrameNumber();
+			FrameData frameData = tracker.getOrCreateFrameData(n);
 			// build evolved template
-			TemplateMatcher matcher = getTemplateMatcher();
+			TemplateMatcher matcher = tracker.getTemplateMatcher();
 			matcher.setTemplate(frameData.getTemplateImage());
 			matcher.setWorkingPixels(frameData.getWorkingPixels());
-			buildEvolvedTemplateImage(frameData);
+			tracker.buildEvolvedTemplateImage(frameData);
 			// mark the target
-			marking = true;
-			TPoint p = getMatchTarget(frameData.getMatchPoints()[0]);
-			TTrack track = getTrack();
+			tracker.marking = true;
+			TPoint p = tracker.getMatchTarget(frameData.getMatchPoints()[0]);
+			TTrack track = tracker.getTrack();
 			TPoint target = track.autoMarkAt(n, p.x, p.y);
 			frameData.setAutoMarkPoint(target);
 			frameData.decided = true;
-			if (stepping && canStep()) {
-				paused = false;
-				trackerPanel().getPlayer().step();
+			if (tracker.stepping && tracker.canStep()) {
+				tracker.paused = false;
+				tracker.trackerPanel().getPlayer().step();
 			} else {
-				stop(true, true);
+				tracker.stop(true, true);
 			}
 		}
 
 		protected void skipAction() {
 			// set decided flag
-			getCurrentFrameData().decided = true;
+			tracker.getCurrentFrameData().decided = true;
 			// eliminate match icon?
 			// frame.setMatchIcon(null);
 			// step to the next frame if possible
-			if (canStep()) {
-				paused = false;
-				trackerPanel().getPlayer().step();
+			if (tracker.canStep()) {
+				tracker.paused = false;
+				tracker.trackerPanel().getPlayer().step();
 			} else {
-				stop(true, false);
+				tracker.stop(true, false);
 			}
 		}
 
@@ -3532,8 +3524,8 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 
 		protected void deleteLaterAction() {
 			// clear later matches and steps
-			Integer n = trackerPanel().getFrameNumber();
-			Map<Integer, FrameData> map = getFrameNumberToFrameDataMap();
+			Integer n = tracker.trackerPanel().getFrameNumber();
+			Map<Integer, FrameData> map = tracker.getFrameNumberToFrameDataMap();
 			Iterator<Entry<Integer, FrameData>> iter = map.entrySet().iterator();
 			while (iter.hasNext()) {
 				Entry<Integer, FrameData> e = iter.next();
@@ -3542,8 +3534,8 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 					iter.remove();
 				}
 			}
-			refreshKeyFrames();
-			TTrack track = getTrack();
+			tracker.refreshKeyFrames();
+			TTrack track = tracker.getTrack();
 			boolean isAlwaysMarked = (track.steps.isAutofill() || track.ttype == TTrack.TYPE_COORDAXES);
 			if (!isAlwaysMarked) {
 				Step[] steps = track.getSteps();
@@ -3552,45 +3544,45 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 				}
 			}
 			refreshGUI();
-			AutoTracker.this.repaint();
+			tracker.repaint();
 			track.invalidateData(track);
 			track.fireStepsChanged();
 		}
 
 		protected void deleteThisAction() {
 			// clear this match and step
-			int n = trackerPanel().getFrameNumber();
-			Map<Integer, FrameData> map = getFrameNumberToFrameDataMap();
+			int n = tracker.trackerPanel().getFrameNumber();
+			Map<Integer, FrameData> map = tracker.getFrameNumberToFrameDataMap();
 			FrameData frameData = map.get(n);
 			if (!frameData.isKeyFrameData()) {
 				map.remove(n);
 			}
 			frameData.clear();
-			refreshKeyFrames();
+			tracker.refreshKeyFrames();
 
-			TTrack track = getTrack();
+			TTrack track = tracker.getTrack();
 			boolean isAlwaysMarked = track.steps.isAutofill() || track.ttype == TTrack.TYPE_COORDAXES;
 			if (!isAlwaysMarked && track.getSteps().length > n)
 				track.getSteps()[n] = null;
 			refreshGUI();
-			AutoTracker.this.repaint();
+			tracker.repaint();
 			track.invalidateData(track);
 			track.fireStepsChanged();
 		}
 
 		protected void deleteButtonAction() {
 			// first determine what can be deleted
-			TTrack track = getTrack();
+			TTrack track = tracker.getTrack();
 			boolean isAlwaysMarked = (track.steps.isAutofill() || track.ttype == TTrack.TYPE_COORDAXES);
 			boolean hasThis = false;
-			int n = trackerPanel().getFrameNumber();
-			boolean isKeyFrame = getOrCreateFrameData(n).isKeyFrameData();
+			int n = tracker.trackerPanel().getFrameNumber();
+			boolean isKeyFrame = tracker.getOrCreateFrameData(n).isKeyFrameData();
 
 			// count steps and look for this and later points/matches
 			int stepCount = 0;
 			boolean hasLater = false;
 			if (isAlwaysMarked) {
-				Map<Integer, FrameData> map = getFrameNumberToFrameDataMap();
+				Map<Integer, FrameData> map = tracker.getFrameNumberToFrameDataMap();
 				for (Entry<Integer, FrameData> e : map.entrySet()) {
 					FrameData frameData = e.getValue();
 					if (frameData.trackPoint == null)
@@ -3642,7 +3634,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 				JMenuItem item = new JMenuItem(TrackerRes.getString("AutoTracker.Wizard.Menuitem.DeleteAll")); //$NON-NLS-1$
 				popup.add(item);
 				item.addActionListener((e) -> {
-					reset();
+					tracker.reset();
 				});
 			}
 			FontSizer.setFonts(popup, FontSizer.getLevel());
@@ -3651,7 +3643,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 
 		protected void keyFrameButtonAction() {
 			JPopupMenu popup = new JPopupMenu();
-			for (KeyFrameData next : keyFrames) {
+			for (KeyFrameData next : tracker.keyFrames) {
 				String si = String.valueOf(next.getFrameNumber());
 				String s = TrackerRes.getString("AutoTracker.Label.Frame"); //$NON-NLS-1$
 				JMenuItem item = new JMenuItem(s + " " + si); //$NON-NLS-1$
@@ -3663,20 +3655,12 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			popup.show(keyFrameButton, 0, keyFrameButton.getHeight());
 		}
 
-		Action keyAction = new AbstractAction() {
-			@Override
-			public void actionPerformed(ActionEvent e) {
-				int i = Integer.parseInt(e.getActionCommand());
-				VideoPlayer player = trackerPanel().getPlayer();
-				VideoClip clip = player.getVideoClip();
-				player.setStepNumber(clip.frameToStep(i));
-			}
-		};
+		Action keyAction=new AbstractAction(){@Override public void actionPerformed(ActionEvent e){int i=Integer.parseInt(e.getActionCommand());VideoPlayer player=tracker.trackerPanel().getPlayer();VideoClip clip=player.getVideoClip();player.setStepNumber(clip.frameToStep(i));}};
 
 		protected void deleteKeyFrameAction() {
-			int n = trackerPanel().getFrameNumber();
-			KeyFrameData keyFrameData = getOrCreateFrameData(n).getKeyFrameData();
-			Map<Integer, FrameData> map = getFrameNumberToFrameDataMap();
+			int n = tracker.trackerPanel().getFrameNumber();
+			KeyFrameData keyFrameData = tracker.getOrCreateFrameData(n).getKeyFrameData();
+			Map<Integer, FrameData> map = tracker.getFrameNumberToFrameDataMap();
 			Integer nextKey = null; // later key frame, if any
 
 			// if this is first key frame, look for later one
@@ -3704,13 +3688,13 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 
 			// replace keyframe with non-key frame
 			map.put(n, new FrameData(keyFrameData));
-			refreshKeyFrames();
+			tracker.refreshKeyFrames();
 
 			// get earlier keyframe, if any
-			keyFrameData = getOrCreateFrameData(n).getKeyFrameData();
+			keyFrameData = tracker.getOrCreateFrameData(n).getKeyFrameData();
 			if (keyFrameData != null) { // earlier keyframe exists
-				maskCenter.setLocation(keyFrameData.getMaskPoints()[0]);
-				maskCorner.setLocation(keyFrameData.getMaskPoints()[1]);
+				tracker.maskCenter.setLocation(keyFrameData.getMaskPoints()[0]);
+				tracker.maskCorner.setLocation(keyFrameData.getMaskPoints()[1]);
 			} else { // no earlier key frame, so clear all matches up to nextKey
 				Iterator<Entry<Integer, FrameData>> iter = map.entrySet().iterator();
 				while (iter.hasNext()) {
@@ -3722,9 +3706,9 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 				}
 			}
 
-			TTrack track = getTrack();
+			TTrack track = tracker.getTrack();
 			if (track.getStep(n) == null) {
-				FrameData frameData = getOrCreateFrameData(n);
+				FrameData frameData = tracker.getOrCreateFrameData(n);
 				if (frameData != null) {
 					frameData.setTemplateIcon(null);
 					frameData.setSearchPoints(null);
@@ -3740,8 +3724,8 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 				}
 			}
 			refreshGUI();
-			AutoTracker.this.repaint();
-			TFrame.repaintT(trackerPanel());
+			tracker.repaint();
+			TFrame.repaintT(tracker.trackerPanel());
 		}
 
 		/**
@@ -3773,12 +3757,12 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		}
 
 		protected void refreshStringsAsync() {
-			if (panelID == null)
+			if (tracker.panelID == null)
 				return;
-			int n = trackerPanel().getFrameNumber();
-			FrameData frameData = getOrCreateFrameData(n);
+			int n = tracker.trackerPanel().getFrameNumber();
+			FrameData frameData = tracker.getOrCreateFrameData(n);
 			FrameData keyFrameData = frameData.getKeyFrameData();
-			TTrack track = getTrack();
+			TTrack track = tracker.getTrack();
 			boolean initialized = (keyFrameData != null && track != null);
 
 			// set titles and labels of GUI elements
@@ -3788,7 +3772,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 				title += ": " + track.getName() + " " + track.getTargetDescription(index); //$NON-NLS-1$ //$NON-NLS-2$
 			}
 			setTitle(title);
-			
+
 			frameLabel.setText(TrackerRes.getString("AutoTracker.Label.Frame") + " " + n + ":"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 			searchLabel.setText(TrackerRes.getString("AutoTracker.Label.Search") + ":"); //$NON-NLS-1$ //$NON-NLS-2$
 			stopLabel.setText(TrackerRes.getString("AutoTracker.Label.Autostop") + ":"); //$NON-NLS-1$ //$NON-NLS-2$
@@ -3846,9 +3830,9 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			keyImageLabel.setText(
 					frameData.getEvolvedIcon() == null ? null : TrackerRes.getString("AutoTracker.Label.KeyFrame")); //$NON-NLS-1$
 
-			boolean running = stepping && !paused;
-			startButton.setIcon(stepping ? stopIcon : searchIcon);
-			startButton.setText(stepping ? TrackerRes.getString("AutoTracker.Wizard.Button.Stop") : //$NON-NLS-1$
+			boolean running = tracker.stepping && !tracker.paused;
+			startButton.setIcon(tracker.stepping ? stopIcon : searchIcon);
+			startButton.setText(tracker.stepping ? TrackerRes.getString("AutoTracker.Wizard.Button.Stop") : //$NON-NLS-1$
 					TrackerRes.getString("AutoTracker.Wizard.Button.Search")); //$NON-NLS-1$
 			startButton.setToolTipText(TrackerRes.getString("AutoTracker.Wizard.Button.Search.Tooltip")); //$NON-NLS-1$
 			FontSizer.setFont(startButton);
@@ -3891,32 +3875,32 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		}
 
 		protected void refreshButtonsAsync() {
-			int n = trackerPanel().getFrameNumber();
-			FrameData frameData = getOrCreateFrameData(n);
-			TTrack track = getTrack();
-			
+			int n = tracker.trackerPanel().getFrameNumber();
+			FrameData frameData = tracker.getOrCreateFrameData(n);
+			TTrack track = tracker.getTrack();
+
 			// enable the search buttons
-			int code = getStatusCode(n);
+			int code = tracker.getStatusCode(n);
 			KeyFrameData keyFrameData = frameData.getKeyFrameData();
 			boolean initialized = (keyFrameData != null && track != null);
-			boolean notStepping = paused || !stepping;
+			boolean notStepping = tracker.paused || !tracker.stepping;
 			boolean stable = frameData.searched && !frameData.newTemplateExists();
 			boolean canSearchThis = !stable || code == 5 || (changed && code != 0)
 					|| (frameData == keyFrameData && frameData.getMarkedPoint() == null);
-			boolean lastStep = n == trackerPanel().getPlayer().getVideoClip().getLastFrameNumber();
+			boolean lastStep = n == tracker.trackerPanel().getPlayer().getVideoClip().getLastFrameNumber();
 			startButton.setEnabled(initialized && !lastStep);
 			searchThisButton.setName(initialized && notStepping && canSearchThis ? null : "back");
-			searchThisButton.setEnabled(trackerPanel().getStepNumber() > 0);
-			searchNextButton.setEnabled(initialized && canStep() && notStepping && !lastStep);
+			searchThisButton.setEnabled(tracker.trackerPanel().getStepNumber() > 0);
+			searchNextButton.setEnabled(initialized && tracker.canStep() && notStepping && !lastStep);
 
-			// refresh the ellipse/rect and size buttons and labels			
-			boolean isKeyFrame = isOnKeyFrame(n) || !initialized;
+			// refresh the ellipse/rect and size buttons and labels
+			boolean isKeyFrame = tracker.isOnKeyFrame(n) || !initialized;
 			ellipseButton.setEnabled(isKeyFrame);
 			ellipseLabel.setEnabled(isKeyFrame);
 			rectButton.setEnabled(isKeyFrame);
 			rectLabel.setEnabled(isKeyFrame);
 			if (keyFrameData != null) {
-				if (keyFrameData.getMask() instanceof Ellipse2D.Double) 
+				if (keyFrameData.getMask() instanceof Ellipse2D.Double)
 					ellipseButton.setSelected(true);
 				else
 					rectButton.setSelected(true);
@@ -3943,7 +3927,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 				boolean isAlwaysMarked = track.steps.isAutofill() || track.ttype == TTrack.TYPE_COORDAXES;
 				if (isAlwaysMarked) {
 					boolean hasFrameData = false;
-					Map<Integer, FrameData> map = getFrameNumberToFrameDataMap();
+					Map<Integer, FrameData> map = tracker.getFrameNumberToFrameDataMap();
 					for (Integer i : map.keySet()) {
 						FrameData next = map.get(i);
 						if (next.trackPoint != null) {
@@ -3958,8 +3942,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			}
 
 			deleteButton.setEnabled(deleteButtonEnabled);
-			keyFrameButton.setEnabled(keyFrames.size() > 0);
-			
+			keyFrameButton.setEnabled(tracker.keyFrames.size() > 0);
 
 			// rebuild followup panel
 			followupPanel.removeAll();
@@ -3979,8 +3962,8 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		 */
 		protected void refreshDrawingFlags() {
 			// refresh drawing flags
-			if (mouseOverObj == templateToolbar 
-					|| mouseOverObj == templateShapeToolbar
+			boolean maskVisible = false, targetVisible = false, searchVisible = false;
+			if (mouseOverObj == templateToolbar || mouseOverObj == templateShapeToolbar
 					|| mouseOverObj == imageToolbar) {
 				// show mask and search
 				maskVisible = true;
@@ -3989,21 +3972,21 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 				// show target
 				targetVisible = true;
 				searchVisible = maskVisible = false;
-			} else if (mouseOverObj == searchToolbar
-					|| mouseOverObj == stopToolbar) {
+			} else if (mouseOverObj == searchToolbar || mouseOverObj == stopToolbar) {
 				// show searchRect
 				searchVisible = true;
 				targetVisible = maskVisible = false;
 			} else {
 				searchVisible = targetVisible = maskVisible = true;
 			}
+			tracker.setVisibility(maskVisible, targetVisible, searchVisible);
 		}
 
 		/**
 		 * Refreshes the visible components of this wizard.
 		 */
 		protected void refreshGUI() {
-			TTrack track = getTrack();
+			TTrack track = tracker.getTrack();
 			if (track != null && this.isVisible())
 				track.setMarkByDefault(false);
 			SwingUtilities.invokeLater(() -> {
@@ -4012,7 +3995,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		}
 
 		protected void refreshGUIAsync() {
-			if (panelID == null)
+			if (tracker.panelID == null)
 				return;
 			refreshDropdowns();
 			refreshButtons();
@@ -4027,13 +4010,13 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 				pack(); // pack again with new textPanelSize
 			}
 		}
-		
+
 		/**
 		 * Refreshes the width and height spinners and sets the size for new masks.
 		 */
 		protected void refreshSpinners() {
-			int n = trackerPanel().getFrameNumber();
-			FrameData frameData = getFrameNumberToFrameDataMap().get(n);
+			int n = tracker.trackerPanel().getFrameNumber();
+			FrameData frameData = tracker.getFrameNumberToFrameDataMap().get(n);
 			if (frameData != null && frameData.getKeyFrameData() != null) {
 				KeyFrameData keyFrameData = frameData.getKeyFrameData();
 				RectangularShape mask = keyFrameData.getMask();
@@ -4043,8 +4026,8 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 				widthSpinner.setValue(w);
 				heightSpinner.setValue(h);
 				ignoreChanges = false;
-				maskSize[0] = w;
-				maskSize[1] = h;
+				tracker.maskSize[0] = w;
+				tracker.maskSize[1] = h;
 			}
 		}
 
@@ -4056,8 +4039,8 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			Object toSelect = null;
 			trackDropdown.setName("refresh"); //$NON-NLS-1$
 			trackDropdown.removeAllItems();
-			TTrack track = getTrack();
-			for (TTrack next : trackerPanel().getTracksTemp()) {
+			TTrack track = tracker.getTrack();
+			for (TTrack next : tracker.trackerPanel().getTracksTemp()) {
 				if (!next.isAutoTrackable())
 					continue;
 				Icon icon = next.getFootprint().getIcon(21, 16);
@@ -4067,7 +4050,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 					toSelect = item;
 				}
 			}
-			trackerPanel().clearTemp();
+			tracker.trackerPanel().clearTemp();
 			if (track == null) {
 				Object[] emptyItem = new Object[] { null, "           " }; //$NON-NLS-1$
 				trackDropdown.insertItemAt(emptyItem, 0);
@@ -4119,15 +4102,15 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 
 		protected void refreshIconsPosted() {
 			refreshPosted = false;
-			TTrack track = getTrack();
-			if (getTemplateMatcher() == null || track == null) {
+			TTrack track = tracker.getTrack();
+			if (tracker.getTemplateMatcher() == null || track == null) {
 				templateImageLabel.setIcon(null);
 				matchImageLabel.setIcon(null);
 				evolvedImageLabel.setIcon(null);
 				return;
 			}
-			int n = trackerPanel().getFrameNumber();
-			FrameData frameData = getOrCreateFrameData(n);
+			int n = tracker.trackerPanel().getFrameNumber();
+			FrameData frameData = tracker.getOrCreateFrameData(n);
 			// set match icon
 			matchImageLabel.setIcon(frameData.getMatchIcon());
 			// set template icon
@@ -4152,8 +4135,8 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		 */
 		protected void replaceIcons(final KeyFrameData keyFrame) {
 			SwingUtilities.invokeLater(() -> {
-				TTrack track = getTrack();
-				if (getVideo() == null || track == null) {
+				TTrack track = tracker.getTrack();
+				if (tracker.getVideo() == null || track == null) {
 					templateImageLabel.setIcon(null);
 					matchImageLabel.setIcon(null);
 					evolvedImageLabel.setIcon(null);
@@ -4161,7 +4144,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 					return;
 				}
 				keyFrame.setTemplateMatcher(null); // triggers creation of new matcher
-				TemplateMatcher matcher = getTemplateMatcher(); // creates new matcher
+				TemplateMatcher matcher = tracker.getTemplateMatcher(); // creates new matcher
 				if (matcher != null) {
 					// initialize keyFrame and matcher
 					keyFrame.setTemplate(matcher); // also sets template icon
@@ -4180,7 +4163,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		 */
 		protected void refreshInfo() {
 			// red warning if no video
-			if (getVideo() == null) {
+			if (tracker.getVideo() == null) {
 				textPane.setForeground(Color.red);
 				textPane.setText(TrackerRes.getString("AutoTracker.Info.NoVideo")); //$NON-NLS-1$
 				return;
@@ -4188,15 +4171,15 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 
 			// blue instructions if no track
 			textPane.setForeground(Color.blue);
-			TTrack track = getTrack();
+			TTrack track = tracker.getTrack();
 			if (track == null) {
 				textPane.setText(TrackerRes.getString("AutoTracker.Info.SelectTrack")); //$NON-NLS-1$
 				return;
 			}
 
 			// blue instructions if no key frame
-			int n = trackerPanel().getFrameNumber();
-			FrameData frameData = getOrCreateFrameData(n);
+			int n = tracker.trackerPanel().getFrameNumber();
+			FrameData frameData = tracker.getOrCreateFrameData(n);
 			KeyFrameData keyFrameData = frameData.getKeyFrameData();
 			if (keyFrameData == null) {
 				String s = TrackerRes.getString("AutoTracker.Info.GetStarted") //$NON-NLS-1$
@@ -4208,8 +4191,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 
 			// colored instructions if mouseOverObj not null
 			textPane.setForeground(Color.DARK_GRAY);
-			if (mouseOverObj == templateToolbar 
-					|| mouseOverObj == templateShapeToolbar
+			if (mouseOverObj == templateToolbar || mouseOverObj == templateShapeToolbar
 					|| mouseOverObj == imageToolbar) {
 				textPane.setText(getTemplateInstructions());
 				return;
@@ -4229,7 +4211,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 
 			// actively searching: show frame status
 			textPane.setForeground(Color.blue);
-			int code = getStatusCode(n);
+			int code = tracker.getStatusCode(n);
 			double[] peakWidthAndHeight = frameData.getMatchWidthAndHeight();
 			textPane.setText(getStatusInfo(code, n, peakWidthAndHeight));
 		}
@@ -4264,7 +4246,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		 */
 		protected String getSearchInstructions() {
 			StringBuffer buf = new StringBuffer();
-			if (lineSpread >= 0)
+			if (tracker.lineSpread >= 0)
 				buf.append(TrackerRes.getString("AutoTracker.Info.SearchOnAxis")); //$NON-NLS-1$
 			else
 				buf.append(TrackerRes.getString("AutoTracker.Info.Search")); //$NON-NLS-1$
@@ -4324,7 +4306,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		protected String getStatusInfo(int code, int n, double[] peakWidthAndHeight) {
 			StringBuffer buf = new StringBuffer();
 			buf.append(TrackerRes.getString("AutoTracker.Info.Frame") + " " + n); //$NON-NLS-1$ //$NON-NLS-2$
-			
+
 			switch (code) {
 			case STATUS_KEY_FRAME: // keyframe
 				textPane.setForeground(Color.blue);
@@ -4347,7 +4329,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 				textPane.setForeground(RUST);
 				buf.append(" (" + TrackerRes.getString("AutoTracker.Info.MatchScore")); //$NON-NLS-1$ //$NON-NLS-2$
 				buf.append(" " + format.format(peakWidthAndHeight[1]) + "): "); //$NON-NLS-1$ //$NON-NLS-2$
-				if (lineSpread >= 0) {
+				if (tracker.lineSpread >= 0) {
 					buf.append(TrackerRes.getString("AutoTracker.Info.PossibleOnAxis") + "\n"); //$NON-NLS-1$ //$NON-NLS-2$
 					buf.append("\n" + TrackerRes.getString("AutoTracker.Info.Accept")); //$NON-NLS-1$ //$NON-NLS-2$
 					buf.append("\n" + TrackerRes.getString("AutoTracker.Info.RetryOnAxis")); //$NON-NLS-1$ //$NON-NLS-2$
@@ -4358,13 +4340,13 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 				}
 				buf.append("\n" + TrackerRes.getString("AutoTracker.Info.Mark")); //$NON-NLS-1$ //$NON-NLS-2$
 				buf.append("\n" + TrackerRes.getString("AutoTracker.Info.NewKeyFrame")); //$NON-NLS-1$ //$NON-NLS-2$
-				if (canStep())
+				if (tracker.canStep())
 					buf.append("\n" + TrackerRes.getString("AutoTracker.Info.Skip")); //$NON-NLS-1$ //$NON-NLS-2$
 				break;
 			case STATUS_NO_MATCH_FOUND_UNMARKED: // no match was found
 				textPane.setForeground(Color.red);
 				buf.append(": "); //$NON-NLS-1$
-				if (lineSpread >= 0) {
+				if (tracker.lineSpread >= 0) {
 					buf.append(TrackerRes.getString("AutoTracker.Info.NoMatchOnAxis") + "\n"); //$NON-NLS-1$ //$NON-NLS-2$
 					buf.append("\n" + TrackerRes.getString("AutoTracker.Info.RetryOnAxis")); //$NON-NLS-1$ //$NON-NLS-2$
 				} else {
@@ -4373,13 +4355,13 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 				}
 				buf.append("\n" + TrackerRes.getString("AutoTracker.Info.Mark")); //$NON-NLS-1$ //$NON-NLS-2$
 				buf.append("\n" + TrackerRes.getString("AutoTracker.Info.NewKeyFrame")); //$NON-NLS-1$ //$NON-NLS-2$
-				if (canStep())
+				if (tracker.canStep())
 					buf.append("\n" + TrackerRes.getString("AutoTracker.Info.Skip")); //$NON-NLS-1$ //$NON-NLS-2$
 				break;
 			case STATUS_TRIED_UNABLE_TO_SEARCH: // searchRect failed (no video image or x-axis inside)
 				textPane.setForeground(Color.red);
 				buf.append(": "); //$NON-NLS-1$
-				if (lineSpread >= 0) { // 1D tracking
+				if (tracker.lineSpread >= 0) { // 1D tracking
 					buf.append(TrackerRes.getString("AutoTracker.Info.OutsideXAxis") + "\n"); //$NON-NLS-1$ //$NON-NLS-2$
 					buf.append("\n" + TrackerRes.getString("AutoTracker.Info.RetryOnAxis")); //$NON-NLS-1$ //$NON-NLS-2$
 				} else { // 2D tracking
@@ -4387,7 +4369,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 					buf.append("\n" + TrackerRes.getString("AutoTracker.Info.Retry")); //$NON-NLS-1$ //$NON-NLS-2$
 				}
 				buf.append("\n" + TrackerRes.getString("AutoTracker.Info.Mark")); //$NON-NLS-1$ //$NON-NLS-2$
-				if (canStep())
+				if (tracker.canStep())
 					buf.append("\n" + TrackerRes.getString("AutoTracker.Info.Skip")); //$NON-NLS-1$ //$NON-NLS-2$
 				break;
 			case STATUS_MANUALLY_MARKED: // target marked manually
@@ -4416,7 +4398,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 				textPane.setForeground(Color.blue);
 				buf.append(" (" + TrackerRes.getString("AutoTracker.Info.MatchScore")); //$NON-NLS-1$ //$NON-NLS-2$
 				buf.append(" " + format.format(peakWidthAndHeight[1]) + "): "); //$NON-NLS-1$ //$NON-NLS-2$
-				if (lineSpread >= 0) {
+				if (tracker.lineSpread >= 0) {
 					buf.append(TrackerRes.getString("AutoTracker.Info.PossibleReplace") + "\n"); //$NON-NLS-1$ //$NON-NLS-2$
 					buf.append("\n" + TrackerRes.getString("AutoTracker.Info.Replace")); //$NON-NLS-1$ //$NON-NLS-2$
 					buf.append("\n" + TrackerRes.getString("AutoTracker.Info.Keep")); //$NON-NLS-1$ //$NON-NLS-2$
@@ -4432,28 +4414,28 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			case STATUS_NO_MATCH_FOUND_SEARCHED: // no match found, existing mark or calibration tool
 				textPane.setForeground(Color.red);
 				buf.append(": "); //$NON-NLS-1$
-				if (lineSpread >= 0) {
+				if (tracker.lineSpread >= 0) {
 					buf.append(TrackerRes.getString("AutoTracker.Info.NoMatchOnAxis") + "\n"); //$NON-NLS-1$ //$NON-NLS-2$
 					buf.append("\n" + TrackerRes.getString("AutoTracker.Info.RetryOnAxis")); //$NON-NLS-1$ //$NON-NLS-2$
 				} else {
 					buf.append(TrackerRes.getString("AutoTracker.Info.NoMatch") + "\n"); //$NON-NLS-1$ //$NON-NLS-2$
 					buf.append("\n" + TrackerRes.getString("AutoTracker.Info.Retry")); //$NON-NLS-1$ //$NON-NLS-2$
 				}
-				if (canStep())
+				if (tracker.canStep())
 					buf.append("\n" + TrackerRes.getString("AutoTracker.Info.Keep")); //$NON-NLS-1$ //$NON-NLS-2$
 				buf.append("\n" + TrackerRes.getString("AutoTracker.Info.NewKeyFrame")); //$NON-NLS-1$ //$NON-NLS-2$
 				break;
 			case STATUS_CALIB_TOOL_POSSIBLE_MATCH: // no match found, already marked
 				textPane.setForeground(Color.red);
 				buf.append(": "); //$NON-NLS-1$
-				if (lineSpread >= 0) {
+				if (tracker.lineSpread >= 0) {
 					buf.append(TrackerRes.getString("AutoTracker.Info.NoMatchOnAxis") + "\n"); //$NON-NLS-1$ //$NON-NLS-2$
 					buf.append("\n" + TrackerRes.getString("AutoTracker.Info.RetryOnAxis")); //$NON-NLS-1$ //$NON-NLS-2$
 				} else {
 					buf.append(TrackerRes.getString("AutoTracker.Info.NoMatch") + "\n"); //$NON-NLS-1$ //$NON-NLS-2$
 					buf.append("\n" + TrackerRes.getString("AutoTracker.Info.Retry")); //$NON-NLS-1$ //$NON-NLS-2$
 				}
-				if (canStep())
+				if (tracker.canStep())
 					buf.append("\n" + TrackerRes.getString("AutoTracker.Info.Keep")); //$NON-NLS-1$ //$NON-NLS-2$
 				buf.append("\n" + TrackerRes.getString("AutoTracker.Info.NewKeyFrame")); //$NON-NLS-1$ //$NON-NLS-2$
 				break;
@@ -4468,14 +4450,14 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 		protected String getMatchDataString() {
 			// create string buffer to collect match score data
 			StringBuffer buf = new StringBuffer();
-			buf.append(getTrack().getName() + "_" + wizard.pointDropdown.getSelectedItem()); //$NON-NLS-1$
+			buf.append(tracker.getTrack().getName() + "_" + tracker.wizard.pointDropdown.getSelectedItem()); //$NON-NLS-1$
 			buf.append(XML.NEW_LINE);
 			buf.append(TrackerRes.getString("ThumbnailDialog.Label.FrameNumber") + TrackerIO.getDelimiter() //$NON-NLS-1$
 					+ TrackerRes.getString("AutoTracker.Match.Score")); //$NON-NLS-1$
 			String tar = "_" + TrackerRes.getString("AutoTracker.Label.Target").toLowerCase(); //$NON-NLS-1$ //$NON-NLS-2$
 			buf.append(TrackerIO.getDelimiter() + "x" + tar + TrackerIO.getDelimiter() + "y" + tar); //$NON-NLS-1$ //$NON-NLS-2$
 			buf.append(XML.NEW_LINE);
-			Map<Integer, FrameData> frameData = getFrameNumberToFrameDataMap();
+			Map<Integer, FrameData> frameData = tracker.getFrameNumberToFrameDataMap();
 			NumberFormat scoreFormat = NumberFormat.getInstance();
 			scoreFormat.setMaximumFractionDigits(1);
 			scoreFormat.setMinimumFractionDigits(1);
@@ -4483,17 +4465,17 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			DecimalFormat yFormat = (DecimalFormat) NumberFormat.getInstance();
 			DataTable table = null;
 			TableCellRenderer xRenderer = null, yRenderer = null;
-			TMenuBar menubar = frame.getMenuBar(panelID, true);
+			TMenuBar menubar = tracker.frame.getMenuBar(tracker.panelID, true);
 			TreeMap<Integer, TableTrackView> dataViews = menubar.getDataViews();
 			for (int key : dataViews.keySet()) {
 				TableTrackView view = dataViews.get(key);
-				if (view.getTrack() == getTrack()) {
+				if (view.getTrack() == tracker.getTrack()) {
 					table = view.getDataTable();
 					String pattern = table.getFormatPattern("x"); //$NON-NLS-1$
 					if (pattern == null || pattern.equals("")) { //$NON-NLS-1$
 						xRenderer = table.getDefaultRenderer(Double.class);
 						if (xRenderer instanceof TableTrackView.NumberRenderer) {
-							TableTrackView.NumberRenderer xnRenderer = (TableTrackView.NumberRenderer)xRenderer;
+							TableTrackView.NumberRenderer xnRenderer = (TableTrackView.NumberRenderer) xRenderer;
 							xnRenderer.nf.setFixedPattern("0.00", 0);
 						}
 					} else {
@@ -4503,7 +4485,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 					if (pattern == null || pattern.equals("")) { //$NON-NLS-1$
 						yRenderer = table.getDefaultRenderer(Double.class);
 						if (yRenderer instanceof TableTrackView.NumberRenderer) {
-							TableTrackView.NumberRenderer ynRenderer = (TableTrackView.NumberRenderer)yRenderer;
+							TableTrackView.NumberRenderer ynRenderer = (TableTrackView.NumberRenderer) yRenderer;
 							ynRenderer.nf.setFixedPattern("0.00", 0);
 						}
 					} else {
@@ -4522,8 +4504,8 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 				TPoint[] pts = next.getMatchPoints();
 				if (pts != null) {
 					TPoint p = pts[0]; // center of the match
-					p = getMatchTarget(p); // target position
-					Point2D pt = p.getWorldPosition(trackerPanel());
+					p = tracker.getMatchTarget(p); // target position
+					Point2D pt = p.getWorldPosition(tracker.trackerPanel());
 					String xval = xFormat.format(pt.getX());
 					String yval = yFormat.format(pt.getY());
 					if (xRenderer != null) {
@@ -4550,10 +4532,10 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 	/**
 	 * Spinner with same preferred height as another component.
 	 */
-	class TallSpinner extends JSpinner {
+	static class TallSpinner extends JSpinner {
 		Component comp;
 
-		TallSpinner(SpinnerModel model, Component heightComponent) {
+		TallSpinner(AutoTracker tracker, SpinnerModel model, Component heightComponent) {
 			super(model);
 			comp = heightComponent;
 		}
@@ -4570,6 +4552,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 	 * Spinner model to continuously cycle through all choices
 	 */
 	static class SpinnerTumbleModel extends SpinnerListModel {
+
 		SpinnerTumbleModel(ArrayList<String> values) {
 			super(values);
 		}
@@ -4593,6 +4576,90 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 			return value;
 		}
 
+	}
+
+	public boolean doCheckHandle(Handle handle, double dx, double dy) {
+		if (handle == searchHandle) {
+			searchCenter.x += dx;
+			searchCenter.y += dy;
+			searchCorner.x += dx;
+			searchCorner.y += dy;
+			refreshSearchRect();
+			wizard.setChanged();
+		} else {
+			maskCenter.x += dx;
+			maskCenter.y += dy;
+			maskCorner.x += dx;
+			maskCorner.y += dy;
+			// revert if mask is not in video
+			if (!isMaskInVideo()) {
+				maskCenter.x -= dx;
+				maskCenter.y -= dy;
+				maskCorner.x -= dx;
+				maskCorner.y -= dy;
+				return false;
+			}
+			KeyFrameData keyFrameData = getCurrentKeyFrameData();
+			keyFrameData.getMaskPoints()[0].setLocation(maskCenter);
+			keyFrameData.getMaskPoints()[1].setLocation(maskCorner);
+			Target target = keyFrameData.getTarget();
+			keyFrameData.setTargetOffset(target.x - maskCenter.x, target.y - maskCenter.y);
+			refreshKeyFrame(keyFrameData, true);
+		}
+		clearSearchPointsDownstream();
+		return true;
+	}
+
+	public void setVisibility(boolean maskVisible, boolean targetVisible, boolean searchVisible) {
+		this.maskVisible = maskVisible;
+		this.targetVisible = targetVisible;
+		this.searchVisible = searchVisible;
+	}
+
+	public void setMaskDimensions(double width, double height) {
+		double prevW = maskCorner.x - maskCenter.x;
+		double prevH = maskCorner.y - maskCenter.y;
+		if (prevW == width / 2 && prevH == height / 2)
+			return;
+		maskCorner.x = maskCenter.x + width / 2;
+		maskCorner.y = maskCenter.y + height / 2;
+		// revert if mask is not in video
+		if (!isMaskInVideo()) {
+			maskCorner.x = maskCenter.x + prevW;
+			maskCorner.y = maskCenter.y + prevH;
+		}
+		KeyFrameData keyFrameData = getCurrentKeyFrameData();
+		refreshKeyFrame(keyFrameData, false);
+	}
+
+	public void doCheckTarget(double x, double y) {
+		int n = frame.getTrackerPanelForID(panelID).getFrameNumber();
+		FrameData frameData = getOrCreateFrameData(n);
+		KeyFrameData keyFrameData = frameData.getKeyFrameData();
+		keyFrameData.setTargetOffset(x - maskCenter.x, y - maskCenter.y);
+		TTrack track = getTrack();
+		track.autoTrackerMarking = track.isAutoAdvance();
+		track.undoEnabled = false; // don't save undo edits when moving
+		TPoint p = track.autoMarkAt(n, getX(), getY());
+		track.undoEnabled = true;
+		frameData.setAutoMarkPoint(p);
+		track.autoTrackerMarking = false;
+		track.repaint();
+	}
+
+	public boolean doCheckCorner(Corner corner) {
+		if (corner == searchCorner) {
+			refreshSearchRect();
+			wizard.setChanged();
+		} else {
+			// revert if mask is not in video
+			if (!isMaskInVideo()) {
+				return false;
+			}
+			refreshKeyFrame(getCurrentKeyFrameData(), true);
+		}
+		clearSearchPointsDownstream();
+		return true;
 	}
 
 }
