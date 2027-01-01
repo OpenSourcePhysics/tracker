@@ -3080,7 +3080,9 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 				FontSizer.setFont(newTrackMenu);
 				mobileTrackPopup.add(newTrackMenu);
 				mobileTrackPopup.addSeparator();
-				mobileTrackPopup.add(frame.currentMenuBar.getMenuItem("track_crosshairItem"));
+				if (OSPRuntime.isMobile() && OSPRuntime.isJS) {
+					mobileTrackPopup.add(frame.currentMenuBar.getMenuItem("track_crosshairItem"));
+				}
 //				add(trackControlButton, mobileTrackPopup);
 //				trackControlCheckbox.setSelected(trackControlButton.isSelected());
 			}

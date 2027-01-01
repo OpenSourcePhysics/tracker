@@ -2576,10 +2576,12 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 			if (track_createMenu.getItemCount() > 0)
 				trackMenu.add(track_createMenu);
 
-			Crosshair tm = tp.crosshair;
-			track_crosshairItem.setSelected(tm != null && tm.isVisible());
-			trackMenu.addSeparator();
-			trackMenu.add(track_crosshairItem);
+			if (OSPRuntime.isMobile() && OSPRuntime.isJS) {
+				Crosshair tm = tp.crosshair;
+				track_crosshairItem.setSelected(tm != null && tm.isVisible());
+				trackMenu.addSeparator();
+				trackMenu.add(track_crosshairItem);
+			}
 
 //			if (hasTracks && p.isEnabled("new.clone")) //$NON-NLS-1$
 //				trackMenu.add(track_cloneMenu);
@@ -3322,18 +3324,19 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 			}
 		}
 		refreshTrackMenu(true, trackMenu.getPopupMenu());
-		// look for crosshair item 
-		for (int i = 0; i < tracksMenuItems.length; i++) {
-			if (tracksMenuItems[i] == track_crosshairItem) {
-				tracksMenuItems[i] = null;
-				popup.add(track_crosshairItem, 0);
-				if (i > 0 && !(tracksMenuItems[i-1] instanceof JMenuItem)) {
-					popup.add(tracksMenuItems[i-1], 1);
-					tracksMenuItems[i-1] = null;
+		if (OSPRuntime.isMobile() && OSPRuntime.isJS)
+			// look for crosshair item 
+			for (int i = 0; i < tracksMenuItems.length; i++) {
+				if (tracksMenuItems[i] == track_crosshairItem) {
+					tracksMenuItems[i] = null;
+					popup.add(track_crosshairItem, 0);
+					if (i > 0 && !(tracksMenuItems[i-1] instanceof JMenuItem)) {
+						popup.add(tracksMenuItems[i-1], 1);
+						tracksMenuItems[i-1] = null;
+					}
+					setMenuTainted(MENU_TRACK, true);
 				}
-				setMenuTainted(MENU_TRACK, true);
 			}
-		}
 		popupTracksMenu.removeAll();
 		addItems(popupTracksMenu, tracksMenuItems);
 		popup.addSeparator();
