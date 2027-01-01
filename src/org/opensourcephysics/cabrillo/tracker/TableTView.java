@@ -133,50 +133,8 @@ public class TableTView extends TrackChooserTView {
 	protected TrackView createTrackView(TTrack track) {
 		TableTrackView trackView = new TableTrackView(track, getPanel(), this);
 		FontSizer.setFonts(trackView); // for resizable icon only
-//		
-//		addComponentListener(new ComponentListener() {
-//
-//			@Override
-//			public void componentResized(ComponentEvent e) {
-//				OSPLog.debug("TrackChooserTView " + getBounds());
-//				if (getSelectedTrack() != null && getHeight() > 0) {
-//					DataTable t = ((TableTrackView) getTrackView(selectedTrack))
-//					.getDataTable();
-//					OSPLog.debug("TrackChooserTView " + t);
-//					
-//					//.repaint();
-//				}
-//				//	.refreshTable();
-////				refresh();
-//			}
-//
-//			@Override
-//			public void componentMoved(ComponentEvent e) {
-//			}
-//
-//			@Override
-//			public void componentShown(ComponentEvent e) {
-//			}
-//
-//			@Override
-//			public void componentHidden(ComponentEvent e) {
-//			}
-//			
-//		});
-
 		return trackView;
 	}
-
-//	/**
-//	 * Overrides TrackChooserTView method.
-//	 *
-//	 * @param track the track to be selected
-//	 */
-//	@Override
-//	public void setSelectedTrack(TTrack track) {
-//		super.setSelectedTrack(track);
-////		refreshColumnsDialog(track, true);
-//	}
 
 	/**
 	 * Displays the dialog box for selecting data columns.

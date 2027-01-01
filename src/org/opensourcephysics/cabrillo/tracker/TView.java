@@ -36,13 +36,25 @@ import org.opensourcephysics.controls.OSPLog;
 import org.opensourcephysics.display.OSPRuntime.Disposable;
 
 /**
- * This is a view of a tracker panel that can be added to a TViewChooser.
- * Classes that implement TView must descend from JComponent.
+ * An abstract subclass of JPanel that will appear within the JScollPane of a TViewChooser (Plot, Table, Page, or World)
+ * or as the Main view.
+ * 
+ * Subclasses include: <code>
+ *    - PageTView
+ *    - TrackChooserTView
+ *      - PlotTView
+ *      - TableTView
+ *    - ZoomTView
+ *      - MainTView
+ *      - WorldTView
+ *  </code>
+ * 
+ * 
  *
  * @author Douglas Brown
  */
 public abstract class TView extends JPanel implements PropertyChangeListener, Disposable {
-	
+
 	public final static String PROPERTY_TVIEW_TRACKVIEW = "trackview";
 
 	public final static int VIEW_UNSET = -1;
@@ -53,16 +65,16 @@ public abstract class TView extends JPanel implements PropertyChangeListener, Di
 	public final static int VIEW_MAIN = 4;
 
 	// view icons to show in chooserButton
-	public final static Icon[] VIEW_ICONS = { PlotTView.PLOTVIEW_ICON, TableTView.TABLEVIEW_ICON, WorldTView.WORLDVIEW_ICON,
-			PageTView.PAGEVIEW_ICON };
+	public final static Icon[] VIEW_ICONS = { PlotTView.PLOTVIEW_ICON, TableTView.TABLEVIEW_ICON,
+			WorldTView.WORLDVIEW_ICON, PageTView.PAGEVIEW_ICON };
 
 	// view names for chooserButton are localizable
-	public final static String[] VIEW_NAMES = { "TFrame.View.Plot", "TFrame.View.Table", "TFrame.View.World", "TFrame.View.Text" };
+	public final static String[] VIEW_NAMES = { "TFrame.View.Plot", "TFrame.View.Table", "TFrame.View.World",
+			"TFrame.View.Text" };
 
-	
-    protected TFrame frame;
-    protected Integer panelID;
-    
+	protected TFrame frame;
+	protected Integer panelID;
+
 	protected ArrayList<Component> toolbarComponents = new ArrayList<Component>();
 
 	public TView(TrackerPanel panel) {
@@ -116,12 +128,12 @@ public abstract class TView extends JPanel implements PropertyChangeListener, Di
 	/**
 	 * Gets the toolbar components for this view. Overridden by most subclasses
 	 *
-	 * @return an ArrayList of components to be added to a toolbar
+	 * @return an ArrayList of components that are to be added to the toolbar of the
+	 *         TViewChooser owner
 	 */
 	public ArrayList<Component> getToolBarComponents() {
 		return toolbarComponents;
 	}
-
 
 	/**
 	 * Refreshes a popup menu by adding items to it
@@ -131,7 +143,6 @@ public abstract class TView extends JPanel implements PropertyChangeListener, Di
 	public void refreshPopup(JPopupMenu popup) {
 		// see TableTView
 	}
-
 
 	/**
 	 * Returns true if this view is in a custom state.
@@ -169,12 +180,12 @@ public abstract class TView extends JPanel implements PropertyChangeListener, Di
 	}
 
 	@Override
-	public void dispose() {		
+	public void dispose() {
 		frame = null;
 		panelID = null;
 		toolbarComponents = null;
 	}
-	
+
 	@Override
 	public void finalize() {
 		OSPLog.finalized(this);

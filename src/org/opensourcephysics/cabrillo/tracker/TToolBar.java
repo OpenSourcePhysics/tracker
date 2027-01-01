@@ -234,7 +234,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 	private final static boolean noButtonIcons = false;	
 	private boolean refreshingTracks;
 	private AbstractAction zoomAction;
-	TFrame frame;
+	private TFrame frame;
 	private Integer panelID;
 	protected Mobile mobile;
 
@@ -2695,7 +2695,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 		private TToolBar toolbar;
 		private TrackerPanel panel;
 		private TFrame frame;
-		private int menuSizeBoost = OSPRuntime.isMobile() && OSPRuntime.isJS? 1: 0;
+		private static int menuSizeBoost = (OSPRuntime.isMobile() && OSPRuntime.isJS? 1: 0);
 		
 		/**
 		 * A Class to handle mobile fields and layout.
@@ -2725,10 +2725,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 				protected JPopupMenu getPopup() {
 					panel = toolbar.panel();
 					rebuildMobileFilePopup();
-					FontSizer.setBoost(menuSizeBoost);
-					FontSizer.setFonts(mobileFilePopup);
-					FontSizer.setBoost(0);
-					return mobileFilePopup;
+					return boostMenuFont(mobileFilePopup);
 				}
 			};
 			
@@ -2737,10 +2734,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 				protected JPopupMenu getPopup() {
 					panel = toolbar.panel();
 					rebuildMobileVideoPopup();
-					FontSizer.setBoost(menuSizeBoost);
-					FontSizer.setFonts(mobileVideoPopup);
-					FontSizer.setBoost(0);
-					return mobileVideoPopup;
+					return boostMenuFont(mobileVideoPopup);
 				}
 			};
 			
@@ -2756,10 +2750,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 				protected JPopupMenu getPopup() {
 					panel = toolbar.panel();
 					rebuildMobileTrackPopup();
-					FontSizer.setBoost(menuSizeBoost);
-					FontSizer.setFonts(mobileTrackPopup);
-					FontSizer.setBoost(0);
-					return mobileTrackPopup;
+					return boostMenuFont(mobileTrackPopup);
 				}
 			};
 
@@ -2786,10 +2777,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 				protected JPopupMenu getPopup() {
 					panel = toolbar.panel();
 					rebuildMobileEditPopup();
-					FontSizer.setBoost(menuSizeBoost);
-					FontSizer.setFonts(mobileEditPopup);
-					FontSizer.setBoost(0);
-					return mobileEditPopup;
+					return boostMenuFont(mobileEditPopup);
 				}
 			}; //$NON-NLS-1$
 			
@@ -2798,10 +2786,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 				protected JPopupMenu getPopup() {
 					panel = toolbar.panel();
 					rebuildMobileHelpPopup();
-					FontSizer.setBoost(menuSizeBoost);
-					FontSizer.setFonts(mobileHelpPopup);
-					FontSizer.setBoost(0);
-					return mobileHelpPopup;
+					return boostMenuFont(mobileHelpPopup);
 				}
 			}; //$NON-NLS-1$
 			
@@ -2817,17 +2802,20 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 			mobileVideoIcon.setSizeBoost(boost);
 			mobileViewIcon.setSizeBoost(boost);
 			mobileMoreIcon.setSizeBoost(boost);
+		}
 
+		protected static JPopupMenu boostMenuFont(JPopupMenu m) {
+			FontSizer.setBoost(menuSizeBoost);
+			FontSizer.setFonts(m);
+			FontSizer.setBoost(0);
+			return m;
 		}
 
 		protected JPopupMenu doGetMobileViewPopup() {
 			toolbar.refreshZoomPopup(toolbar.zoomMenu.getPopupMenu());
 			panel = toolbar.panel();
 			rebuildMobileViewPopup();
-			FontSizer.setBoost(menuSizeBoost);
-			FontSizer.setFonts(mobileViewPopup);
-			FontSizer.setBoost(0);
-			return mobileViewPopup;
+			return boostMenuFont(mobileViewPopup);
 		}
 
 		protected JPopupMenu doGetCoordsPopup() {
@@ -2838,18 +2826,12 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 			}
 			panel = toolbar.panel();
 			rebuildMobileCoordsPopup();
-			FontSizer.setBoost(menuSizeBoost);
-			FontSizer.setFonts(mobileCoordsPopup);
-			FontSizer.setBoost(0);
-			return mobileCoordsPopup;
+			return boostMenuFont(mobileCoordsPopup);
 		}
 
 		protected JPopupMenu doGetMorePopup() {
 			toolbar.refreshOverflowComponents();
-			FontSizer.setBoost(menuSizeBoost);
-			FontSizer.setFonts(toolbar.overflowPopup);
-			FontSizer.setBoost(0);
-			return toolbar.overflowPopup;
+			return boostMenuFont(toolbar.overflowPopup);
 		}
 
 		private void rebuildForMobile() {	

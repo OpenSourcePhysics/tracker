@@ -54,21 +54,31 @@ import org.opensourcephysics.display.HighlightableDataset;
 import org.opensourcephysics.tools.FontSizer;
 
 /**
- * This displays plot views of a track.
+ * 
+ * A JScrollPane subclass (of TrackView) displaying one or more JPanel plots
+ * (TrackPlottingPane) associated with a track.
+ * 
+ * A component child of PlotTView, this class adds its mainView as the child of
+ * its scrollable JViewport.
+ * 
+ * This mainView then contains one or more TrackPlottingPanel JPanels, which are
+ * subclasses of osp display/PlottingPanel and do the actual plotting.
+ * 
+ * 
  *
  * @author Douglas Brown
  */
 @SuppressWarnings("serial")
 public class PlotTrackView extends TrackView {
 
-	// data model	
+	// data model
 	protected DatasetManager datasetManager;
 	private boolean isCustom;
 	protected boolean xAxesLinked;
 	private int selectedPlot;
 
 	// GUI
-	
+
 	private JPanel mainView;
 	protected TrackPlottingPanel[] plots = new TrackPlottingPanel[3];
 
@@ -129,7 +139,7 @@ public class PlotTrackView extends TrackView {
 
 	/**
 	 * @param frameNumber
-	 * @param mode 
+	 * @param mode
 	 */
 	@Override
 	public void refresh(int frameNumber, int mode) {
@@ -137,14 +147,12 @@ public class PlotTrackView extends TrackView {
 			FontSizer.setFonts(plotsButton);
 			FontSizer.setFonts(linkCheckBox);
 		}
-		
+
 		if (!liveUpdates && isClipAdjusting())
 			return;
 
 		TTrack track;
-		if (!isRefreshEnabled() 
-				|| !viewParent.isViewPaneVisible()
-				|| (track = getTrack()) == null)
+		if (!isRefreshEnabled() || !viewParent.isViewPaneVisible() || (track = getTrack()) == null)
 			return;
 		TrackerPanel trackerPanel = frame.getTrackerPanelForID(panelID);
 		track.getData(trackerPanel, myDatasetIndex);
@@ -165,7 +173,7 @@ public class PlotTrackView extends TrackView {
 
 	@Override
 	protected void dispose() {
-		//System.out.println("PlotTrackView.dispose " + panelID);
+		// System.out.println("PlotTrackView.dispose " + panelID);
 		datasetManager = null;
 		for (TrackPlottingPanel next : plots) {
 			next.dispose();
@@ -225,7 +233,7 @@ public class PlotTrackView extends TrackView {
 		}
 		return false;
 	}
-	
+
 	private int getDefaultPlotCount() {
 		TTrack track = getTrack();
 		switch (track.ttype) {
@@ -238,8 +246,6 @@ public class PlotTrackView extends TrackView {
 			return 2;
 		}
 	}
-
-
 
 	/**
 	 * Sets the number of plots.
@@ -413,7 +419,7 @@ public class PlotTrackView extends TrackView {
 //			mainView.add(plots[i]);
 //		}
 		setViewportView(mainView);
-		
+
 		// create link checkbox
 		linkCheckBox = new JCheckBox();
 		linkCheckBox.setOpaque(false);
@@ -428,9 +434,7 @@ public class PlotTrackView extends TrackView {
 			// override getMaximumSize method so has same height as chooser button
 			@Override
 			public Dimension getMaximumSize() {
-				return TViewChooser.getButtonMaxSize(this, 
-						super.getMaximumSize(), 
-						getMinimumSize().height);
+				return TViewChooser.getButtonMaxSize(this, super.getMaximumSize(), getMinimumSize().height);
 			}
 
 			// override getPopup method to return plotcount popup
@@ -545,8 +549,8 @@ public class PlotTrackView extends TrackView {
 		return mainView.getSize();
 	}
 
-	public BufferedImage exportImage(int w, int h) {		
-		BufferedImage image = (BufferedImage) mainView.createImage(w, h); 
+	public BufferedImage exportImage(int w, int h) {
+		BufferedImage image = (BufferedImage) mainView.createImage(w, h);
 		if (image == null)
 			return new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
 		Graphics2D g2 = image.createGraphics();
@@ -554,7 +558,7 @@ public class PlotTrackView extends TrackView {
 		g2.dispose();
 		return image;
 	}
-	
+
 	public int getPlotCount() {
 		return mainView.getComponentCount();
 	}
@@ -568,6 +572,5 @@ public class PlotTrackView extends TrackView {
 	public void finalize() {
 		OSPLog.finalized(this);
 	}
-
 
 }

@@ -56,25 +56,27 @@ import org.opensourcephysics.tools.FontSizer;
 import org.opensourcephysics.tools.FunctionTool;
 
 /**
- * This displays track views selected from a dropdown list. This is an abstract
- * class and cannot be instantiated directly.
+ * An abstract subclsss of JPanel that displays a single TrackView
+ * within a TViewChooser viewPanel. 
  * 
- * Subclassed as PlotTView and TableTView
+ * Subclassed as PlotTView and TableTView.
+ * 
+ * Sibling of PageTView and ZoomTView (MainTView and WorldTView).
  *
  * @author Douglas Brown
  */
 @SuppressWarnings("serial")
 public abstract class TrackChooserTView extends TView {
 
-	private static final String[] panelProps = {
-		TrackerPanel.PROPERTY_TRACKERPANEL_CLEAR,
-		ImageCoordSystem.PROPERTY_COORDS_TRANSFORM,
-		TrackerPanel.PROPERTY_TRACKERPANEL_STEPNUMBER,
-		TrackerPanel.PROPERTY_TRACKERPANEL_IMAGE,
-		TTrack.PROPERTY_TTRACK_DATA,
-		TTrack.PROPERTY_TTRACK_FORMAT,
-		TrackerPanel.PROPERTY_TRACKERPANEL_RADIANANGLES,
-		FunctionTool.PROPERTY_FUNCTIONTOOL_FUNCTION,
+	private static final String[] panelProps = { //
+		TrackerPanel.PROPERTY_TRACKERPANEL_CLEAR, //
+		ImageCoordSystem.PROPERTY_COORDS_TRANSFORM, //
+		TrackerPanel.PROPERTY_TRACKERPANEL_STEPNUMBER, //
+		TrackerPanel.PROPERTY_TRACKERPANEL_IMAGE, //
+		TTrack.PROPERTY_TTRACK_DATA, //
+		TTrack.PROPERTY_TTRACK_FORMAT, //
+		TrackerPanel.PROPERTY_TRACKERPANEL_RADIANANGLES, //
+		FunctionTool.PROPERTY_FUNCTIONTOOL_FUNCTION, //
 	};
 	public static boolean ignoreRefresh = false;
 	

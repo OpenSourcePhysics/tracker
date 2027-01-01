@@ -1771,9 +1771,12 @@ public class TFrame extends OSPFrame implements PropertyChangeListener, FileImpo
 			// OSPLog.debug("TFrame allowViews is false");
 			return new TViewChooser[4];
 		}
-		return new TViewChooser[] { newTViewChooser(trackerPanel, TView.VIEW_PLOT),
-				newTViewChooser(trackerPanel, TView.VIEW_TABLE), newTViewChooser(trackerPanel, TView.VIEW_WORLD),
-				newTViewChooser(trackerPanel, TView.VIEW_PAGE) };
+		return new TViewChooser[] { //
+				newTViewChooser(trackerPanel, TView.VIEW_PLOT),//
+				newTViewChooser(trackerPanel, TView.VIEW_TABLE),//
+				newTViewChooser(trackerPanel, TView.VIEW_WORLD),//
+				newTViewChooser(trackerPanel, TView.VIEW_PAGE) //
+		};
 	}
 
 	private static TViewChooser newTViewChooser(TrackerPanel trackerPanel, int view) {

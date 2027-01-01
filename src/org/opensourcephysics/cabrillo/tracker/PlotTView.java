@@ -33,8 +33,8 @@ import org.opensourcephysics.controls.XMLControl;
 import org.opensourcephysics.controls.XMLProperty;
 
 /**
- * This displays plot track views selected from a dropdown list.
- *
+ * A subclass of JPanel (TrackChooserTView) added to TViewChooser.viewPanel
+ * 
  * @author Douglas Brown
  */
 @SuppressWarnings("serial")

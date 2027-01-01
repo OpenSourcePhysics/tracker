@@ -93,6 +93,7 @@ import javax.swing.event.ListSelectionListener;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.TableCellEditor;
 import javax.swing.table.TableCellRenderer;
+
 import org.opensourcephysics.controls.OSPLog;
 import org.opensourcephysics.controls.XMLControlElement;
 import org.opensourcephysics.display.DataFunction;
@@ -107,8 +108,8 @@ import org.opensourcephysics.display.OSPFrame;
 import org.opensourcephysics.display.OSPRuntime;
 import org.opensourcephysics.display.TeXParser;
 import org.opensourcephysics.media.core.NumberField;
-import org.opensourcephysics.media.core.TPoint;
 import org.opensourcephysics.media.core.NumberField.NumberFormatter;
+import org.opensourcephysics.media.core.TPoint;
 import org.opensourcephysics.media.core.VideoClip;
 import org.opensourcephysics.tools.DataRefreshTool;
 import org.opensourcephysics.tools.DataTool;
@@ -121,27 +122,17 @@ import org.opensourcephysics.tools.ToolsRes;
 import javajs.async.AsyncDialog;
 
 /**
- * A JScrollPane that presents a table view of a track on a TrackerPanel. The
- * class maintains the table as well as the associated column views JDialog.
+ * A JScrollPane subclass that presents a single TrackDataTable for a selectable track of a
+ * TrackerPanel.
+ * 
+ * This subclass of TrackView maintains the table as well as the associated column views JDialog
+ * and a drop-down list that allows switching tracks.
  *
  * @author Douglas Brown
  * @author John Welch
  */
 @SuppressWarnings("serial")
 public class TableTrackView extends TrackView {
-
-//    protected JViewport createViewport() 
-//    {
-//    	return new JViewport() {
-//    		
-//    	    public void setViewPosition(Point p)
-//    	    {
-//    	    	if (p.y > 0)System.out.println("TableTrackView.setViewPosition " + p);
-//    	    	super.setViewPosition(p);
-//    	    }
-//
-//    	};
-//    }
 
 	// static fields
 	static final String DEFINED_AS = ": "; //$NON-NLS-1$
@@ -198,6 +189,11 @@ public class TableTrackView extends TrackView {
 	 * used when sorting
 	 */
 	final protected TreeSet<Double> selectedIndepVarValues = new TreeSet<Double>();
+
+	/**
+	 * a temporary BitSet that can be used for rows or columns
+	 */
+	final private BitSet bsTemp = new BitSet();
 
 	// GUI
 
@@ -496,11 +492,11 @@ public class TableTrackView extends TrackView {
 		}
 		
 		highlightFrames(frameNumber);
-		if (getTrack().getClass().getSimpleName().equals("LineProfile")) {
+		if (getTrack().getBaseType().equals("LineProfile")) {
 			dataTable.getTableHeader().repaint();
 			LineProfile lp = (LineProfile)getTrack();
 			if (lp.isMultipleFrames()) {
-				highlightColumnForFrame(highlightCol);
+				highlightColumnForMultipleFrame(highlightCol);
 				return;
 			}
 		}
@@ -741,8 +737,7 @@ public class TableTrackView extends TrackView {
 	 * @param frameNumbers the frame numbers
 	 */
 	private void highlightRowForFrame(int frameNumber) {
-		// assume no highlights
-		highlightRows.clear();
+		bsTemp.clear();
 		if (!highlightVisible || dataTable.getRowCount() == 0)
 			return;
 		Dataset frames = trackDataManager.getFrameDataset();
@@ -750,22 +745,18 @@ public class TableTrackView extends TrackView {
 			double[] vals = frames.getYPoints();
 			for (int j = vals.length; --j >= 0;) {
 				if (highlightFrames.get((int) vals[j]))
-					highlightRows.set(dataTable.getSortedRow(j));
+					bsTemp.set(dataTable.getSortedRow(j));
 			}
 		}
 		// set highlighted rows if found
-//		SwingUtilities.invokeLater(() -> {
 		dataTable.clearSelection();
-		if (highlightRows.isEmpty() || !isRefreshEnabled()) {
+		if (bsTemp.isEmpty() || !isRefreshEnabled()) {
 			return;
 		}
 		try {
-			dataTable.selectTableRowsBS(highlightRows, 0);
-//					for (int i = highlightRows.nextSetBit(0); i >= 0; i = highlightRows.nextSetBit(i + 1)) {
-//						dataTable.addRowSelectionInterval(i, row);
-//					}
-			if (highlightRows.cardinality() == 1) {
-				dataTable.scrollRowToVisible(highlightRows.nextSetBit(0));
+			dataTable.selectTableRows(bsTemp, 0);
+			if (bsTemp.cardinality() == 1) {
+				dataTable.scrollRowToVisible(bsTemp.nextSetBit(0));
 			}
 		} catch (Exception e) {
 			// occasionally throws exception during loading or playing?
@@ -774,32 +765,31 @@ public class TableTrackView extends TrackView {
 		}
 		int cols = dataTable.getColumnCount();
 		dataTable.setColumnSelectionInterval(0, cols - 1);
-//		});
 
 	}
 
 	/**
-	 * Highlight the table rows based on frame numbers.
+	 * Highlight a full column of rows when a LineProfile spans multiple frames.
 	 *
 	 * @param frameNumbers the frame numbers
 	 */
-	private void highlightColumnForFrame(int highlightCol) {
+	private void highlightColumnForMultipleFrame(int highlightCol) {
 		// assume no highlights
 		// use highlightRows bitset for columns
-		highlightRows.clear();
+		bsTemp.clear();
 		if (highlightCol < 0)
 			return;
-		highlightRows.set(highlightCol);
+		bsTemp.set(highlightCol);
 		
 		// set highlighted column if found
 		dataTable.clearSelection();
-		if (highlightRows.isEmpty() || !isRefreshEnabled()) {
+		if (bsTemp.isEmpty() || !isRefreshEnabled()) {
 			return;
 		}
 		try {
-			dataTable.selectTableColsBS(highlightRows);
-			if (highlightRows.cardinality() == 1) {
-				dataTable.scrollColumnToVisible(highlightRows.nextSetBit(0));
+			dataTable.selectTableColumns(bsTemp);
+			if (bsTemp.cardinality() == 1) {
+				dataTable.scrollColumnToVisible(bsTemp.nextSetBit(0));
 			}
 		} catch (Exception e) {
 			// occasionally throws exception during loading or playing?

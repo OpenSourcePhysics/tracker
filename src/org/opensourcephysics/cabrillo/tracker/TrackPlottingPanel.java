@@ -92,13 +92,28 @@ import org.opensourcephysics.tools.LocalJob;
 import org.opensourcephysics.tools.Tool;
 
 /**
- * This is a plotting panel for a track
+ * This is the actual plotting panel for a track within a TViewChooser that 
+ * selects a PlotTView.
+ * 
+ * The GUI layout is:
+ * 
+ * TViewChooser (JPanel) -- JPanel 
+ * 
+ *   -- PlotTView (JPanel) -- PlotTrackView (JScrollPane)
+ *   
+ *   -- JViewport -- JPanel -- TrackPlottingPanel[n]
+ * 
  *
  * @author Douglas Brown
  */
 @SuppressWarnings("serial")
 public class TrackPlottingPanel extends PlottingPanel implements Tool {
-	
+
+	/**
+	 * a separator that can be used to trim the description 
+	 * off from a radio button JMenuItem label; just ": "
+	 */
+	private static final String DEFINED_AS = ": "; //$NON-NLS-1$
 
 	private static final int VAR_NAME_NULL = Integer.MIN_VALUE;
 	private static final int VAR_NOT_FOUND = -2;
@@ -155,6 +170,7 @@ public class TrackPlottingPanel extends PlottingPanel implements Tool {
 	private int datasetCount;
 
 	boolean selectionEnabled = true;
+
 	final public BitSet bsFrameHighlights = new BitSet();
 
 	/**
@@ -1213,11 +1229,19 @@ public class TrackPlottingPanel extends PlottingPanel implements Tool {
 	 * @return
 	 */
 	private int getVarIndexFromName(String name) {
-		if ((name = TrackView.trimDefined(name)) == null)
+		if ((name = trimDefined(name)) == null)
 			return VAR_NAME_NULL;
 		Integer ii = htVarToItem.get(name);
 		return (ii == null ? VAR_NOT_FOUND : ii.intValue());
 	}
+
+	private static String trimDefined(String name) {
+		int pt;
+		return TeXParser.removeSubscript(
+				name == null || (pt = name.indexOf(DEFINED_AS)) < 0 ? name 
+						: name.substring(0, pt));
+	}
+
 
 	/**
 	 * Gets the y variable name.
@@ -1322,7 +1346,7 @@ public class TrackPlottingPanel extends PlottingPanel implements Tool {
 			int i = e.getValue().intValue() + 1;
 			String desc = track.getDataDescription(i);
 			if (desc != null && desc.length() > 0)
-				name += TrackView.DEFINED_AS + track.getDataDescription(i);
+				name += DEFINED_AS + track.getDataDescription(i);
 			xChoices[i] = new JRadioButtonMenuItem(name);
 			xChoices[i].setFont(font);
 			xChoices[i].setBorder(BorderFactory.createEmptyBorder(1, 0, 2, 0));

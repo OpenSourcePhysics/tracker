@@ -56,8 +56,46 @@ import org.opensourcephysics.display.OSPRuntime;
 import org.opensourcephysics.tools.FontSizer;
 
 /**
- * This is a panel with a toolbar for selecting and controlling TViews.
+ * A subclass of JPanel that appears alone or as one of three sections of
+ * Tracker --
+ * 
+ * -- top right (usually Plot)
+ * 
+ * -- bottom right (usually Table)
+ * 
+ * -- bottom left (usually World)
+ * 
+ * (The top left section is reserved for MainTView.)
  *
+ * Or as a maximized single view alternative to a maximized MainTView.
+ * 
+ * Consisting of:
+ * 
+ * -- a central JPanel viewPanel, which will contain the selected TView as a
+ * JScrollPane
+ * 
+ * -- a movable JToolbar toolbar containing:
+ * 
+ * ---- an image icon that shows the current type and offers a drop-down list of
+ * the four selectable TView types (plot, track, page, and world) for this
+ * section
+ * 
+ * ---- an optional max/min button indicating the current view and an "up" or
+ * "down" icon "view 1 ▲▼"
+ * 
+ * ---- a next-view button ||▶ (only present when maximized)
+ * 
+ * The GUI layout is:
+ * 
+ * TFrame -- JSplitPane -- TViewChooser (JPanel) -- JPanel -- TView (JPanel) -- TrackView (JScrollPane)
+ * 
+ * Each TViewChooser is independent. Two TViewChoosers can both select TableTViews, and
+ * the two can select different tracks -- Mass A and Model A, for example. These two TableTViews
+ * are DIFFERENT objects.
+ * 
+ * Note that a TViewChooser may contain multiple TViews as chldren of its
+ * viewPanel, only one of which will be visible and any given time.
+ * 
  * @author Douglas Brown
  */
 public class TViewChooser extends JPanel implements PropertyChangeListener, OSPRuntime.Disposable {
@@ -65,60 +103,80 @@ public class TViewChooser extends JPanel implements PropertyChangeListener, OSPR
 	// static fields
 
 	protected final static Icon MAXIMIZE_ICON = Tracker.getResourceIcon("maximize.gif", true); //$NON-NLS-1$
-	protected final static Icon	RESTORE_ICON = Tracker.getResourceIcon("restore.gif", true); //$NON-NLS-1$
+	protected final static Icon RESTORE_ICON = Tracker.getResourceIcon("restore.gif", true); //$NON-NLS-1$
 	protected final static Icon DOWN_ARROW_ICON = Tracker.getResourceIcon("triangle_down.gif", true); //$NON-NLS-1$
-	// instance fields
 
+	/**
+	 * essentially final
+	 */
 	protected TFrame frame;
-  protected Integer panelID;
 
-	// data model
-	
+	final private Integer panelID;
+
+	/**
+	 * 
+	 * The set of posible views, including:
+	 * 
+	 * <code>
+	  	VIEW_PLOT (0)
+		VIEW_TABLE (1)
+	    VIEW_WORLD (2)
+	    VIEW_PAGE (3)
+	 * </code>
+	 * 
+	 * Does NOT include VIEW_MAIN (4)
+	 *
+	 * 
+	 * essentially final
+	 */
 	protected TView[] tViews = new TView[4]; // views are null until needed
-	protected TView selectedView;
 
+	protected TView selectedView;
 	protected int selectedType = TView.VIEW_UNSET;
-	
+
 	// GUI
 
-	private JToolBar toolbar;
-	private Component toolbarFiller = Box.createHorizontalGlue();
-	private TButton maximizeButton;
-	private TStickyPopupButton viewChooserChooseViewButton;
-	private JPanel viewPanel;
-	private JButton chooserButton;
-	
+	final private static Component toolbarFiller = Box.createHorizontalGlue();
+
+	final private JToolBar toolbar;
+	final private TButton maximizeButton;
+	final private JPanel viewPanel;
+	final private TStickyPopupButton nextViewButton;
+	final private JButton chooserButton;
+
 	public boolean isMaximized() {
 		TrackerPanel panel = getTrackerPanel();
 		return panel != null && (panel.getMaximizedView() != TView.VIEW_UNSET);
 	}
-	
+
 	// popup menu
-	
+
 	protected JPopupMenu popup = new JPopupMenu();
 	protected boolean ignoreSelectedTrack;
-		
+
 	/**
 	 * Constructs a TViewChooser.
 	 *
 	 * @param panel the tracker panel being viewed
-	 * @param type the view type 
+	 * @param type  the view type
 	 */
 	public TViewChooser(TrackerPanel panel, int type) {
 		super(new BorderLayout());
 		setName("TViewChooser " + type);
 		// don't set selectedType here--it is set in setSelectedViewType()
-		//OSPLog.debug(Performance.timeCheckStr("TViewChooser " + type, Performance.TIME_MARK));
+		// OSPLog.debug(Performance.timeCheckStr("TViewChooser " + type,
+		// Performance.TIME_MARK));
 
 		frame = panel.getTFrame();
 		panelID = panel.getID();
 		panel.addPropertyChangeListener(TrackerPanel.PROPERTY_TRACKERPANEL_TRACK, this); // $NON-NLS-1$
 		panel.addPropertyChangeListener(TrackerPanel.PROPERTY_TRACKERPANEL_CLEAR, this); // $NON-NLS-1$
-		// viewPanel
+
+		// center viewPanel
 		viewPanel = new JPanel(new CardLayout());
-//		viewPanel.setBorder(BorderFactory.createEtchedBorder());
 		viewPanel.setBorder(BorderFactory.createEmptyBorder());
 		add(viewPanel, BorderLayout.CENTER);
+
 		// toolbar along the bottom when maximized, along the top when restored
 		toolbar = new JToolBar();
 		toolbar.setFloatable(false);
@@ -136,44 +194,46 @@ public class TViewChooser extends JPanel implements PropertyChangeListener, OSPR
 		});
 		toolbar.setBorder(BorderFactory.createEtchedBorder());
 		add(toolbar, BorderLayout.NORTH);
-		// chooser button
+
+		// toolbar chooser button
 		chooserButton = new TButton() {
 			@Override
 			protected JPopupMenu getPopup() {
 				return getChooserPopup();
 			}
 		};
-		// maximize button
+
+		// toolbar maximize button
 		maximizeButton = new TButton(MAXIMIZE_ICON, RESTORE_ICON);
 		maximizeButton.setHorizontalTextPosition(TButton.LEFT);
 		maximizeButton.setName(String.valueOf(type + 1));
 		maximizeButton.setBorder(BorderFactory.createCompoundBorder(TButton.ETCHED, TButton.EMPTY));
 		maximizeButton.addActionListener(new ActionListener() {
 			@Override
-			public void actionPerformed(ActionEvent e) {		
+			public void actionPerformed(ActionEvent e) {
 				if (!isMaximized()) {
 					maximize();
-				}
-				else if (!OSPRuntime.isSmallScreen(frame))
+				} else if (!OSPRuntime.isSmallScreen(frame))
 					restore();
 			}
 		});
-		// choose view button
-		viewChooserChooseViewButton = new TStickyPopupButton(frame, panelID, "view" + (type + 1));
-		viewChooserChooseViewButton.setHorizontalTextPosition(TButton.LEFT);
+
+		// toolbar choose view button
+		nextViewButton = new TStickyPopupButton(frame, panelID, "view" + (type + 1));
+		nextViewButton.setHorizontalTextPosition(TButton.LEFT);
+
 		setSelectedViewType(type);
 	}
 
 	protected void refreshMaximizeButton() {
 		boolean maximized = isMaximized();
 		boolean small = OSPRuntime.isSmallScreen(frame);
-		maximizeButton.setIcon(small? null: maximized? RESTORE_ICON: MAXIMIZE_ICON);
-		maximizeButton.setToolTipText(small? null: maximized? 
-				TrackerRes.getString("TViewChooser.Restore.Tooltip") : //$NON-NLS-1$
+		maximizeButton.setIcon(small ? null : maximized ? RESTORE_ICON : MAXIMIZE_ICON);
+		maximizeButton.setToolTipText(small ? null : maximized ? TrackerRes.getString("TViewChooser.Restore.Tooltip") : //$NON-NLS-1$
 				TrackerRes.getString("TViewChooser.Maximize.Tooltip")); //$NON-NLS-1$
-		maximizeButton.setText(TrackerRes.getString("TMenuBar.Menu.Window")+" "+maximizeButton.getName());
-		viewChooserChooseViewButton.setToolTipText(TrackerRes.getString("TViewChooser.NextView.Tooltip")); //$NON-NLS-1$
-		viewChooserChooseViewButton.setText(small? maximizeButton.getText(): null); //$NON-NLS-1$
+		maximizeButton.setText(TrackerRes.getString("TMenuBar.Menu.Window") + " " + maximizeButton.getName());
+		nextViewButton.setToolTipText(TrackerRes.getString("TViewChooser.NextView.Tooltip")); //$NON-NLS-1$
+		nextViewButton.setText(small ? maximizeButton.getText() : null); // $NON-NLS-1$
 	}
 
 	protected void showToolbarPopup(int x, int y) {
@@ -187,7 +247,7 @@ public class TViewChooser extends JPanel implements PropertyChangeListener, OSPR
 		helpItem.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				switch(view.getViewType()) {
+				switch (view.getViewType()) {
 				case TView.VIEW_PAGE:
 					frame.showHelp("textview", 0); //$NON-NLS-1$
 					break;
@@ -208,7 +268,7 @@ public class TViewChooser extends JPanel implements PropertyChangeListener, OSPR
 		popup.show(toolbar, x, y);
 	}
 
-	protected JPopupMenu getChooserPopup() {				// inner popup menu listener class
+	protected JPopupMenu getChooserPopup() { // inner popup menu listener class
 		ActionListener listener = new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
@@ -220,7 +280,7 @@ public class TViewChooser extends JPanel implements PropertyChangeListener, OSPR
 		// add view items to popup
 		popup.removeAll();
 		JMenuItem item;
-		for (int i = 0; i<TView.VIEW_NAMES.length; i++) {
+		for (int i = 0; i < TView.VIEW_NAMES.length; i++) {
 			String name = TrackerRes.getString(TView.VIEW_NAMES[i]);
 			item = new TButton.TStickyMenuItem(name, TView.VIEW_ICONS[i]);
 			item.setActionCommand("" + i);
@@ -266,6 +326,7 @@ public class TViewChooser extends JPanel implements PropertyChangeListener, OSPR
 		}
 		return null;
 	}
+
 	/**
 	 * Gets the view of the specified class. Will create view if none exists.
 	 *
@@ -324,10 +385,9 @@ public class TViewChooser extends JPanel implements PropertyChangeListener, OSPR
 
 		if (newView) {
 			// determine type of view
-			selectedType = view instanceof PlotTView? TView.VIEW_PLOT:
-					view instanceof TableTView? TView.VIEW_TABLE:
-					view instanceof WorldTView? TView.VIEW_WORLD:
-					TView.VIEW_PAGE;
+			selectedType = view instanceof PlotTView ? TView.VIEW_PLOT
+					: view instanceof TableTView ? TView.VIEW_TABLE
+							: view instanceof WorldTView ? TView.VIEW_WORLD : TView.VIEW_PAGE;
 			tViews[selectedType] = view;
 			refreshViewPanel();
 		}
@@ -347,7 +407,6 @@ public class TViewChooser extends JPanel implements PropertyChangeListener, OSPR
 			ignoreSelectedTrack = false;
 		}
 		selectedView = view; // cannot be null
-		
 
 		// initialize and refresh newly selected view
 		view.init();
@@ -367,38 +426,40 @@ public class TViewChooser extends JPanel implements PropertyChangeListener, OSPR
 	}
 
 	/**
-	 * Selects the specified view type
-	 * Null TViews are created in this method when requested
+	 * Selects the specified view type Null TViews are created in this method when
+	 * requested
 	 *
 	 * @param type int
 	 */
 	public void setSelectedViewType(int type) {
-		if (type<0 || type>3)  {
+		if (type < 0 || type > 3) {
 			ignoreSelectedTrack = false;
 			return;
 		}
-		TView view = tViews[type];
-		if (type==selectedType)  {
+		if (type == selectedType) {
 			ignoreSelectedTrack = false;
-			if (view != null) {
-				view.refresh();
+			if (tViews[type] != null) {
+				tViews[type].refresh();
 				return;
 			}
 		}
-		selectedType = type;
+		
+		// new type, or still null
 		
 		TrackerPanel trackerPanel = frame.getTrackerPanelForID(panelID);
+		selectedType = type;
+		TView view = tViews[type];
 		if (view == null) {
 			// create new TView
 			switch (type) {
 			default:
-			case TView.VIEW_PLOT: 
+			case TView.VIEW_PLOT:
 				view = new PlotTView(trackerPanel);
 				break;
 			case TView.VIEW_TABLE:
 				view = new TableTView(trackerPanel);
 				break;
-			case TView.VIEW_WORLD: 
+			case TView.VIEW_WORLD:
 				view = new WorldTView(trackerPanel);
 				break;
 			case TView.VIEW_PAGE:
@@ -407,7 +468,7 @@ public class TViewChooser extends JPanel implements PropertyChangeListener, OSPR
 			tViews[type] = view;
 			refreshViewPanel();
 		}
-		if (((Component)view).getParent() == null)
+		if (((Component) view).getParent() == null)
 			refreshViewPanel();
 		view.refresh();
 		setSelectedView(view, false);
@@ -432,8 +493,8 @@ public class TViewChooser extends JPanel implements PropertyChangeListener, OSPR
 						setSelectedViewType(i);
 						break;
 					}
-				}				
-				
+				}
+
 			}
 			refreshViewPanel();
 		}
@@ -467,7 +528,7 @@ public class TViewChooser extends JPanel implements PropertyChangeListener, OSPR
 	 */
 	public void refresh() {
 		chooserButton.setToolTipText(TrackerRes.getString("TViewChooser.Button.Choose.Tooltip")); //$NON-NLS-1$
-		if (selectedView !=null)
+		if (selectedView != null)
 			selectedView.refresh();
 	}
 
@@ -478,17 +539,17 @@ public class TViewChooser extends JPanel implements PropertyChangeListener, OSPR
 		for (int i = 0; i < 2; i++) {
 			if (tViews[i] != null) {
 				TrackChooserTView chooser = (TrackChooserTView) tViews[i];
-					chooser.refreshMenus();
+				chooser.refreshMenus();
 			}
 		}
 	}
-	
+
 	@Override
 	public void setEnabled(boolean enable) {
 		super.setEnabled(enable);
 		chooserButton.setEnabled(enable);
 		maximizeButton.setEnabled(enable);
-		viewChooserChooseViewButton.setEnabled(enable);
+		nextViewButton.setEnabled(enable);
 		TView view = getSelectedView();
 		ArrayList<Component> comps = view.getToolBarComponents();
 		for (int j = 0; j < comps.size(); j++) {
@@ -503,7 +564,7 @@ public class TViewChooser extends JPanel implements PropertyChangeListener, OSPR
 		if (isMaximized()) {
 			return;
 		}
-		
+
 		// save divider locations and size
 		TrackerPanel trackerPanel = frame.getTrackerPanelForID(panelID);
 		TViewChooser[] choosers = frame.getViewChoosers(trackerPanel);
@@ -529,13 +590,11 @@ public class TViewChooser extends JPanel implements PropertyChangeListener, OSPR
 		frame.restoreViews(trackerPanel);
 		refreshToolbar();
 	}
-	
+
 	/**
 	 * Refreshes the toolbar
 	 */
 	protected void refreshToolbar() {
-		// BH THIS IS A PROBLEM
-		// DB 7/11/20 I added checks to call this only when required
 		toolbar.removeAll();
 		if (selectedView != null) {
 			ArrayList<Component> list = selectedView.getToolBarComponents();
@@ -552,10 +611,9 @@ public class TViewChooser extends JPanel implements PropertyChangeListener, OSPR
 		if (!OSPRuntime.isSmallScreen(frame))
 			toolbar.add(maximizeButton);
 		if (isMaximized()) {
-			toolbar.add(viewChooserChooseViewButton);
+			toolbar.add(nextViewButton);
 		}
-		FontSizer.setFont(viewChooserChooseViewButton);
-//		FontSizer.setFonts(toolbar);
+		FontSizer.setFont(nextViewButton);
 		toolbar.repaint();
 	}
 
@@ -564,7 +622,7 @@ public class TViewChooser extends JPanel implements PropertyChangeListener, OSPR
 	 */
 	private void refreshViewPanel() {
 		viewPanel.removeAll();
-		for (int i = 0; i< 4; i++) {
+		for (int i = 0; i < 4; i++) {
 			TView view = tViews[i];
 			if (view != null) {
 				viewPanel.add((JPanel) view, TView.VIEW_NAMES[i]);
@@ -577,9 +635,9 @@ public class TViewChooser extends JPanel implements PropertyChangeListener, OSPR
 //			refreshToolbar();
 		}
 		// otherwise select the current type
-		else 
+		else
 			setSelectedViewType(selectedType);
-		}
+	}
 
 	/**
 	 * Returns an XML.ObjectLoader to save and load object data.
@@ -636,7 +694,7 @@ public class TViewChooser extends JPanel implements PropertyChangeListener, OSPR
 			return obj;
 		}
 	}
-	
+
 	/**
 	 * Get the view of the specified type. May return null..
 	 *
@@ -653,27 +711,29 @@ public class TViewChooser extends JPanel implements PropertyChangeListener, OSPR
 	@Override
 	public void paint(Graphics g) {
 		if (panelID == null || !frame.getTrackerPanelForID(panelID).isPaintable()) {
-		  return;
+			return;
 		}
 		super.paint(g);
 	}
-	
-		public static TViewChooser getChooserParent(Container c) {
-		while ((c = c.getParent()) != null && !(c instanceof TViewChooser)) {}
+
+	public static TViewChooser getChooserParent(Container c) {
+		while ((c = c.getParent()) != null && !(c instanceof TViewChooser)) {
+			// continue
+		}
 		return (TViewChooser) c;
 	}
 
 	/**
 	 * Adjust maximum size height and width for standard view.
 	 * 
-	 * @param c the parent of the button being checked for maximum size
-	 * @param max default size
+	 * @param c         the parent of the button being checked for maximum size
+	 * @param max       default size
 	 * @param minHeight button's minimum height
 	 * @return new Dimension with height based on chooserButton height
 	 */
 	static Dimension getButtonMaxSize(Container c, Dimension max, int minHeight) {
 		c = getChooserParent(c);
-		return (c == null ? max 
+		return (c == null ? max
 				: new Dimension(max.width, Math.max(minHeight, ((TViewChooser) c).chooserButton.getHeight())));
 	}
 
@@ -683,14 +743,15 @@ public class TViewChooser extends JPanel implements PropertyChangeListener, OSPR
 	 * @return true if selected
 	 */
 	public static boolean isSelectedView(TView view) {
-			TViewChooser c = getChooserParent((Container) view);
-			return (c != null && view == c.getSelectedView());
+		TViewChooser c = getChooserParent((Container) view);
+		return (c != null && view == c.getSelectedView());
 	}
 
 	@Override
 	public void finalize() {
-		//		OSPLog.finer
-		//System.out.println(getClass().getSimpleName() + " " + getName() + " finalized"); //$NON-NLS-1$
+		// OSPLog.finer
+		// System.out.println(getClass().getSimpleName() + " " + getName() + "
+		// finalized"); //$NON-NLS-1$
 	}
 
 	/**
@@ -714,7 +775,6 @@ public class TViewChooser extends JPanel implements PropertyChangeListener, OSPR
 		trackerPanel.removePropertyChangeListener(TrackerPanel.PROPERTY_TRACKERPANEL_CLEAR, this); // $NON-NLS-1$
 		viewPanel.removeAll();
 		toolbar.removeAll();
-		panelID = null;
 		frame = null;
 	}
 
@@ -722,6 +782,5 @@ public class TViewChooser extends JPanel implements PropertyChangeListener, OSPR
 	public String toString() {
 		return getName() + " " + Arrays.toString(tViews);
 	}
-
 
 }

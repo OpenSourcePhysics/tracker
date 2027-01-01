@@ -1446,22 +1446,18 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 				}
 				if (builder.isVisible()) {
 					frame.setToolVisibility(builder, false);
-//					if (OSPRuntime.isJS)
-//						frame.selectDataWindow(null);
-//					else
-//						builder.setVisible(false);
 				} else {
 					TTrack track = p.getSelectedTrack();
 					if (track != null)
 						builder.setSelectedPanel(track.getName());
 					frame.setToolVisibility(builder, true);
-//					builder.setVisible(true);
 				}
 			};
-			if (OSPRuntime.isJS)
+			if (OSPRuntime.isJS) {
 				SwingUtilities.invokeLater(toggleBuilder);
-			else
+			} else {
 				toggleBuilder.run();
+			}
 		});
 		// dataTool item
 		s = TrackerRes.getString("TMenuBar.MenuItem.DatasetTool"); //$NON-NLS-1$
@@ -1471,10 +1467,6 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 				DataTool dataTool = DataTool.getTool();
 				if (dataTool.isVisible()) {
 					frame.setToolVisibility(dataTool, false);
-//					if (OSPRuntime.isJS)
-//						frame.selectDataWindow(null);
-//					else
-//						tool.setVisible(false);
 					return;
 				}
 				// send some data to the tool
@@ -1607,10 +1599,6 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 		// displayed/hidden
 		TreeMap<Integer, TableTrackView> dataViews = getDataViews();
 		edit_copyDataMenu.setEnabled(!dataViews.isEmpty());
-//		edit_matSizeMenu.setEnabled(trackerPanel.getVideo() != null);
-
-//		FontSizer.setFonts(editMenu);
-//		editMenu.revalidate();
 	}
 
 	/**
@@ -1697,8 +1685,6 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 					fileMenu.add(file_openRecentMenu);
 				}
 			}
-//			fileMenu.addSeparator();
-//			fileMenu.add(file_openBrowserItem);
 			if (openEnabled && p.getDataFile() != null) {
 				checkAddMenuSep(fileMenu);
 				fileMenu.add(file_reloadItem);
@@ -1717,13 +1703,6 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 			if (saveAsEnabled) {
 				file_saveMenu.add(file_saveItem);
 				fileMenu.add(file_saveTabAsItem);
-//				if (p.getVideo() != null) {
-//					if (OSPRuntime.isMobile()) {
-//						boolean canCopy = p.getVideo().getTypeName().equals(MovieFactory.ENGINE_JS);
-//						file_saveVideoAsItem.setEnabled(canCopy);
-//					}
-//					fileMenu.add(file_saveVideoAsItem);
-//				}
 				file_saveMenu.add(file_saveProjectAsItem);
 				if (frame != null && frame.getTabCount() > 1)
 					fileMenu.add(file_saveTabsetAsItem);
@@ -1770,7 +1749,6 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 			String name = " \"" + p.getTitle() + "\""; //$NON-NLS-1$ //$NON-NLS-2$
 			file_closeItem.setText(TrackerRes.getString("TActions.Action.Close") + name); //$NON-NLS-1$
 			file_reloadItem.setText(TrackerRes.getString("TMenuBar.MenuItem.Reload") + name); //$NON-NLS-1$
-//			file_saveItem.setText(TrackerRes.getString("TMenuBar.MenuItem.Tab")+"..."); //$NON-NLS-1$
 			// disable export data menu if no tracks to export
 			file_export_dataItem.setEnabled(!p.getExportableTracks().isEmpty());
 
@@ -1858,13 +1836,10 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 		edit_matsize_matSizeItem.setActionCommand(dimensionString);
 
 		if (video != null) {
-//			BufferedImage image = video.getImage();
-//			vidWidth = image.getWidth();
-//			vidHeight = image.getHeight();
 			// use image size WITH filters
 			Dimension d = video.getImageSize(true);
-      vidWidth = d.width;
-      vidHeight = d.height;
+			vidWidth = d.width;
+			vidHeight = d.height;
 			String s = TrackerRes.getString("TMenuBar.Menu.Video"); //$NON-NLS-1$
 			String description = " (" + s.toLowerCase() + ")"; //$NON-NLS-1$ //$NON-NLS-2$
 			dimensionString = vidWidth + "x" + vidHeight;
@@ -2154,10 +2129,6 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 			if (pasteEnabled) { // $NON-NLS-1$
 				checkAddMenuSep(editMenu);
 				editMenu.add(edit_pasteItem);
-//				if (frame != null) {
-//					edit_autopasteCheckbox.setSelected(frame.getAlwaysListenToClipboard());
-//					editMenu.add(edit_autopasteCheckbox);
-//				}
 			}
 
 			edit_deleteTracksMenu.setEnabled(hasTracks);
@@ -2187,7 +2158,6 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 			}
 			checkAddMenuSep(editMenu);
 			editMenu.add(edit_fontSizeMenu);
-//			refreshMatSizes(trackerPanel.getVideo());
 			checkAddMenuSep(editMenu);
 			editMenu.add(edit_languageMenu);
 			/** @j2sIgnore */ {
@@ -2292,10 +2262,7 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 			boolean importEnabled = p.isEnabled("video.import") //$NON-NLS-1$
 					|| p.isEnabled("video.open"); //$NON-NLS-1$
 			if (importEnabled) {// && !OSPRuntime.isApplet) {
-//				if (hasVideo)
-//					video_openVideoItem.setText(TrackerRes.getString("TMenuBar.MenuItem.Replace")); //$NON-NLS-1$
-//				else
-					video_openVideoItem.setText(TrackerRes.getString("TActions.Action.ImportVideo")); //$NON-NLS-1$
+				video_openVideoItem.setText(TrackerRes.getString("TActions.Action.ImportVideo")); //$NON-NLS-1$
 				videoMenu.add(video_openVideoItem);
 				videoMenu.add(video_captureItem);				
 			}
@@ -2582,15 +2549,9 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 				trackMenu.addSeparator();
 				trackMenu.add(track_crosshairItem);
 			}
-
-//			if (hasTracks && p.isEnabled("new.clone")) //$NON-NLS-1$
-//				trackMenu.add(track_cloneMenu);
-
 			TrackControl tc = TrackControl.getControl(tp);
 			track_trackControlItem.setSelected(tc.isVisible());
 			track_trackControlItem.setEnabled(!tc.isEmpty());
-//			trackMenu.add(track_trackControlItem);
-			
 			if (hasTracks) {
 				checkAddMenuSep(trackMenu);
 				refreshTrackCloneMenu(userTracks);
@@ -2615,37 +2576,11 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 					|| tp.isEnabled("calibration.tape") //$NON-NLS-1$
 					|| tp.isEnabled("calibration.points") //$NON-NLS-1$
 					|| tp.isEnabled("calibration.offsetOrigin")) { //$NON-NLS-1$
-//				boolean needsSeparator = trackMenu.getItemCount() > 0;
 				if (axes != null && tp.isEnabled("button.axes")) { //$NON-NLS-1$
 					track = axes;
 					track.removePropertyChangeListener(TTrack.PROPERTY_TTRACK_LOCKED, this);
 					track.addPropertyChangeListener(TTrack.PROPERTY_TTRACK_LOCKED, this);
-//					trackMenu.add(createTrackMenu(track));
 				}
-//				if (!trackerPanel.calibrationTools.isEmpty()) {
-//					for (TTrack next : trackerPanel.getTracks()) {
-//						if (trackerPanel.calibrationTools.contains(next)) {
-//							if (next instanceof TapeMeasure) {
-//								TapeMeasure tape = (TapeMeasure) next;
-//								if (tape.isStickMode() && !trackerPanel.isEnabled("calibration.stick")) //$NON-NLS-1$
-//									continue;
-//								if (!tape.isStickMode() && !trackerPanel.isEnabled("calibration.tape")) //$NON-NLS-1$
-//									continue;
-//							}
-//							if (next instanceof Calibration && !trackerPanel.isEnabled("calibration.points")) //$NON-NLS-1$
-//								continue;
-//							if (next instanceof OffsetOrigin && !trackerPanel.isEnabled("calibration.offsetOrigin")) //$NON-NLS-1$
-//								continue;
-//							next.removePropertyChangeListener(TTrack.PROPERTY_TTRACK_LOCKED, this); //$NON-NLS-1$
-//							next.addPropertyChangeListener(TTrack.PROPERTY_TTRACK_LOCKED, this); //$NON-NLS-1$
-//							if (needsSeparator) {
-//								trackMenu.addSeparator();
-//								needsSeparator = false;
-//							}
-//							trackMenu.add(createTrackMenu(next));
-//						}
-//					}
-//				}
 			}
 			
 			if (trackMenu.getItemCount() == 0) {
@@ -2666,8 +2601,6 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 			if (track_createMenu.getParent() != target) {
 				if (track_createMenu.getItemCount() > 0)
 					target.add(track_createMenu, 0);
-//				if (hasTracks && p.isEnabled("new.clone")) //$NON-NLS-1$
-//					trackMenu.add(track_cloneMenu, 1);
 			}
 
 			// disable newDataTrackPasteItem unless pastable data is on the clipboard
@@ -2828,19 +2761,10 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 	 */
 	public void refreshViewMenu(boolean opening) {
 		TrackerPanel p = panel();
-//		boolean builderEnabled = panel.isEnabled("data.builder"); //$NON-NLS-1$
-//		boolean toolEnabled = panel.isEnabled("data.tool");  //$NON-NLS-1$
-
 		if (!opening) {
-//			viewMenu.add(view_restoreItem);
 			// add right and bottom view items so keyboard accelerators work
 			viewMenu.add(view_rightPaneItem);
 			viewMenu.add(view_bottomPaneItem);
-//			viewMenu.addSeparator();
-//			viewMenu.add(view_trackControlItem);
-//			viewMenu.add(view_notesItem);
-//			viewMenu.add(view_dataBuilderItem);
-//			viewMenu.add(view_dataToolItem);
 			return;
 		}
 		
@@ -2997,11 +2921,6 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 		startItem.addActionListener((e) -> {
 			String quickStartURL = "https://www.youtube.com/watch?v=n4Eqy60yYUY"; //$NON-NLS-1$
 			OSPDesktop.displayURL(quickStartURL);
-//        Container c = helpMenu.getTopLevelAncestor();
-//        if (c instanceof TFrame) {
-//          TFrame frame = (TFrame) c;
-//	        frame.showHelp("gettingstarted", 0); //$NON-NLS-1$
-//        }
 		});
 		helpMenu.add(startItem);
 		/** @j2sIgnore */ {
@@ -3324,7 +3243,7 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 			}
 		}
 		refreshTrackMenu(true, trackMenu.getPopupMenu());
-		if (OSPRuntime.isMobile() && OSPRuntime.isJS)
+		if (OSPRuntime.isMobile() && OSPRuntime.isJS) {
 			// look for crosshair item 
 			for (int i = 0; i < tracksMenuItems.length; i++) {
 				if (tracksMenuItems[i] == track_crosshairItem) {
@@ -3337,6 +3256,7 @@ public class TMenuBar extends TFrame.DeactivatingMenuBar implements Disposable, 
 					setMenuTainted(MENU_TRACK, true);
 				}
 			}
+		}
 		popupTracksMenu.removeAll();
 		addItems(popupTracksMenu, tracksMenuItems);
 		popup.addSeparator();

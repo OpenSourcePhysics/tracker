@@ -25,60 +25,92 @@
 package org.opensourcephysics.cabrillo.tracker;
 
 import java.awt.Component;
-import java.beans.*;
-import java.util.*;
+import java.beans.PropertyChangeEvent;
+import java.beans.PropertyChangeListener;
+import java.util.ArrayList;
+import java.util.BitSet;
 
-import javax.swing.*;
+import javax.swing.Icon;
+import javax.swing.JButton;
+import javax.swing.JScrollPane;
+import javax.swing.SwingUtilities;
 
 import org.opensourcephysics.controls.OSPLog;
 import org.opensourcephysics.display.DataTable;
-import org.opensourcephysics.display.TeXParser;
 
 /**
- * This displays a view of a single track on a TrackerPanel.
+ * An abstract JScrollPane subclass that displays a single track and maintains a
+ * minimim amount of information common to both of its subsclasses,
+ * PlotTrackView and TableTrackView.
+ * 
+ * Primary services provided here for subclasses include:
+ * 
+ * -Providing a scrollable element
+ * 
+ * -Handling notifications of property changes within Tracker
  *
  * @author Douglas Brown
  */
 @SuppressWarnings("serial")
 public abstract class TrackView extends JScrollPane implements PropertyChangeListener {
 
-	static final String DEFINED_AS = ": "; //$NON-NLS-1$
+	private static final String[] panelProps = { //
+			TrackerPanel.PROPERTY_TRACKERPANEL_LOADED, //
+			TrackerPanel.PROPERTY_TRACKERPANEL_SELECTEDPOINT, //
+			TrackerPanel.PROPERTY_TRACKERPANEL_UNITS, //
+	};
 
-	static int TVID = 0;
-	
-	// instance fields
-	protected TrackChooserTView viewParent;
+	///// for debugging only:
+
+	private static int TVID = 0;
+	@SuppressWarnings("unused")
+	private final int myID;
+	@SuppressWarnings("unused")
+	private final int myType;
+
+	///// set for the life of the object
+
+	private final int trackID;
+	protected final Integer panelID;
+
+	/** essencially final */
 	protected TFrame frame;
-	protected Integer panelID;
 
-	private int trackID;
-	protected int myType;
+	/**
+	 * the TViewChooser that owns (displays) this track view; may be null if this
+	 * JScrollPane has not been connected yet; either a TableTView or a PlotTView
+	 */
+	protected TrackChooserTView viewParent;
 
-	protected boolean forceRefresh = false;
-	
-	protected boolean highlightVisible = true;
-	final protected BitSet highlightFrames = new BitSet();
-	final protected BitSet highlightRows = new BitSet(); 
+	///// common to both PlotTrackView and TableTrackView
 
-	// toolbarComponents and GUI
-	
-	protected ArrayList<Component> toolbarComponents = new ArrayList<Component>();
+	final protected ArrayList<Component> toolbarComponents = new ArrayList<Component>();
+
+	/**
+	 * set when needed; never changed; essentially final
+	 */
 	protected Icon trackIcon;
 
-	protected int myID;
-	protected int myDatasetIndex = -1, prevDatasetIndex;
+	// modifiable
+
+	/**
+	 * indicates which FRAMES have highlighted data points (usually just one);
+	 * this corresponds to a row. 
+	 */
+	final protected BitSet highlightFrames = new BitSet();
+	
+	// status flags
 
 	protected boolean clipAdjusting;
+	protected boolean forceRefresh;
+	protected boolean highlightVisible = true;
 
-  private static final String[] panelProps = {
-			TrackerPanel.PROPERTY_TRACKERPANEL_LOADED,
-			TrackerPanel.PROPERTY_TRACKERPANEL_SELECTEDPOINT,
-			TrackerPanel.PROPERTY_TRACKERPANEL_UNITS,
-		  };
+	// dataset-related
 
-	
-	// constructor
-	protected TrackView(TTrack track, TrackerPanel panel, TrackChooserTView view, int myType) {
+	protected int myDatasetIndex = -1;
+	protected int prevDatasetIndex;
+
+	protected TrackView(TTrack track, TrackerPanel panel, TrackChooserTView chooserView, int myType) {
 		trackID = track.getID();
 		myID = ++TVID;
 		this.myType = myType;
@@ -86,7 +118,7 @@ public abstract class TrackView extends JScrollPane implements PropertyChangeLis
 		panelID = panel.getID();
 
 		panel.addListeners(panelProps, this);
-		viewParent = view;
+		viewParent = chooserView;
 	}
 
 	protected void dispose() {
@@ -95,7 +127,6 @@ public abstract class TrackView extends JScrollPane implements PropertyChangeLis
 		}
 		frame.getTrackerPanelForID(panelID).removeListeners(panelProps, this);
 		frame = null;
-		panelID = null;
 		viewParent = null;
 	}
 
@@ -129,7 +160,8 @@ public abstract class TrackView extends JScrollPane implements PropertyChangeLis
 	/**
 	 * Gets the TViewChooser that owns (displays) this track view.
 	 * 
-	 * @return the TViewChooser. May return null if this is not displayed
+	 * @return the TViewChooser. May return null if this JScrollPane is not
+	 *         displayed
 	 */
 	protected TViewChooser getOwner() {
 		TViewChooser[] choosers = frame.getViewChoosers(panelID);
@@ -141,7 +173,6 @@ public abstract class TrackView extends JScrollPane implements PropertyChangeLis
 		}
 		return null;
 	}
-
 
 	/**
 	 * Gets toolbar components for toolbar of parent view
@@ -166,8 +197,8 @@ public abstract class TrackView extends JScrollPane implements PropertyChangeLis
 		switch (e.getPropertyName()) {
 		case TTrack.PROPERTY_TTRACK_STEP:
 			stepNumber = (Integer) e.getNewValue();
-			mode = (e.getOldValue() == TTrack.HINT_STEP_ADDED_OR_REMOVED 
-					? DataTable.MODE_APPEND_ROW : DataTable.MODE_TRACK_STEP);
+			mode = (e.getOldValue() == TTrack.HINT_STEP_ADDED_OR_REMOVED ? DataTable.MODE_APPEND_ROW
+					: DataTable.MODE_TRACK_STEP);
 			break;
 		case TrackerPanel.PROPERTY_TRACKERPANEL_SELECTEDPOINT:
 			Step step = trackerPanel.getSelectedStep();
@@ -178,9 +209,8 @@ public abstract class TrackView extends JScrollPane implements PropertyChangeLis
 			mode = DataTable.MODE_TRACK_SELECTEDPOINT;
 			break;
 		case TTrack.PROPERTY_TTRACK_STEPS:
-			mode = TTrack.HINT_STEPS_SELECTED == e.getOldValue()?
-					DataTable.MODE_TRACK_SELECTEDPOINT:
-					DataTable.MODE_TRACK_STEPS;
+			mode = TTrack.HINT_STEPS_SELECTED == e.getOldValue() ? DataTable.MODE_TRACK_SELECTEDPOINT
+					: DataTable.MODE_TRACK_STEPS;
 			break;
 		case TrackerPanel.PROPERTY_TRACKERPANEL_LOADED:
 			mode = DataTable.MODE_TRACK_LOADED;
@@ -193,16 +223,8 @@ public abstract class TrackView extends JScrollPane implements PropertyChangeLis
 	}
 
 	protected boolean isRefreshEnabled() {
-		return frame.isPaintable()
-				&& frame.getTrackerPanelForID(panelID).isAutoRefresh() 
+		return frame.isPaintable() && frame.getTrackerPanelForID(panelID).isAutoRefresh()
 				&& viewParent.isTrackViewDisplayed(getTrack());
-	}
-
-	public static String trimDefined(String name) {
-		int pt;
-		return TeXParser.removeSubscript(
-				name == null || (pt = name.indexOf(DEFINED_AS)) < 0 ? name 
-						: name.substring(0, pt));
 	}
 
 	/**
@@ -223,14 +245,14 @@ public abstract class TrackView extends JScrollPane implements PropertyChangeLis
 			});
 		}
 	}
-	
+
 	boolean isClipAdjusting() {
 		return clipAdjusting;
 	}
 
 	/**
-	 * While this is sufficient for PlotTrackView, TableTrackView will
-	 * still have to convert this to row numbers;
+	 * While this is sufficient for PlotTrackView, TableTrackView will still have to
+	 * convert this to row numbers;
 	 * 
 	 * @param frameNumber
 	 */
@@ -253,12 +275,9 @@ public abstract class TrackView extends JScrollPane implements PropertyChangeLis
 		return "[" + getClass().getSimpleName() + " " + getTrack().getName() + " " + viewParent + " ]";
 	}
 
-
-
 	@Override
 	public void finalize() {
 		OSPLog.finalized(this);
 	}
-
 
 }
