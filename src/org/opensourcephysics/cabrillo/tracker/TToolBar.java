@@ -2695,7 +2695,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 		private TToolBar toolbar;
 		private TrackerPanel panel;
 		private TFrame frame;
-		private int menuSizeBoost = OSPRuntime.isMobile()? 1: 0;
+		private int menuSizeBoost = OSPRuntime.isMobile() && OSPRuntime.isJS? 1: 0;
 		
 		/**
 		 * A Class to handle mobile fields and layout.
