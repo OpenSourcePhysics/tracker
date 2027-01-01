@@ -975,7 +975,7 @@ public class AutoTracker implements Interactive, Trackable, PropertyChangeListen
 				wizard.refreshGUI();
 			if (haveVideo && haveWizard) {
 				TPoint[] searchPts = frameData.getSearchPoints(true);
-				if (searchPts != null)
+				if (searchPts != null && !active)
 					setSearchPoints(searchPts[0], searchPts[1]);
 				else if (searchAreaPolicy == LOOK_AHEAD && keyFrameData != null) {
 					TPoint prediction = getPredictedMatchTarget(n);
