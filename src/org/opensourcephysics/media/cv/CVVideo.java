@@ -2,7 +2,7 @@
  * The org.opensourcephysics.media.cv package provides CV
  * implementations of the Video and VideoRecorder interfaces.
  *
- * Copyright (c) 2026  Douglas Brown and Wolfgang Christian.
+ * Copyright (c) 2027  Douglas Brown and Wolfgang Christian.
  *
  * This is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by

@@ -2,7 +2,7 @@
  * The tracker package defines a set of video/image analysis tools
  * built on the Open Source Physics framework by Wolfgang Christian.
  *
- * Copyright (c) 2026 Douglas Brown, Wolfgang Christian, Robert M. Hanson
+ * Copyright (c) 2027 Douglas Brown, Wolfgang Christian, Robert M. Hanson
  *
  * Tracker is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -151,7 +151,6 @@ public class TrackControl extends JDialog implements OSPRuntime.Disposable, Prop
 	public void setVisible(boolean vis) {
 		if (panelID == null)
 			return;
-		boolean closing = !vis && isVisible();
 		if (!positioned && vis) {
 			positionForFrame();
 		}
