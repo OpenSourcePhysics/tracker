@@ -234,7 +234,7 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 	private final static boolean noButtonIcons = false;	
 	private boolean refreshingTracks;
 	private AbstractAction zoomAction;
-	private TFrame frame;
+	TFrame frame;
 	private Integer panelID;
 	protected Mobile mobile;
 
@@ -2695,12 +2695,14 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 		private TToolBar toolbar;
 		private TrackerPanel panel;
 		private TFrame frame;
+		private int menuSizeBoost = OSPRuntime.isJS? 1: 0;
 		
 		/**
 		 * A Class to handle mobile fields and layout.
 		 */
 		Mobile(TToolBar toolbar) {
 			this.toolbar = toolbar;
+			frame = toolbar.frame;
 			mobileMoreButton = new MobileButton(toolbar, TMenuBar.MENU_ALL) {
 				@Override
 				protected JPopupMenu getPopup() {
@@ -2723,7 +2725,9 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 				protected JPopupMenu getPopup() {
 					panel = toolbar.panel();
 					rebuildMobileFilePopup();
+					FontSizer.setBoost(menuSizeBoost);
 					FontSizer.setFonts(mobileFilePopup);
+					FontSizer.setBoost(0);
 					return mobileFilePopup;
 				}
 			};
@@ -2733,6 +2737,9 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 				protected JPopupMenu getPopup() {
 					panel = toolbar.panel();
 					rebuildMobileVideoPopup();
+					FontSizer.setBoost(menuSizeBoost);
+					FontSizer.setFonts(mobileVideoPopup);
+					FontSizer.setBoost(0);
 					return mobileVideoPopup;
 				}
 			};
@@ -2749,7 +2756,9 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 				protected JPopupMenu getPopup() {
 					panel = toolbar.panel();
 					rebuildMobileTrackPopup();
+					FontSizer.setBoost(menuSizeBoost);
 					FontSizer.setFonts(mobileTrackPopup);
+					FontSizer.setBoost(0);
 					return mobileTrackPopup;
 				}
 			};
@@ -2777,7 +2786,9 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 				protected JPopupMenu getPopup() {
 					panel = toolbar.panel();
 					rebuildMobileEditPopup();
+					FontSizer.setBoost(menuSizeBoost);
 					FontSizer.setFonts(mobileEditPopup);
+					FontSizer.setBoost(0);
 					return mobileEditPopup;
 				}
 			}; //$NON-NLS-1$
@@ -2787,7 +2798,9 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 				protected JPopupMenu getPopup() {
 					panel = toolbar.panel();
 					rebuildMobileHelpPopup();
+					FontSizer.setBoost(menuSizeBoost);
 					FontSizer.setFonts(mobileHelpPopup);
+					FontSizer.setBoost(0);
 					return mobileHelpPopup;
 				}
 			}; //$NON-NLS-1$
@@ -2811,7 +2824,9 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 			toolbar.refreshZoomPopup(toolbar.zoomMenu.getPopupMenu());
 			panel = toolbar.panel();
 			rebuildMobileViewPopup();
+			FontSizer.setBoost(menuSizeBoost);
 			FontSizer.setFonts(mobileViewPopup);
+			FontSizer.setBoost(0);
 			return mobileViewPopup;
 		}
 
@@ -2823,13 +2838,17 @@ public class TToolBar extends JToolBar implements Disposable, PropertyChangeList
 			}
 			panel = toolbar.panel();
 			rebuildMobileCoordsPopup();
+			FontSizer.setBoost(menuSizeBoost);
 			FontSizer.setFonts(mobileCoordsPopup);
+			FontSizer.setBoost(0);
 			return mobileCoordsPopup;
 		}
 
 		protected JPopupMenu doGetMorePopup() {
 			toolbar.refreshOverflowComponents();
+			FontSizer.setBoost(menuSizeBoost);
 			FontSizer.setFonts(toolbar.overflowPopup);
+			FontSizer.setBoost(0);
 			return toolbar.overflowPopup;
 		}
 
